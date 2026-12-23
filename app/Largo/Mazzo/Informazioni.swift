@@ -8,6 +8,7 @@ import Nucleo
 struct Informazioni: View {
     var id: String
     @Environment(Libreria.self) private var libreria
+    @Environment(\.dismiss) private var esci
     @State private var file: String?
     @State private var scatto: Scatto?
     @State private var posto: String?
@@ -46,6 +47,7 @@ struct Informazioni: View {
                 }
             }
             .navigationTitle("Informazioni").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") { esci() }.tint(.primary) } }
         }
         .presentationBackground(Color(.systemGroupedBackground))
         .task { await leggi() }

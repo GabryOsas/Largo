@@ -46,6 +46,8 @@ Quello che Swipewipe non ha:
 | **Screenshot letti** (`Appunto`) | Vision legge il testo; regole scritte e provate riconoscono codici, biglietti, spedizioni, offerte, pagamenti, password. Scadono solo con una data scritta e già passata, o se sono codici usa e getta, pacchi e percorsi vecchi. Pagamenti e password non si propongono mai |
 | **Cerca** (`Domanda`, `Ricerca`, `Vocabolario`) | Parole proprie in italiano: argomenti di Vision tradotti, testo nelle immagini, date, stagioni, tipo, peso e luoghi |
 | **Analisi notturna** | Con il telefono in carica iOS lascia lavorare l'app (`BGProcessingTask`) |
+| **Scelta a trascinamento** | Nelle griglie si passa il dito di lato e si scelgono più foto di fila, come in Foto |
+| **Comandi** (`Comandi.swift`) | "Libera spazio" e "In questo giorno" da Siri, Spotlight, Comandi Rapidi e tasto Azione |
 
 Il modello linguistico di Apple Intelligence si usa in un punto solo: quando una ricerca non trova niente, propone parole più semplici. Se manca, la ricerca funziona lo stesso. **Non provato**: né i Mac di GitHub né il simulatore lo hanno.
 
@@ -97,7 +99,7 @@ Compilazione su GitHub (`GabryOsas/Largo`, **pubblico** dal 23 dicembre: i Mac s
 | Lavoro | Cosa fa | Minuti Mac |
 |---|---|---|
 | `Controllo` | Controlla i tipi di tutto il codice (`strumenti/controllo.sh`, si legge con `strumenti/esito.sh`) | 1 |
-| `Largo iOS`, `prove` | Riempie un simulatore con foto e video veri (`strumenti/campioni.py`), usa l'app con le dita (`app/ProveUI`) e salva le schermate. Con `tutte` lavora su quattro Mac insieme | 10 |
+| `Largo iOS`, `prove` | Riempie un simulatore con foto e video veri (`strumenti/campioni.py`), usa l'app con le dita (`app/ProveUI`) e salva le schermate. Un Mac compila, poi con `tutte` provano quattro Mac insieme. Se GitHub non ha Mac liberi il gruppo risulta annullato: `gh run rerun <id> --failed` | 10-25 |
 | `Largo iOS`, `ipa` | Prepara `Largo.ipa` per iloader | 3-4 |
 | `Misura` | Impronte vere di Vision su macOS e nel simulatore, per scegliere le soglie. | 3-9 |
 | `Capisce` | Argomenti e testo letti da Vision nelle immagini di prova. Su macOS gli argomenti funzionano, nel simulatore sono sempre gli stessi: lì l'app usa `strumenti/temi.json`, preso da macOS. Il testo in italiano nel simulatore si legge bene | 4 |

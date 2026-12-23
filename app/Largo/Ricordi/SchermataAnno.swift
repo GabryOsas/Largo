@@ -80,7 +80,7 @@ struct SchermataAnno: View {
     private func tempo(_ s: Double) -> String {
         let m = Int(s / 60)
         if m < 1 { return "\(Int(s)) secondi" }
-        return m < 60 ? Formati.quanti(m, "minuto", "minuti") : "\(Formati.quanti(m / 60, "ora", "ore")) e \(Formati.quanti(m % 60, "minuto", "minuti"))"
+        return m < 60 ? Formati.quanti(m, "minuto", "minuti") : Formati.quanti(m / 60, "ora", "ore") + (m % 60 > 0 ? " e \(Formati.quanti(m % 60, "minuto", "minuti"))" : "")
     }
 }
 

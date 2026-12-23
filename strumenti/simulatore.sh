@@ -23,7 +23,10 @@ xcrun simctl install "$UDID" "$A"
 xcrun simctl privacy "$UDID" grant photos com.gabryosas.largo; xcrun simctl privacy "$UDID" grant contacts com.gabryosas.largo
 SOLO=(); if [ "$1" != tutte ]; then for t in $1; do SOLO+=("-only-testing:ProveUI/Prove/$t"); done; fi
 esito=0
-xcodebuild test-without-building -project Largo.xcodeproj -scheme Largo -destination "id=$UDID" -derivedDataPath build-sim -resultBundlePath prove.xcresult ${SOLO[@]+"${SOLO[@]}"} 2>&1 | grep -E "Test Case|error:|Executed|Crash|Restarting" | tee ../schermate/prove.txt || true
+# Se qualcosa si blocca si ferma tutto in tempo per salvare comunque le schermate.
+(xcodebuild test-without-building -project Largo.xcodeproj -scheme Largo -destination "id=$UDID" -derivedDataPath build-sim -resultBundlePath prove.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 300 ${SOLO[@]+"${SOLO[@]}"} 2>&1 | grep --line-buffered -E "Test Case|error:|Executed|Crash|Restarting" | tee ../schermate/prove.txt || true) & x=$!
+(sleep $((1140 - SECONDS)); pkill -INT xcodebuild) & g=$!
+wait $x || true; kill $g 2>/dev/null || true
 grep -qE "with 0 failures" ../schermate/prove.txt || esito=1
 echo "prove finite dopo $SECONDS s"
 xcrun xcresulttool export attachments --path prove.xcresult --output-path ../schermate >/dev/null || true

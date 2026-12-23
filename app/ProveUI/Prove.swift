@@ -120,7 +120,7 @@ import XCTest
 
     /// Aspetta che l'analisi finisca, poi controlla che trovi quello che c'è davvero.
     func testSpazio() {
-        apri(); scheda("Spazio"); scatta("30-spazio-inizio")
+        apri(["-senzaAnalisi", "YES"]); scheda("Spazio"); scatta("30-spazio-inizio")
         XCTAssertTrue(app.buttons["categoria-simili"].waitForExistence(timeout: 150), "gli scatti simili non compaiono")
         for c in ["copie", "video", "screenshot", "difettose"] { _ = app.buttons["categoria-\(c)"].waitForExistence(timeout: 20) }
         pausa(4); scatta("31-spazio"); app.swipeUp(); pausa(0.8); scatta("32-spazio-2"); app.swipeUp(); pausa(0.8); scatta("33-spazio-3")

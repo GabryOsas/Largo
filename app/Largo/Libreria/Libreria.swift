@@ -56,7 +56,8 @@ struct Album: Identifiable, Hashable {
         #if DEBUG
         // Le prove automatiche ripartono ogni volta da zero.
         if UserDefaults.standard.bool(forKey: "daCapo") {
-            try? FileManager.default.removeItem(at: casa)
+            // L'analisi si conserva, tranne quando è proprio lei da provare.
+            for f in ["decisioni.lrg", "gusti.lrg"] + (UserDefaults.standard.bool(forKey: "senzaAnalisi") ? ["analisi.lrg"] : []) { try? FileManager.default.removeItem(at: casa.appendingPathComponent(f)) }
             if let id = Bundle.main.bundleIdentifier { UserDefaults.standard.removePersistentDomain(forName: id) }
         }
         #endif

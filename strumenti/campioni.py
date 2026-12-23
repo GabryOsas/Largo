@@ -1,0 +1,90 @@
+"""Libreria di prova per il simulatore: foto vere (Picsum, licenza Unsplash) con date e luoghi, scatti simili,
+copie, foto venute male, screenshot e video. Le date dipendono da oggi, così "In questo giorno" ha sempre qualcosa."""
+import datetime as dt, json, pathlib, random, shutil, subprocess, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
+
+casa = pathlib.Path("campioni"); casa.mkdir(exist_ok=True)
+oggi = dt.date.today(); caso = random.Random(7)
+luoghi = [(41.8902, 12.4922), (45.4642, 9.1900), (48.8584, 2.2945), (41.4036, 2.1744), (40.8518, 14.2681), None]
+elenco = [x["id"] for x in json.load(urllib.request.urlopen(urllib.request.Request("https://picsum.photos/v2/list?page=2&limit=90", headers={"User-Agent": "Mozilla/5.0"}), timeout=60))]
+
+
+def prendi(i, w, h, extra=""):
+    r = urllib.request.Request(f"https://picsum.photos/id/{i}/{w}/{h}{extra}", headers={"User-Agent": "Mozilla/5.0"})
+    for _ in range(4):
+        try:
+            p = casa / f".{i}-{w}{extra.strip('?')}.jpg"
+            with urllib.request.urlopen(r, timeout=40) as a: p.write_bytes(a.read())
+            return Image.open(p).convert("RGB")
+        except Exception as e: errore = e
+    raise errore
+
+
+scatti = []  # (nome, immagine, quando, luogo, commento)
+def scatto(nome, im, quando, luogo=None, commento=None, q=93): scatti.append((nome, im, quando, luogo, commento, q))
+
+def ora(g, h=None): return dt.datetime(g.year, g.month, g.day, h if h is not None else caso.randint(9, 21), caso.randint(0, 59), caso.randint(0, 59))
+
+with ThreadPoolExecutor(12) as ex:
+    misure = [((1600, 1200) if k % 5 in (1, 3) else (1200, 1600)) for k in range(len(elenco))]
+    foto = list(ex.map(lambda x: prendi(x[0], *x[1]), zip(elenco, misure)))
+    grigia = prendi(elenco[4], 1200, 1600, "?grayscale")
+
+n = 0
+# In questo giorno, tre anni diversi.
+for anni, quante in ((1, 3), (2, 2), (4, 2)):
+    try: g = oggi.replace(year=oggi.year - anni)
+    except ValueError: g = oggi.replace(year=oggi.year - anni, day=28)
+    for _ in range(quante): scatto(f"giorno{n}", foto[n], ora(g), luoghi[n % 6]); n += 1
+# Mesi sparsi, con quantità diverse. L'ultimo mese intero basta per un film.
+for mesi, quante in ((1, 16), (2, 5), (4, 9), (5, 14), (7, 4), (9, 7), (14, 8), (17, 3), (26, 6)):
+    a, m = divmod(oggi.year * 12 + oggi.month - 1 - mesi, 12)
+    for _ in range(quante):
+        scatto(f"mese{n}", foto[n % len(foto)], ora(dt.date(a, m + 1, caso.randint(1, 28))), luoghi[(n // 3) % 6]); n += 1
+# Scatti simili: stessa scena, piccoli spostamenti, uno mosso.
+ieri = oggi - dt.timedelta(days=6)
+for s in range(3):
+    b = foto[-1 - s]; w, h = b.size; t = ora(ieri - dt.timedelta(days=s * 4), 15)
+    for k in range(4 + s):
+        d = 14 * k
+        im = b.crop((d, d // 2, w - 90 + d, h - 90 + d // 2)).resize((w, h), Image.LANCZOS)
+        im = ImageEnhance.Brightness(im).enhance(1 + 0.03 * k)
+        if k == 1: im = im.filter(ImageFilter.GaussianBlur(7))
+        scatto(f"simile{s}-{k}", im, t + dt.timedelta(seconds=2 * k), luoghi[s])
+# Venute male.
+scatto("sfocata", foto[10].filter(ImageFilter.GaussianBlur(26)), ora(ieri), luoghi[0])
+scatto("buia", ImageEnhance.Brightness(foto[11]).enhance(0.02), ora(ieri), luoghi[0])
+scatto("bianconero", grigia, ora(oggi - dt.timedelta(days=9)))
+scatto("IMG-20260912-WA0007", foto[12].resize((1200, 900)), ora(oggi - dt.timedelta(days=12)), q=70)
+# Schermate finte.
+for k in range(5):
+    im = Image.new("RGB", (1206, 2622), ["#ffffff", "#f2f2f7", "#101014", "#fff7e6", "#eaf4ff"][k]); d = ImageDraw.Draw(im)
+    for r in range(18): d.rounded_rectangle((70, 260 + r * 120, 70 + caso.randint(400, 1060), 320 + r * 120), 18, fill="#8e8e93" if k != 2 else "#48484a")
+    scatto(f"schermata{k}", im, ora(oggi - dt.timedelta(days=2 + k * 5)), None, "Screenshot")
+
+for nome, im, quando, luogo, commento, q in scatti:
+    p = casa / (nome + (".png" if commento else ".jpg")); im.save(p, **({} if commento else {"quality": q}))
+    s = quando.strftime("%Y:%m:%d %H:%M:%S")
+    c = ["exiftool", "-q", "-overwrite_original", f"-DateTimeOriginal={s}", f"-CreateDate={s}", f"-ModifyDate={s}", "-OffsetTimeOriginal=+01:00", "-Make=Apple", "-Model=iPhone 17 Pro", "-FNumber=1.8", "-ISO=80", "-ExposureTime=1/240", "-FocalLengthIn35mmFormat=24"]
+    if commento: c.append(f"-UserComment={commento}")
+    if luogo: c += [f"-GPSLatitude={abs(luogo[0])}", f"-GPSLatitudeRef={'N' if luogo[0] > 0 else 'S'}", f"-GPSLongitude={abs(luogo[1])}", f"-GPSLongitudeRef={'E' if luogo[1] > 0 else 'W'}"]
+    subprocess.run(c + [str(p)], check=True)
+# Copie identiche, byte per byte.
+shutil.copy(casa / "mese9.jpg", casa / "mese9 copia.jpg"); shutil.copy(casa / "mese20.jpg", casa / "mese20 copia.jpg"); shutil.copy(casa / "mese20.jpg", casa / "mese20 copia 2.jpg")
+
+# Video: una foto che si muove lentamente. Uno pesante, per provare la compressione.
+def video(nome, k, secondi, quando, w, h, bit, luogo):
+    im = foto[k]; im.save(casa / ".v.jpg", quality=95)
+    z = f"scale={w * 2}:{h * 2}:force_original_aspect_ratio=increase,crop={w * 2}:{h * 2},zoompan=z='1+0.0012*on':d={secondi * 30}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={w}x{h}:fps=30"
+    if bit > 20: z += ",noise=alls=14:allf=t"
+    meta = ["-metadata", "creation_time=" + (quando - dt.timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")]
+    if luogo: meta += ["-metadata", f"location={luogo[0]:+.4f}{luogo[1]:+.4f}/"]
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(casa / ".v.jpg"), "-f", "lavfi", "-i", "sine=frequency=330:sample_rate=44100", "-filter_complex", f"[0]{z},format=yuv420p[v];[1]volume=0.05[a]", "-map", "[v]", "-map", "[a]", "-t", str(secondi),
+                    "-c:v", "libx264", "-preset", "veryfast", "-b:v", f"{bit}M", "-minrate", f"{bit}M", "-maxrate", f"{bit}M", "-bufsize", f"{bit}M", "-x264-params", "nal-hrd=cbr", "-c:a", "aac", *meta, "-movflags", "+faststart", str(casa / f"{nome}.mp4")], check=True)
+
+scorso = (oggi.replace(day=1) - dt.timedelta(days=1)).replace(day=14)
+lavori = [("video1", 30, 12, ora(oggi - dt.timedelta(days=8)), 1080, 1920, 45, luoghi[1]), ("video2", 32, 6, ora(scorso), 1080, 1920, 10, luoghi[2]), ("video3", 33, 5, ora(scorso), 1920, 1080, 10, luoghi[3])]
+for l in lavori: video(*l)
+for p in casa.glob(".*"): p.unlink()
+print(len(list(casa.iterdir())), "file,", sum(p.stat().st_size for p in casa.iterdir()) // 1_000_000, "MB")

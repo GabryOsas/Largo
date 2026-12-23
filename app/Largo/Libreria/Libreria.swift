@@ -53,6 +53,13 @@ struct Album: Identifiable, Hashable {
 
     override init() {
         let casa = URL.applicationSupportDirectory.appendingPathComponent("Largo")
+        #if DEBUG
+        // Le prove automatiche ripartono ogni volta da zero.
+        if UserDefaults.standard.bool(forKey: "daCapo") {
+            try? FileManager.default.removeItem(at: casa)
+            if let id = Bundle.main.bundleIdentifier { UserDefaults.standard.removePersistentDomain(forName: id) }
+        }
+        #endif
         decisioni = ArchivioDecisioni(url: casa.appendingPathComponent("decisioni.lrg"))
         archivio = ArchivioAnalisi(url: casa.appendingPathComponent("analisi.lrg"))
         super.init()

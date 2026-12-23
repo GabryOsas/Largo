@@ -1,0 +1,53 @@
+# Compila Largo sui Mac di GitHub. Parte solo a comando, per non consumare i minuti gratuiti.
+name: Largo iOS
+on:
+  workflow_dispatch:
+    inputs:
+      ipa: { description: "Prepara il file per iPhone", type: boolean, default: false }
+      prove: { description: "Prove nel simulatore: vuoto = nessuna, tutte, oppure nomi separati da spazio", type: string, default: "" }
+permissions:
+  contents: read
+jobs:
+  campioni:
+    if: inputs.prove != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -qq ffmpeg libimage-exiftool-perl >/dev/null && pip install -q pillow
+      - run: python strumenti/campioni.py
+      - uses: actions/upload-artifact@v4
+        with: { name: campioni, path: campioni/, retention-days: 2, compression-level: 0 }
+  prove:
+    if: inputs.prove != ''
+    needs: campioni
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: campioni, path: campioni }
+      - run: bash strumenti/progetto.sh
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - run: bash strumenti/simulatore.sh "${{ inputs.prove }}"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: schermate, path: schermate/, retention-days: 3 }
+  ipa:
+    if: inputs.ipa
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash strumenti/progetto.sh
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - name: Compila per iPhone, senza firma
+        run: |
+          cd app && set -o pipefail
+          xcodebuild -project Largo.xcodeproj -scheme Largo -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" -quiet build 2>&1 | tee build.log | grep -E "error:|BUILD" || true
+          test -d build/Build/Products/Release-iphoneos/Largo.app
+          mkdir Payload && cp -R build/Build/Products/Release-iphoneos/Largo.app Payload/ && zip -qry ../Largo.ipa Payload
+          du -ah Payload/Largo.app | sort -h | tail -12; plutil -p Payload/Largo.app/Info.plist | head -40
+      - uses: actions/upload-artifact@v4
+        with: { name: Largo-ipa, path: Largo.ipa, retention-days: 14 }

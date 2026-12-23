@@ -185,7 +185,7 @@ private struct Filmato: View {
     static func brano(_ a: PHAsset) async -> AVPlayerItem? {
         let o = PHVideoRequestOptions(); o.isNetworkAccessAllowed = true; o.deliveryMode = .automatic
         return await withCheckedContinuation { c in
-            PHImageManager.default().requestPlayerItem(forVideo: a, options: o) { p, _ in nonisolated(unsafe) let x = p; c.resume(returning: x) }
+            PHImageManager.default().requestPlayerItem(forVideo: a, options: o) { p, _ in c.resume(returning: p) }
         }
     }
 }

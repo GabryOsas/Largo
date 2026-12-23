@@ -10,6 +10,7 @@ struct SchermataStrumenti: View {
     @State private var scegli = false
     @State private var presi: [PhotosPickerItem] = []
     @State private var lavoro: Lavoro?
+    @State private var fuori = false
 
     var body: some View {
         NavigationStack {
@@ -39,10 +40,11 @@ struct SchermataStrumenti: View {
             guard let attrezzo, !p.isEmpty else { return }
             let ids = p.compactMap(\.itemIdentifier).filter { libreria.asset[$0] != nil }
             presi = []
-            guard !ids.isEmpty else { return }
+            guard !ids.isEmpty else { fuori = true; return }
             // Il selettore deve prima chiudersi, altrimenti la schermata successiva non si apre.
             Task { try? await Task.sleep(for: .milliseconds(450)); lavoro = Lavoro(attrezzo: attrezzo, foto: ids) }
         }
+        .alert("Largo non può aprirla", isPresented: $fuori) { Button("OK") {} } message: { Text("Non è nella tua libreria: forse sta in un album condiviso, oppure Largo vede solo alcune foto.") }
         .fullScreenCover(item: $lavoro) { l in
             switch l.attrezzo {
             case .comprimi: SchermataComprimi(ids: l.foto)

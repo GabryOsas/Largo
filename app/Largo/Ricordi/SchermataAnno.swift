@@ -66,7 +66,7 @@ struct SchermataAnno: View {
             if m.count >= 9 {
                 VStack(alignment: .leading, spacing: 18) {
                     Spacer()
-                    Text("Le tue nove").font(.largo(40, .heavy)).padding(.horizontal, 24)
+                    Text("Le tue nove").largo(40, .heavy).padding(.horizontal, 24)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Misure.fessura), count: 3), spacing: Misure.fessura) { ForEach(m.prefix(9), id: \.self) { Foto(id: $0).aspectRatio(1, contentMode: .fit) } }
                     Spacer()
                 }.foregroundStyle(.white).padding(.bottom, 40).tag(6)

@@ -154,7 +154,7 @@ private struct Benvenuto: View {
         VStack(alignment: .leading, spacing: 0) {
             Spacer()
             Image("Marchio").resizable().scaledToFit().frame(width: 104, height: 104).clipShape(.rect(cornerRadius: 24)).accessibilityHidden(true)
-            Text("Fai largo.").font(.largo(44, .heavy)).padding(.top, 28)
+            Text("Fai largo.").largo(44, .heavy).padding(.top, 28)
             Text("Scorri le foto: a destra le tieni, a sinistra le elimini.").font(.title3).foregroundStyle(.secondary).padding(.top, 8)
             VStack(alignment: .leading, spacing: 18) {
                 riga("Niente si cancella da solo", "Rivedi sempre la lista prima, e iOS ti chiede conferma.")

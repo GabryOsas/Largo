@@ -315,7 +315,7 @@ private struct FineMazzo: View {
                 HStack(spacing: 10) { ForEach(foto, id: \.self) { Foto(id: $0).frame(width: 104, height: 138).clipShape(.rect(cornerRadius: Misure.angoloMedio, style: .continuous)) } }.padding(.bottom, 30)
             }
             Image(systemName: "checkmark.circle.fill").font(.system(size: 44)).symbolRenderingMode(.palette).foregroundStyle(.white, .green).accessibilityHidden(true)
-            Text(t).font(.largo(30, .heavy)).padding(.top, 14)
+            Text(t).largo(30, .heavy).padding(.top, 14)
             Text(s).font(.title3).foregroundStyle(.white.opacity(0.75)).padding(.top, 4)
             Spacer()
             VStack(spacing: 10) {

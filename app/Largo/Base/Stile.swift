@@ -8,6 +8,14 @@ extension Font {
     static func largo(_ corpo: CGFloat, _ peso: Font.Weight = .bold) -> Font { .system(size: corpo, weight: peso).width(.expanded) }
 }
 
+/// I titoli crescono con il testo scelto nelle impostazioni di iOS, ma non tanto da uscire dalla fotografia.
+private struct TitoloLargo: ViewModifier {
+    var corpo: CGFloat, peso: Font.Weight
+    @ScaledMetric(relativeTo: .largeTitle) private var scala = 1.0
+    func body(content: Content) -> some View { content.font(.largo(corpo * min(1.5, max(0.9, scala)), peso)) }
+}
+extension View { func largo(_ corpo: CGFloat, _ peso: Font.Weight) -> some View { modifier(TitoloLargo(corpo: corpo, peso: peso)) } }
+
 @MainActor enum Misure {
     /// Lo stesso margine che iOS dà a titoli ed elenchi, così tutto parte dalla stessa riga.
     static let margine: CGFloat = min(UIScreen.main.bounds.width, UIScreen.main.bounds.height) >= 414 ? 20 : 16

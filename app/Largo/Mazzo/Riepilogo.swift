@@ -61,7 +61,7 @@ struct Riepilogo: View {
     private var intestazione: some View {
         let n = libreria.conta(segnate), p = libreria.peso(segnate)
         return VStack(alignment: .leading, spacing: 2) {
-            Text(segnate.isEmpty ? "Niente da eliminare" : Formati.byte(p.byte)).font(.largo(38, .heavy)).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.6)
+            Text(segnate.isEmpty ? "Niente da eliminare" : Formati.byte(p.byte)).largo(38, .heavy).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.6)
             Text(segnate.isEmpty ? "Le hai tenute tutte." : "\(Formati.elementi(foto: n.foto, video: n.video)). " + (segnate.count > 1 ? "Tocca quelle che vuoi salvare." : n.video == 1 ? "Toccalo per salvarlo." : "Toccala per salvarla.")).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Misure.margine).padding(.top, 8).padding(.bottom, 16)

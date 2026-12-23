@@ -19,7 +19,7 @@ struct SchermataRicordi: View {
                         Button { aperta = .film(f.mese) } label: {
                             CartaFoto(copertina: f.copertina) {
                                 HStack(alignment: .bottom, spacing: 12) {
-                                    VStack(alignment: .leading, spacing: 2) { Text("Il film di \(Formati.mese(f.mese.mese).minuscola)").font(.largo(26, .heavy)); Text("I momenti migliori, a tempo di musica").font(.subheadline) }.lineLimit(1).minimumScaleFactor(0.7)
+                                    VStack(alignment: .leading, spacing: 2) { Text("Il film di \(Formati.mese(f.mese.mese).minuscola)").largo(26, .heavy); Text("I momenti migliori, a tempo di musica").font(.subheadline) }.lineLimit(1).minimumScaleFactor(0.7)
                                     Spacer(minLength: 0); Image(systemName: "play.fill").font(.title2)
                                 }.padding(4)
                             }.frame(height: 300)

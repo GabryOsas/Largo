@@ -181,7 +181,7 @@ private struct Oggi: View {
                 HStack(alignment: .bottom, spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(Date().giornoMese).font(.subheadline.weight(.semibold))
-                        Text(quante > 0 ? "In questo giorno" : "Oggi nessun ricordo").font(.largo(27, .heavy))
+                        Text(quante > 0 ? "In questo giorno" : "Oggi nessun ricordo").largo(27, .heavy).lineLimit(1).minimumScaleFactor(0.6)
                         Text(sotto(quante)).font(.subheadline)
                     }
                     Spacer(minLength: 0)

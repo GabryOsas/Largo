@@ -25,6 +25,7 @@ import Foundation
     static func programma() {
         let r = BGProcessingTaskRequest(identifier: nome)
         r.requiresExternalPower = true
-        try? BGTaskScheduler.shared.submit(r)
+        // La richiesta aspetta la risposta di iOS: fuori dal filo dell'interfaccia.
+        Task.detached(priority: .utility) { try? BGTaskScheduler.shared.submit(r) }
     }
 }

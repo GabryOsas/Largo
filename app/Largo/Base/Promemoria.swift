@@ -34,8 +34,7 @@ import Nucleo
         }.value
         guard !Task.isCancelled else { return }
 
-        let centro = UNUserNotificationCenter.current()
-        centro.removePendingNotificationRequests(withIdentifiers: (0..<7).map { "giorno-\($0)" })
+        var avvisi: [UNNotificationRequest] = []
         if prefs.promemoria {
             for (k, g) in giorni.enumerated() where !g.1.isEmpty && !(k == 0 && l.giornoFatto) {
                 let quando = g.0.addingTimeInterval(Double(prefs.oraPromemoria) * 60)
@@ -46,9 +45,16 @@ import Nucleo
                 x.body = "\(Formati.numero(g.1.count)) foto " + (anni.count == 1 ? "del \(anni[0])" : "dal \(anni[0]) al \(anni.last!)")
                 x.sound = .default
                 x.userInfo = ["apri": "giorno"]
-                try? await centro.add(UNNotificationRequest(identifier: "giorno-\(k)", content: x, trigger: UNCalendarNotificationTrigger(dateMatching: c.dateComponents([.year, .month, .day, .hour, .minute], from: quando), repeats: false)))
+                avvisi.append(UNNotificationRequest(identifier: "giorno-\(k)", content: x, trigger: UNCalendarNotificationTrigger(dateMatching: c.dateComponents([.year, .month, .day, .hour, .minute], from: quando), repeats: false)))
             }
         }
+        // Togliere gli avvisi vecchi aspetta la risposta di iOS: mai sul filo dell'interfaccia.
+        let nuovi = avvisi
+        await Task.detached(priority: .utility) {
+            let centro = UNUserNotificationCenter.current()
+            centro.removePendingNotificationRequests(withIdentifiers: (0..<7).map { "giorno-\($0)" })
+            for a in nuovi { try? await centro.add(a) }
+        }.value
 
         guard let cartella = DatiWidget.cartella else { return }
         var d = DatiWidget()

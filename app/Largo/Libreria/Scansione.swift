@@ -7,6 +7,8 @@ import Nucleo
     var fase = Fase.ferma
     var fatte = 0
     var totale = 0
+    /// Vale la pena dirlo solo se c'è parecchio da guardare: per una foto nuova la scheda comparirebbe e sparirebbe subito.
+    var visibile = false
     var attiva: Bool { fase == .peso || fase == .sguardo || fase == .confronto || fase == .lettura }
     var quota: Double { totale == 0 ? 0 : Double(fatte) / Double(totale) }
 }
@@ -22,11 +24,11 @@ import Nucleo
     func avvia() {
         compito?.cancel()
         // Chi aspetta la fine non deve scambiare quella di prima per quella nuova.
-        stato.fase = .ferma
+        stato.fase = .ferma; stato.visibile = false
         compito = Task(priority: .utility) { [weak self] in await self?.lavora() }
     }
 
-    func ferma() { compito?.cancel(); stato.fase = .ferma }
+    func ferma() { compito?.cancel(); stato.fase = .ferma; stato.visibile = false }
 
     private func lavora() async {
         await pesa()
@@ -46,14 +48,19 @@ import Nucleo
             libreria.ricevi(quota: await Task.detached(priority: .utility) { await Archivista.quotaLocale(tutti) }.value)
         }
         guard !Task.isCancelled else { return }
-        stato.fase = .finita
+        stato.fase = .finita; stato.visibile = false
+    }
+
+    private func comincia(_ f: StatoScansione.Fase, _ quante: Int) {
+        stato.fase = f; stato.totale = quante; stato.fatte = 0
+        if quante > 12 { stato.visibile = true }
     }
 
     private func pesa() async {
         let noti = libreria.archivio.pesi
         let mancanti = libreria.tutte.filter { noti[$0.id] == nil }.compactMap { libreria.asset[$0.id] }
         guard !mancanti.isEmpty else { return }
-        stato.fase = .peso; stato.totale = mancanti.count; stato.fatte = 0
+        comincia(.peso, mancanti.count)
         // Foto risponde a una richiesta per volta: lavorare in parallelo non accelera, e i blocchi piccoli lasciano passare chi sta usando l'app.
         var pronti: [(String, Peso)] = []
         defer { if !pronti.isEmpty { libreria.ricevi(pesi: pronti) } }
@@ -71,7 +78,7 @@ import Nucleo
         // Dei video si guarda il fotogramma di copertina: serve per scegliere le immagini migliori, non per i doppioni.
         let mancanti = libreria.tutte.filter { note[$0.id] == nil }.compactMap { v in libreria.asset[v.id].map { ($0, libreria.contenuto[v.id] ?? .distantPast) } }
         guard !mancanti.isEmpty else { return }
-        stato.fase = .sguardo; stato.totale = mancanti.count; stato.fatte = 0
+        comincia(.sguardo, mancanti.count)
         var dallUltimo = 0
         for blocco in mancanti.pezzi(24) {
             if Task.isCancelled { return }
@@ -138,7 +145,7 @@ import Nucleo
         let mancanti = libreria.tutte.filter { note[$0.id] == nil && !$0.tratti.contains(.interna) }
         let fila = (mancanti.filter { $0.tratti.contains(.screenshot) } + mancanti.filter { !$0.tratti.contains(.screenshot) }).compactMap { v in libreria.asset[v.id].map { ($0, v, analisi[v.id]?.servizio == true) } }
         guard !fila.isEmpty else { return }
-        stato.fase = .lettura; stato.totale = fila.count; stato.fatte = 0
+        comincia(.lettura, fila.count)
         for blocco in fila.pezzi(24) {
             if Task.isCancelled { return }
             await respira()

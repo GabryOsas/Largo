@@ -149,7 +149,7 @@ struct Fatto: View {
     var pulizia: Libreria.Pulizia
     var chiudi: () -> Void
     @Environment(\.openURL) private var apri
-    @State private var disco = Disco.leggi()
+    @State private var disco = Disco.noto
 
     private static let passi = ["In Foto apri Raccolte", "Scorri fino in fondo a Eliminati di recente", "Tocca Seleziona, poi i tre puntini, infine Elimina tutto"]
 
@@ -188,6 +188,7 @@ struct Fatto: View {
             }.padding(.horizontal, Misure.margine).padding(.vertical, 8)
         }
         .background(Color(.systemBackground))
+        .task { disco = await Disco.aggiorna() }
     }
 
     private func cifra(_ t: String, _ b: Int64, _ c: Color?) -> some View {

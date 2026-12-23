@@ -8,6 +8,9 @@ struct Disco: Equatable {
         let v = try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(forKeys: [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey])
         return Disco(totale: Int64(v?.volumeTotalCapacity ?? 0), libero: v?.volumeAvailableCapacityForImportantUsage ?? 0)
     }
+    /// L'ultima misura: le schermate partono da questa. iOS ci mette un po' a rispondere, quindi si chiede in sottofondo.
+    @MainActor private(set) static var noto = Disco()
+    @MainActor static func aggiorna() async -> Disco { noto = await Task.detached(priority: .userInitiated) { leggi() }.value; return noto }
 }
 
 struct SchermataSpazio: View {
@@ -15,7 +18,7 @@ struct SchermataSpazio: View {
     @Environment(Libreria.self) private var libreria
     @Environment(Navigatore.self) private var guida
     @Environment(\.scenePhase) private var fase
-    @State private var disco = Disco.leggi()
+    @State private var disco = Disco.noto
     @State private var percorso = NavigationPath()
     @State private var officina = Officina()
 
@@ -31,9 +34,9 @@ struct SchermataSpazio: View {
                             PulsanteGrande("Libera spazio") { guida.libera(libreria) }.accessibilityIdentifier("libera")
                                 .matchedTransitionSource(id: "obiettivo", in: spazio)
                         }
-                        Analizzo()
-                    }.padding(.top, 4)
+                    }.padding(.top, 4).opacity(disco.totale == 0 ? 0 : 1)
                 }.listRowBackground(Color.clear).listRowInsets(EdgeInsets()).listRowSeparator(.hidden).listSectionMargins(.top, 0)
+                if libreria.scansione.visibile { Section { Analizzo() } }
                 categorie
                 Section("Video") {
                     voce("Comprimi", "Stesso video, meno spazio", "arrow.down.right.and.arrow.up.left", "strumento-comprimi") { officina.scegli(.comprimi) }
@@ -45,6 +48,7 @@ struct SchermataSpazio: View {
                     riga("Le altre app", "WhatsApp, Safari, Telegram", "square.grid.2x2", .guida)
                 }.headerProminence(.increased)
             }
+            .animation(.quieta, value: libreria.scansione.visibile)
             .navigationTitle("Spazio").toolbarTitleDisplayMode(.inlineLarge)
             .navigationDestination(for: Categoria.self) { c in
                 switch c {
@@ -59,8 +63,7 @@ struct SchermataSpazio: View {
             .accessibilityIdentifier("spazio")
         }
         .officina(officina)
-        .onChange(of: fase) { _, f in if f == .active { disco = Disco.leggi() } }
-        .onChange(of: libreria.edizione) { disco = Disco.leggi() }
+        .task(id: "\(fase == .active)-\(libreria.edizione)") { if fase == .active { disco = await Disco.aggiorna() } }
     }
 
     private static let ordine: [Categoria] = [.proposte, .copie, .simili, .video, .screenshot, .registrazioni, .difettose, .ricevute, .servizio, .live]
@@ -151,17 +154,16 @@ struct BarraSpazio: View {
     }
 }
 
-/// Avanzamento dell'analisi: compare solo mentre lavora.
+/// Avanzamento dell'analisi, in una scheda sua: compare solo mentre lavora.
 struct Analizzo: View {
     @Environment(Libreria.self) private var libreria
     var body: some View {
         let s = libreria.scansione
-        if s.attiva, s.totale > 0 {
-            VStack(alignment: .leading, spacing: 8) {
-                ProgressView(value: s.quota).tint(.blue)
-                Text(frase(s)).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
-            }.accessibilityElement(children: .combine)
-        }
+        VStack(alignment: .leading, spacing: 10) {
+            Text(frase(s)).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+            // Nel confronto finale non si sa quanto manca: la barra resta piena invece di sparire e tornare.
+            ProgressView(value: s.totale == 0 ? 1 : s.quota).tint(.blue)
+        }.padding(.vertical, 6).accessibilityElement(children: .combine)
     }
 
     private func frase(_ s: StatoScansione) -> String {

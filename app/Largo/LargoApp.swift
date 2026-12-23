@@ -58,6 +58,7 @@ private struct Radice: View {
             }
         }
         .task { await libreria.apri() }
+        .task { _ = await Disco.aggiorna() }
         .onChange(of: fase) { _, f in
             if f == .background, libreria.permesso != .daChiedere { Notturno.programma() }
             guard f == .active else { return }

@@ -112,7 +112,7 @@ struct SchermataComprimi: View {
                 for (i, x) in v.enumerated() {
                     try Task.checkCancellation()
                     guard let p = libreria.asset[x.id] else { continue }
-                    if Disco.leggi().libero < x.peso + 200_000_000 { throw Guaio("Serve più spazio libero per lavorare su questo video. Elimina prima qualcosa e riprova.") }
+                    if await Disco.aggiorna().libero < x.peso + 200_000_000 { throw Guaio("Serve più spazio libero per lavorare su questo video. Elimina prima qualcosa e riprova.") }
                     passo = (i, 0)
                     let video = try await Compressore.apri(p)
                     let u = cartella.appendingPathComponent("\(i).mov")

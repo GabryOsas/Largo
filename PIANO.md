@@ -48,7 +48,8 @@ Tutto gira sul telefono, senza rete.
 2. **Stesso momento.** Impronta visiva di Apple Vision (768 numeri, compressi a 256 byte). La soglia dipende dal tempo fra gli scatti: due foto a 2 secondi possono essere un po' diverse, due foto a un anno devono essere quasi uguali.
    - **Misurato il 23 dicembre** con Vision su macOS, 106 immagini (`Misura`): foto diverse hanno somiglianza 0,42 di mediana e 0,83 al 99,9%; gli scatti nitidi della stessa scena 0,97. Le impronte sono nelle prove (`Tests/NucleoTests/Dati`), quindi una soglia sbagliata le fa fallire.
    - **Nel simulatore Vision è inutilizzabile**: dà la stessa impronta a ogni foto. La prima versione ci mise 105 foto in un gruppo e propose di eliminarle. Ora l'app confronta foto a caso della libreria e, se si somigliano tutte, non propone niente. Solo nel simulatore l'impronta è sostituita dai colori, per provare le schermate.
-   - **Non ancora misurato sull'iPhone vero**, né su raffiche vere con persone che si muovono: gli scatti simili di prova sono ritagli della stessa foto.
+   - **Raffiche vere**: solo 7 scene (35 fotogrammi di video liberi di Wikimedia, `Scene`): a 1 secondo di distanza tutte almeno 0,85, a 8 secondi mediana 0,82. È un campione piccolo: conferma la direzione, non garantisce la soglia.
+   - **Non ancora misurato sull'iPhone vero.** Se lì le impronte fossero inutilizzabili come nel simulatore, `Simili.affidabili` spegne i gruppi invece di proporre foto sbagliate.
    - Oltre i dieci minuti deve combaciare anche la disposizione dei pixel, e quelle foto si mostrano senza proporle.
 3. **Niente catene.** Una foto entra in un gruppo solo se somiglia a tutto il gruppo, non a una sola. È l'errore classico che unisce foto diverse.
 4. **Pagine e schermate protette.** Appunti, documenti e screenshot si somigliano tutti: per loro la soglia è molto più severa, e alla fine si confrontano le immagini vere cella per cella (`Griglia`): un messaggio in più basta a separarle.

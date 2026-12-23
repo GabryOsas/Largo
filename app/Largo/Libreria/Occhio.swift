@@ -21,16 +21,17 @@ enum Occhio {
         var estetica = CalculateImageAestheticsScoresRequest(); prepara(&estetica)
         if let o = try? await estetica.perform(on: cg, orientation: nil) { a.estetica = o.overallScore; a.servizio = o.isUtility }
 
-        let volti = await guardaVolti(cg, &a)
-        if let c = volti ?? (await soggetto(cg)) { a.centroX = Float(c.midX); a.centroY = Float(c.midY) }
+        var centro = await guardaVolti(cg, &a)
+        if centro == nil { centro = await soggetto(cg) }
+        if let c = centro { a.centroX = Float(c.midX); a.centroY = Float(c.midY) }
         return a
     }
 
     /// Secondo sguardo da vicino, solo per le foto che competono in un gruppo.
     static func raffina(_ a: Analisi, _ cg: CGImage) async -> Analisi {
         var b = a
-        let volti = await guardaVolti(cg, &b)
-        let zona = volti ?? (await soggetto(cg))
+        var zona = await guardaVolti(cg, &b)
+        if zona == nil { zona = await soggetto(cg) }
         var ritaglio = cg
         if let zona {
             let r = zona.insetBy(dx: -zona.width * 0.15, dy: -zona.height * 0.15).intersection(CGRect(x: 0, y: 0, width: 1, height: 1))

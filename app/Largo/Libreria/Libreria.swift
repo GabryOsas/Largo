@@ -288,7 +288,8 @@ struct Album: Identifiable, Hashable {
 
 extension Libreria: PHPhotoLibraryChangeObserver {
     nonisolated func photoLibraryDidChange(_ changeInstance: PHChange) {
-        Task { @MainActor in
+        Task { @MainActor [weak self] in
+            guard let self else { return }
             // Durante un'importazione arrivano molti avvisi di fila: si rilegge una volta sola.
             rilettura?.cancel()
             rilettura = Task { [weak self] in

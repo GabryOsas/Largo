@@ -143,6 +143,19 @@ import Testing
         for k in g { #expect(a[k.voci.first!]!.impronta!.somiglianza(a[k.voci.last!]!.impronta!) > 0.6) }
     }
 
+    @Test func gruppiCheSparirebbero() {
+        let g = [Gruppo(voci: ["a", "b"], migliore: "b", stessaImmagine: true), Gruppo(voci: ["a", "b", "c"], migliore: "c"), Gruppo(voci: ["x", "y"], migliore: "x", stessaImmagine: true)]
+        func persi(_ i: Set<String>, _ via: Set<String> = []) -> [String] { Gruppo.senzaSuperstiti(i, g) { !via.contains($0) }.map(\.migliore) }
+        #expect(persi([]) == []); #expect(persi(["a", "x"]) == [])
+        // Le due identiche se ne vanno, ma della serie resta c.
+        #expect(persi(["a", "b"]) == [])
+        #expect(persi(["a", "b", "c"]) == ["c"], "la serie si conta una volta sola")
+        #expect(persi(["x", "y"]) == ["x"])
+        // Una già eliminata prima: quella rimasta è una foto come le altre.
+        #expect(persi(["x"], ["y"]) == [])
+        #expect(persi(["a", "b"], ["c"]) == ["a"], "se la migliore non c'è più se ne indica un'altra")
+    }
+
     @Test func occhiChiusiPerdono() {
         let v = [Voce(id: "a", data: giorno(2026, 1, 1)), Voce(id: "b", data: giorno(2026, 1, 1))]
         let g = [(v[0], analisi(1) { $0.volti = 3; $0.occhi = 0.1; $0.qualitaVolti = 0.6; $0.nitidezza = 0.9; $0.estetica = 0.4 }),

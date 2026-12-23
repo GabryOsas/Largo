@@ -74,7 +74,7 @@ struct CartaVista: View {
     }
 
     private func didascalia(_ g: Gruppo, _ ora: String) -> String {
-        let testa = g.stessaImmagine ? "\(g.voci.count) copie della stessa foto" : "\(g.voci.count) scatti simili"
+        let testa = g.stessaImmagine ? "\(g.voci.count) copie della stessa foto" : "\(g.voci.count) foto simili"
         guard ora == g.migliore, !g.motivi.isEmpty else { return testa }
         return testa + ". Consigliata: " + g.motivi.map(\.rawValue).enumerated().map { $0 == 0 ? $1.minuscola : $1.minuscola }.joined(separator: ", ")
     }

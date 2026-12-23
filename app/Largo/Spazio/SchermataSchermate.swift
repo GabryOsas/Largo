@@ -12,7 +12,7 @@ struct SchermataSchermate: View {
     }
 
     private var sezioni: [Sezione] {
-        let voci = libreria.inventario[.screenshot].voci
+        let voci = libreria.daRivedere(.screenshot)
         let scaduti = voci.filter { libreria.scaduto($0) }, vivi = voci.filter { !libreria.scaduto($0) }
         let g = Dictionary(grouping: vivi) { libreria.appunto($0)?.tipo ?? .altro }
         var s: [Sezione] = []

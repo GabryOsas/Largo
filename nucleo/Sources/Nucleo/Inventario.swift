@@ -26,23 +26,27 @@ public struct Inventario: Sendable, Equatable {
     public init() {}
     public subscript(_ c: Categoria) -> Parte { parti[c] ?? Parte() }
 
-    public init(voci: [Voce], analisi: [String: Analisi], simili tuttiSimili: [Gruppo], copie tutteCopie: [Gruppo], proposte: [String], scelta: (String) -> Scelta) {
-        let mappa = Dictionary(voci.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+    /// I gruppi su cui c'è ancora da scegliere, secondo le scelte fatte finora.
+    public static func gruppi(simili: [Gruppo], copie: [Gruppo], voce: (String) -> Voce?, analisi: (String) -> Analisi?, scelta: (String) -> Scelta) -> (copie: [Gruppo], simili: [Gruppo]) {
         func vivi(_ gruppi: [Gruppo]) -> [Gruppo] {
             gruppi.compactMap { g in
-                let resto = g.voci.filter { mappa[$0] != nil && scelta($0) != .elimina }
+                let resto = g.voci.filter { voce($0) != nil && scelta($0) != .elimina }
                 // Se le hai già tenute tutte, la domanda ha avuto risposta.
                 guard resto.count > 1, !resto.allSatisfy({ scelta($0) == .tieni }) else { return nil }
                 guard resto.count < g.voci.count else { return g }
                 if resto.contains(g.migliore) { return Gruppo(voci: resto, migliore: g.migliore, motivi: g.motivi, stessaImmagine: g.stessaImmagine) }
-                let (m, perche) = Migliore.scegli(resto.map { (mappa[$0]!, analisi[$0] ?? Analisi(modifica: .distantPast)) })
+                let (m, perche) = Migliore.scegli(resto.map { (voce($0)!, analisi($0) ?? Analisi(modifica: .distantPast)) })
                 return Gruppo(voci: resto, migliore: m, motivi: perche, stessaImmagine: g.stessaImmagine)
             }
         }
-        copie = vivi(tutteCopie)
-        let giaCopie = Set(copie.flatMap(\.voci))
+        let c = vivi(copie), giaCopie = Set(c.flatMap(\.voci))
         // Un gruppo di sole copie identiche non va mostrato due volte.
-        simili = vivi(tuttiSimili).filter { g in !g.voci.allSatisfy(giaCopie.contains) }
+        return (c, vivi(simili).filter { g in !g.voci.allSatisfy(giaCopie.contains) })
+    }
+
+    public init(voci: [Voce], analisi: [String: Analisi], simili tuttiSimili: [Gruppo], copie tutteCopie: [Gruppo], proposte: [String], scelta: (String) -> Scelta) {
+        let mappa = Dictionary(voci.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        (copie, simili) = Self.gruppi(simili: tuttiSimili, copie: tutteCopie, voce: { mappa[$0] }, analisi: { analisi[$0] }, scelta: scelta)
 
         func inPiu(_ g: [Gruppo]) -> [String] { g.flatMap { $0.superflue { mappa[$0] } } }
         var liste: [Categoria: [String]] = [.copie: inPiu(copie), .simili: inPiu(simili)]

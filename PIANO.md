@@ -81,7 +81,7 @@ Rifatta il 23 dicembre: la prima versione aveva fasce di altezze diverse, titoli
 - **Vetro solo sui comandi**, mai sui contenuti (regola Apple).
 - **Carattere di sistema**; la versione larga solo per le grandi cifre e i titoli sulle foto.
 - **Colore con un significato solo:** blu si tocca, rosso elimina, verde tieni, giallo lo spazio che si può riprendere (è la striscia dell'icona che se ne va).
-- **Ogni gesto ha anche un pulsante visibile.**
+- **Ogni gesto ha anche un pulsante visibile, e sotto c'è scritto che cosa fa** ("Elimina tutte", "Tieni questa, elimina le altre 5"). Un simbolo da solo non basta quando si elimina.
 - Movimento breve e interrompibile. Chiaro, scuro, testo ingrandito, riduzione movimento, VoiceOver.
 
 ## 5. Struttura
@@ -118,7 +118,9 @@ L'icona nasce da `strumenti/icona.py`: disegno scelto con Nano Banana, un paesag
 3. Un video compresso si controlla (durata, tracce, dimensione) prima di proporre l'eliminazione dell'originale.
 4. Unendo copie, quella che resta eredita preferito e album.
 5. Prima di unire contatti si salva una copia ripristinabile.
-6. Niente rete: l'unica eccezione è scaricare da iCloud una foto o un video da mostrare o comprimere.
+6. Di un gruppo di doppioni resta sempre almeno una foto, a meno che si scelga a parole il contrario: il cestino su un gruppo chiede, il riepilogo avvisa e propone di tenerne una, la griglia non lascia eliminare tutte le copie senza dirlo (`Gruppo.senzaSuperstiti`).
+7. Una scelta si vede subito: Tieni toglie la foto dalla lista all'istante e accanto c'è Annulla. Le schermate leggono `Libreria.scelta`, mai `decisioni` (che non avvisa SwiftUI: il cestino restava fermo finché non lo si riapriva).
+8. Niente rete: l'unica eccezione è scaricare da iCloud una foto o un video da mostrare o comprimere.
 
 ## 7. Fonti
 

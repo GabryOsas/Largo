@@ -28,6 +28,22 @@ extension Gruppo {
     }
 }
 
+extension Gruppo {
+    /// I gruppi di cui non resterebbe nessuna foto eliminando `ids`. Le foto già sparite non contano.
+    /// Una coppia identica dentro una serie più grande si giudica con la serie: se lì qualcosa resta, non si perde niente.
+    public static func senzaSuperstiti(_ ids: Set<String>, _ gruppi: [Gruppo], esiste: (String) -> Bool) -> [Gruppo] {
+        guard !ids.isEmpty else { return [] }
+        var viste = Set<String>(), persi: [Gruppo] = []
+        for g in gruppi.sorted(by: { ($0.voci.count, $0.id) > ($1.voci.count, $1.id) }) {
+            let v = g.voci.filter(esiste)
+            guard v.count > 1, viste.isDisjoint(with: v) else { continue }
+            viste.formUnion(v)
+            if v.allSatisfy(ids.contains) { persi.append(Gruppo(voci: v, migliore: v.contains(g.migliore) ? g.migliore : v[0], motivi: g.motivi, stessaImmagine: g.stessaImmagine)) }
+        }
+        return persi
+    }
+}
+
 public enum Motivo: String, Sendable, Hashable {
     case preferita = "È tra le preferite"
     case modificata = "L'hai modificata"

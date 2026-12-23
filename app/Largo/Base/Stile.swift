@@ -111,6 +111,19 @@ struct PulsanteSecondario: View {
     }
 }
 
+/// Che cosa hai appena tenuto, con il modo per tornare indietro.
+struct RigaAnnulla: View {
+    var testo: String
+    var azione: () -> Void
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(testo).contentTransition(.numericText())
+            Spacer(minLength: 0)
+            Button("Annulla", action: azione).fontWeight(.semibold).accessibilityIdentifier("rimetti")
+        }.font(.subheadline).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 4)
+    }
+}
+
 /// Titolo di una sezione, con un eventuale comando a destra.
 struct TitoloSezione<D: View>: View {
     var testo: String

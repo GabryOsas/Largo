@@ -9,7 +9,7 @@ struct SchermataGriglia: View {
     private var modo: GrigliaScelta<Spiegazione>.Modo { categoria == .live ? .live : categoria == .video || categoria == .registrazioni ? .video : .foto }
 
     var body: some View {
-        let voci = libreria.inventario[categoria].voci
+        let voci = libreria.daRivedere(categoria)
         GrigliaScelta(sezioni: modo == .foto ? libreria.perMese(voci) : [Sezione(titolo: nil, voci: voci)], modo: modo, mazzo: .categoria(categoria), etichetta: etichetta) { Spiegazione(testo: spiegazione) }
             .navigationTitle(categoria.titolo).navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .tabBar)
@@ -85,6 +85,8 @@ struct GrigliaScelta<Testa: View>: View {
     @State private var comprimi: Voluti?
     @State private var progresso: (fatte: Int, totale: Int)?
     @State private var liberati: Int64?
+    /// Fra le foto scelte ci sono tutte le copie di una stessa immagine: prima si chiede.
+    @State private var senzaCopia: [String]?
 
     private struct Voluti: Identifiable { let id = UUID(); var video: [String] }
 
@@ -111,6 +113,14 @@ struct GrigliaScelta<Testa: View>: View {
         }
         .fullScreenCover(item: $esito) { e in Fatto(pulizia: e) { esito = nil } }
         .sheet(item: $comprimi) { SchermataComprimi(ids: $0.video).presentationBackground(Color(.systemBackground)) }
+        .alert("Elimini tutte le copie", isPresented: Binding(get: { senzaCopia != nil }, set: { if !$0 { senzaCopia = nil } }), presenting: senzaCopia) { ids in
+            Button("Tienine una") { let r = Set(libreria.persi(ids, soloCopie: true).map(\.migliore)); libreria.correggi(Array(r), .tieni); scelte.subtract(r); elimina(ids.filter { !r.contains($0) }, chiedi: false) }
+            Button("Elimina tutte", role: .destructive) { elimina(ids, chiedi: false) }
+            Button("Annulla", role: .cancel) {}
+        } message: { ids in
+            let n = libreria.persi(ids, soloCopie: true).count
+            Text(n == 1 ? "Di una foto non resterebbe nessuna copia." : "Di \(Formati.numero(n)) foto non resterebbe nessuna copia.")
+        }
         .alert("Operazione non riuscita", isPresented: Binding(get: { guaio != nil }, set: { if !$0 { guaio = nil } })) { Button("OK") {} } message: { Text(guaio ?? "") }
         .alert("Fatto", isPresented: Binding(get: { liberati != nil }, set: { if !$0 { liberati = nil } })) { Button("OK") {} } message: { Text("Ora sono foto normali e pesano \(Formati.byte(liberati ?? 0)) in meno. Le Live Photo originali sono in Eliminati di recente.") }
     }
@@ -131,7 +141,7 @@ struct GrigliaScelta<Testa: View>: View {
         let colonne = modo == .video ? 2 : 3
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Misure.fessura), count: colonne), spacing: Misure.fessura) {
             ForEach(v, id: \.self) { id in
-                Casella(id: id, segnata: scelte.contains(id), etichetta: etichetta(id), simbolo: "checkmark", colore: .blue, sbiadisce: false) {
+                Casella(id: id, stato: scelte.contains(id) ? .scelta : .libera, etichetta: etichetta(id)) {
                     Vibra.tieni()
                     if scelte.remove(id) == nil { scelte.insert(id) }
                 }
@@ -176,7 +186,8 @@ struct GrigliaScelta<Testa: View>: View {
         }.padding(.horizontal, Misure.margine).padding(.vertical, 8)
     }
 
-    private func elimina(_ ids: [String]) {
+    private func elimina(_ ids: [String], chiedi: Bool = true) {
+        if chiedi, !libreria.persi(ids, soloCopie: true).isEmpty { senzaCopia = ids; return }
         lavora = true
         Task {
             defer { lavora = false }

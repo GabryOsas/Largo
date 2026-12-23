@@ -16,6 +16,8 @@ struct SchermataMazzo: View {
     @State private var info: Voluta?
     @State private var comprimi: Voluta?
     @State private var cestino = false
+    /// Il gruppo che si sta per eliminare per intero: prima si chiede.
+    @State private var intero: Gruppo?
     @State private var condividi: Condiviso?
     /// L'originale può dover arrivare da iCloud: intanto il pulsante lo dice.
     @State private var preparo = false
@@ -34,7 +36,8 @@ struct SchermataMazzo: View {
                     testa.padding(.horizontal, 16).padding(.top, 4)
                     if let t = mazzo.traguardo { traguardo(t).padding(.horizontal, 20).padding(.top, 12) }
                     carte.padding(.vertical, 14)
-                    comandi.padding(.horizontal, 16).padding(.bottom, 8)
+                    comandi.padding(.horizontal, 12)
+                    if prefs.pulizie < 2 { Text("Niente si elimina finché non confermi.").font(.footnote).foregroundStyle(.white.opacity(0.7)).padding(.top, 10) }
                 }
             }
         }
@@ -53,6 +56,13 @@ struct SchermataMazzo: View {
         .onChange(of: mazzo.pronto) { prepara() }
         .onChange(of: libreria.edizione) { mazzo.aggiorna() }
         .onDisappear { attesa?.cancel() }
+        .alert(intero.map { $0.stessaImmagine ? "\($0.voci.count) copie della stessa foto" : "\($0.voci.count) foto simili" } ?? "", isPresented: Binding(get: { intero != nil }, set: { if !$0 { intero = nil } }), presenting: intero) { g in
+            Button(frase(g)) { tieniQuesta(g) }
+            Button("Elimina tutte e \(g.voci.count)", role: .destructive) { Vibra.elimina(); withAnimation(fermo ? .quieta : .gesto) { mazzo.decidi(.elimina) } }
+            Button("Annulla", role: .cancel) {}
+        } message: { g in
+            Text(g.stessaImmagine ? "Eliminandole tutte, di questa foto non ti resta niente." : "Eliminandole tutte, di questo momento non ti resta nessuna foto.")
+        }
         .sheet(item: $info) { Informazioni(id: $0.id).environment(\.colorScheme, aspetto).tint(.blue).presentationDetents([.medium, .large]) }
         .sheet(isPresented: $cestino, onDismiss: { mazzo.aggiorna() }) { Riepilogo().environment(\.colorScheme, aspetto).tint(.blue) }
         .sheet(item: $comprimi) { SchermataComprimi(ids: [$0.id]).environment(\.colorScheme, aspetto).tint(.blue).presentationBackground(Color(.systemBackground)) }
@@ -187,54 +197,85 @@ struct SchermataMazzo: View {
     }
 
     private func esegui(_ s: Scelta) {
-        guard mazzo.carta != nil else { return }
+        guard let c = mazzo.carta else { return }
+        // Di un gruppo si crede facilmente che ne resti una: prima di segnarle tutte si chiede.
+        if s == .elimina, case let .gruppo(g) = c { withAnimation(.gesto) { trascina = .zero }; intero = g; return }
         s == .elimina ? Vibra.elimina() : Vibra.tieni()
         withAnimation(fermo ? .quieta : .gesto) { mazzo.decidi(s); trascina = .zero }
     }
 
+    private func tieniQuesta(_ g: Gruppo) {
+        Vibra.elimina()
+        withAnimation(fermo ? .quieta : .gesto) { mazzo.tieniSolo(scelta ?? g.migliore) }
+    }
+
+    /// Quante se ne vanno tenendo solo quella mostrata. Le preferite restano comunque.
+    private func altre(_ g: Gruppo) -> Int { let q = scelta ?? g.migliore; return g.voci.filter { $0 != q && libreria.voce($0)?.preferita != true }.count }
+
+    private func leAltre(_ n: Int) -> String { n == 1 ? "elimina l'altra" : "elimina le altre \(n)" }
+    private func frase(_ g: Gruppo) -> String { let n = altre(g); return n == 0 ? "Tieni questa" : "Tieni questa, \(leAltre(n))" }
+
     // MARK: Comandi
 
+    /// Ogni comando ha scritto sotto che cosa fa: in un gruppo il cestino vale per tutte, e si deve leggere prima di toccarlo.
     private var comandi: some View {
         let spinta = trascina.width / 110
+        var gruppo: Gruppo? { if case let .gruppo(g)? = mazzo.carta { g } else { nil } }
         return GlassEffectContainer(spacing: 10) {
-            HStack(spacing: 0) {
-                tondo("trash", "Elimina", 66, colore: .red, forza: max(0, -spinta)) { esegui(.elimina) }.accessibilityIdentifier("elimina")
-                Spacer(minLength: 6)
+            HStack(alignment: .top, spacing: 0) {
+                tondo("trash", gruppo == nil ? "Elimina" : "Elimina tutte", colore: .red, forza: max(0, -spinta)) { esegui(.elimina) }.accessibilityIdentifier("elimina")
+                Spacer(minLength: 0)
                 piccolo("arrow.uturn.backward", "Annulla") { Vibra.tieni(); withAnimation(fermo ? .quieta : .gesto) { mazzo.annulla() } }
                     .disabled(!mazzo.annullabile).opacity(mazzo.annullabile ? 1 : 0.45).accessibilityIdentifier("annulla")
-                Spacer(minLength: 6)
-                if case let .gruppo(g)? = mazzo.carta {
-                    Button {
-                        Vibra.elimina()
-                        withAnimation(fermo ? .quieta : .gesto) { mazzo.tieniSolo(scelta ?? g.migliore) }
-                    } label: { Text("Tieni solo questa").font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 6).frame(height: 38) }
-                        .buttonStyle(.glassProminent).tint(.white).foregroundStyle(.black).accessibilityIdentifier("tieni-solo")
+                Spacer(minLength: 0)
+                if let g = gruppo {
+                    let n = altre(g)
+                    Button { tieniQuesta(g) } label: {
+                        VStack(spacing: 0) {
+                            Text("Tieni questa").font(.subheadline.weight(.semibold))
+                            if n > 0 { Text(leAltre(n)).font(.caption) }
+                        }.lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 4).frame(height: 42)
+                    }
+                    .buttonStyle(.glassProminent).tint(.white).foregroundStyle(.black).frame(height: Self.lato)
+                    .accessibilityLabel(frase(g)).accessibilityIdentifier("tieni-solo")
                 } else {
-                    piccolo("bookmark", "Decidi dopo") { esegui(.dopo) }.accessibilityIdentifier("dopo")
-                    Spacer(minLength: 6)
+                    piccolo("bookmark", "Dopo") { esegui(.dopo) }.accessibilityIdentifier("dopo")
+                    Spacer(minLength: 0)
                     altro
                 }
-                Spacer(minLength: 6)
-                tondo("checkmark", "Tieni", 66, colore: .green, forza: max(0, spinta)) { esegui(.tieni) }.accessibilityIdentifier("tieni")
+                Spacer(minLength: 0)
+                tondo("checkmark", gruppo == nil ? "Tieni" : "Tieni tutte", colore: .green, forza: max(0, spinta)) { esegui(.tieni) }.accessibilityIdentifier("tieni")
             }
-        }
+        }.dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
-    private func tondo(_ simbolo: String, _ nome: String, _ lato: CGFloat, colore: Color, forza: CGFloat, _ azione: @escaping () -> Void) -> some View {
+    private static let lato: CGFloat = 66
+
+    private func nome(_ t: String) -> some View { Text(t).font(.caption.weight(.medium)).foregroundStyle(.white.opacity(0.9)).lineLimit(1).fixedSize() }
+
+    private func tondo(_ simbolo: String, _ testo: String, colore: Color, forza: CGFloat, _ azione: @escaping () -> Void) -> some View {
         let f = Double(min(1, forza))
         return Button(action: azione) {
-            Image(systemName: simbolo).font(.system(size: 25, weight: .semibold)).foregroundStyle(f > 0.5 ? .white : colore)
-                .frame(width: lato, height: lato).contentShape(.circle)
+            VStack(spacing: 6) {
+                Image(systemName: simbolo).font(.system(size: 25, weight: .semibold)).foregroundStyle(f > 0.5 ? .white : colore)
+                    .frame(width: Self.lato, height: Self.lato).glassEffect(.regular.tint(colore.opacity(f * 0.95)).interactive(), in: .circle)
+                    .scaleEffect(1 + f * 0.1)
+                nome(testo)
+            }.frame(width: 80).contentShape(.rect)
         }
-        .buttonStyle(.plain)
-        .glassEffect(.regular.tint(colore.opacity(f * 0.95)).interactive(), in: .circle)
-        .scaleEffect(1 + f * 0.1)
-        .accessibilityLabel(nome)
+        .buttonStyle(.plain).accessibilityLabel(testo)
     }
 
-    private func piccolo(_ simbolo: String, _ nome: String, _ azione: @escaping () -> Void) -> some View {
-        Button(action: azione) { Image(systemName: simbolo).font(.system(size: 18, weight: .medium)).foregroundStyle(.white).frame(width: 50, height: 50).contentShape(.circle) }
-            .buttonStyle(.plain).glassEffect(.regular.interactive(), in: .circle).accessibilityLabel(nome)
+    private func piccolo(_ simbolo: String, _ testo: String, _ azione: @escaping () -> Void) -> some View {
+        Button(action: azione) { tasto(testo) { Image(systemName: simbolo) } }.buttonStyle(.plain).accessibilityLabel(testo)
+    }
+
+    private func tasto(_ testo: String, @ViewBuilder _ simbolo: () -> some View) -> some View {
+        VStack(spacing: 6) {
+            simbolo().font(.system(size: 18, weight: .medium)).foregroundStyle(.white).frame(width: 50, height: 50)
+                .glassEffect(.regular.interactive(), in: .circle).frame(height: Self.lato)
+            nome(testo)
+        }.frame(width: 56).contentShape(.rect)
     }
 
     private var altro: some View {
@@ -245,11 +286,8 @@ struct SchermataMazzo: View {
                 Button("Condividi", systemImage: "square.and.arrow.up") { preparo = true; Task { condividi = await Condiviso.prepara(id, libreria); preparo = false } }
                 Button("Informazioni", systemImage: "info.circle") { info = Voluta(id: id) }
             }
-        } label: {
-            ZStack { if preparo { ProgressView().tint(.white) } else { Image(systemName: "ellipsis").font(.system(size: 18, weight: .medium)).foregroundStyle(.white) } }.frame(width: 50, height: 50).contentShape(.circle)
-        }
-            .disabled(preparo)
-            .buttonStyle(.plain).glassEffect(.regular.interactive(), in: .circle).accessibilityLabel("Altro")
+        } label: { tasto("Altro") { if preparo { ProgressView().tint(.white) } else { Image(systemName: "ellipsis") } } }
+            .disabled(preparo).buttonStyle(.plain).accessibilityLabel("Altro")
     }
 }
 
@@ -286,7 +324,7 @@ private struct FineMazzo: View {
 
     var body: some View {
         Group { contenuto }.onAppear {
-            if finale == nil { finale = mazzo.viste.isEmpty ? .vuoto : mazzo.viste.contains { libreria.decisioni.scelta($0) == .elimina } ? .riepilogo : .tenute }
+            if finale == nil { finale = mazzo.viste.isEmpty ? .vuoto : mazzo.viste.contains { libreria.scelta($0) == .elimina } ? .riepilogo : .tenute }
         }
     }
 
@@ -294,7 +332,7 @@ private struct FineMazzo: View {
         switch finale {
         case nil: Color.clear
         case .vuoto: chiusura(mazzo.origine == .dopo ? "Niente in sospeso" : "Già tutto visto", mazzo.origine == .giorno ? "Domani ci saranno altri ricordi." : "Qui non restano foto da decidere.", foto: [])
-        case .tenute: chiusura(titoloFine, testoTenute, foto: Array(mazzo.viste.filter { libreria.decisioni.scelta($0) == .tieni }.suffix(3)))
+        case .tenute: chiusura(titoloFine, testoTenute, foto: Array(mazzo.viste.filter { libreria.scelta($0) == .tieni }.suffix(3)))
         case .riepilogo:
             Riepilogo(sessione: mazzo.viste, titolo: mazzo.raggiunto ? "Traguardo raggiunto" : mazzo.titolo, indietro: { withAnimation(.gesto) { mazzo.annulla() } }, chiudi: chiudi)
                 .environment(\.colorScheme, aspetto).tint(.blue)
@@ -338,7 +376,7 @@ private struct FineMazzo: View {
     }
 
     private var testoTenute: String {
-        let t = mazzo.viste.filter { libreria.decisioni.scelta($0) == .tieni }, d = mazzo.viste.count - t.count
+        let t = mazzo.viste.filter { libreria.scelta($0) == .tieni }, d = mazzo.viste.count - t.count
         let n = libreria.conta(t)
         return "Tenute \(Formati.elementi(foto: n.foto, video: n.video))" + (d > 0 ? ", \(Formati.numero(d)) da decidere" : "")
     }

@@ -24,12 +24,13 @@ import Nucleo
     private(set) var giaFatte = 0
     private(set) var pronto = false
     private(set) var viste: [String] = []
-    /// Con un traguardo: quanto si è liberato finora, e il piano che si corregge a ogni scelta.
-    private(set) var liberati: Int64 = 0
+    /// Con un traguardo: quanto pesa ogni foto segnata finora, e il piano che si corregge a ogni scelta.
+    private var contate: [String: Int64] = [:]
+    var liberati: Int64 { contate.values.reduce(0, +) }
     private var piano = Piano()
     private var passi: [String: Piano.Passo] = [:]
-    /// Per ogni carta decisa, com'era il piano prima e quanto ha liberato: serve per annullare.
-    private var storia: [String: (piano: Piano, via: Int64)] = [:]
+    /// Per ogni carta decisa, com'era il piano prima: serve per annullare.
+    private var storia: [String: Piano] = [:]
     private unowned let libreria: Libreria
 
     init(_ o: Origine, _ l: Libreria) {
@@ -70,7 +71,7 @@ import Nucleo
         case let .mese(m): (libreria.fasce.first { $0.mese == m }?.voci ?? []).inOrdine(Preferenze.condivise.primaLeVecchie)
         case .album: []
         case .dopo: libreria.dopo
-        case let .categoria(c): libreria.inventario[c].voci
+        case let .categoria(c): libreria.daRivedere(c)
         case let .scelte(_, v): v
         case .obiettivo: []
         }
@@ -111,9 +112,9 @@ import Nucleo
 
     /// Conta quanto si è liberato e rimette in ordine quello che manca. La carta che si sta già scoprendo resta dov'è.
     private func aggiornaPiano(_ c: Carta, _ s: [(String, Scelta)]) {
-        let via = s.reduce(Int64(0)) { $0 + ($1.1 == .elimina ? libreria.voce($1.0)?.peso ?? 0 : 0) }
-        storia[c.id] = (piano, via)
-        liberati += via
+        var via: Int64 = 0
+        for (id, x) in s where x == .elimina { let b = libreria.voce(id)?.peso ?? 0; contate[id] = b; via += b }
+        storia[c.id] = piano
         guard let p = passi[c.voci[0]] else { return }
         piano.registra(p, quota: Double(via) / Double(max(1, p.byte)))
         guard indice + 1 < carte.count else { return }
@@ -155,13 +156,16 @@ import Nucleo
         libreria.annulla()
         indice -= 1
         let c = carte[indice]
-        if let x = storia.removeValue(forKey: c.id) { piano = x.piano; liberati -= x.via }
+        if let x = storia.removeValue(forKey: c.id) { piano = x }
+        for v in c.voci { contate[v] = nil }
         viste.removeLast(min(c.voci.count, viste.count))
         uscite[c.id] = nil
     }
 
     /// Toglie dal mazzo ciò che è stato eliminato nel frattempo.
     func aggiorna() {
+        // Quelle a cui hai detto Tieni aprendo il cestino non liberano più niente. A traguardo raggiunto il mazzo è chiuso e non si riapre da solo.
+        if !finito { for id in Array(contate.keys) where libreria.asset[id] != nil && libreria.scelta(id) != .elimina { contate[id] = nil } }
         func viva(_ c: Carta) -> Carta? {
             switch c {
             case let .singola(id): return libreria.asset[id] == nil ? nil : c

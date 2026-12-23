@@ -21,6 +21,8 @@ import Nucleo
     /// Minuti dalla mezzanotte.
     var oraPromemoria: Int { didSet { d.set(oraPromemoria, forKey: "oraPromemoria") } }
     var totali: Totali { didSet { salva(totali, "totali") } }
+    /// Quante volte hai eliminato qualcosa: all'inizio il mazzo ricorda che la conferma arriva alla fine.
+    var pulizie: Int { didSet { d.set(pulizie, forKey: "pulizie") } }
     var serie: Serie { didSet { salva(serie, "serie") } }
 
     @ObservationIgnored private let d = UserDefaults.standard
@@ -38,6 +40,7 @@ import Nucleo
         tema = Tema(rawValue: d.string(forKey: "tema") ?? "") ?? .sistema
         promemoria = d.bool(forKey: "promemoria")
         oraPromemoria = d.integer(forKey: "oraPromemoria")
+        pulizie = d.integer(forKey: "pulizie")
         totali = Self.leggi("totali") ?? Totali()
         serie = Self.leggi("serie") ?? Serie()
     }

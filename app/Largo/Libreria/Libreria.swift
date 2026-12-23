@@ -28,6 +28,8 @@ struct Album: Identifiable, Hashable {
     private(set) var inventario = Inventario()
     private(set) var cestino: [String] = []
     private(set) var dopo: [String] = []
+    /// Cresce a ogni scelta. L'archivio delle decisioni non avvisa le schermate: lo fa questo, letto da `scelta`.
+    private var scelteFatte = 0
     private(set) var gusti: Gusti?
     /// La strada più corta per liberare spazio, rifatta a ogni cambiamento.
     private(set) var piano = Piano()
@@ -116,7 +118,7 @@ struct Album: Identifiable, Hashable {
         if !tutte.isEmpty || !c.voci.isEmpty {
             // Ciò che è sparito da Foto non deve restare fra le cose da eliminare.
             let sparite = Set(decisioni.cestino + decisioni.dopo).filter { c.asset[$0] == nil }
-            if !sparite.isEmpty { decisioni.dimentica(sparite) }
+            if !sparite.isEmpty { decisioni.dimentica(sparite); scelteFatte += 1 }
         }
         // iCloud avvisa di continuo anche quando le foto sono le stesse: in quel caso l'analisi va avanti, senza ripartire ogni volta.
         let stesse = cambiate.isEmpty && c.asset.count == asset.count && c.asset.keys.allSatisfy { asset[$0] != nil }
@@ -208,6 +210,8 @@ struct Album: Identifiable, Hashable {
         sincronizza()
     }
 
+    private func aggiornaScelte() { scelteFatte += 1; sincronizza() }
+
     private func sincronizza() {
         if cestino != decisioni.cestino { cestino = decisioni.cestino }
         if dopo != decisioni.dopo { dopo = decisioni.dopo }
@@ -221,11 +225,30 @@ struct Album: Identifiable, Hashable {
 
     // MARK: Scelte
 
+    /// Che cosa hai deciso per una foto. Chi la legge in una schermata si ridisegna subito quando cambi idea.
+    func scelta(_ id: String) -> Scelta { _ = scelteFatte; return decisioni.scelta(id) }
+
+    /// Le foto di una categoria ancora da rivedere, senza aspettare che si rifacciano i conti di tutta la libreria.
+    func daRivedere(_ c: Categoria) -> [String] {
+        inventario[c].voci.filter { id in
+            guard mappa[id] != nil else { return false }
+            let s = scelta(id)
+            return s != .elimina && (s != .tieni || c == .video || c == .live)
+        }
+    }
+
+    /// Copie o scatti simili su cui c'è ancora da scegliere, anche questi aggiornati a ogni tocco.
+    func gruppiDaRivedere(_ c: Categoria) -> [Gruppo] {
+        _ = inventario
+        let g = Inventario.gruppi(simili: gruppi, copie: copie, voce: { mappa[$0] }, analisi: { archivio.analisi[$0] }, scelta: scelta)
+        return c == .copie ? g.copie : g.simili
+    }
+
     func decidi(_ s: [(String, Scelta)]) {
         decisioni.decidi(s)
         Preferenze.condivise.totali.viste += s.count
         // Swipe veloci di fila: i conti si rifanno quando ti fermi.
-        sincronizza(); programmaRicalcolo(dopo: .milliseconds(500))
+        aggiornaScelte(); programmaRicalcolo(dopo: .milliseconds(500))
     }
 
     func decidi(_ ids: [String], _ s: Scelta) { decidi(ids.map { ($0, s) }) }
@@ -233,15 +256,15 @@ struct Album: Identifiable, Hashable {
     @discardableResult func annulla() -> [String] {
         let x = decisioni.annulla()
         Preferenze.condivise.totali.viste -= min(x.count, Preferenze.condivise.totali.viste)
-        sincronizza(); programmaRicalcolo()
+        aggiornaScelte(); programmaRicalcolo()
         return x
     }
 
     /// Cambia una scelta dalle liste, senza toccare la storia dei gesti.
-    func correggi(_ ids: [String], _ s: Scelta) { decisioni.correggi(ids, s); sincronizza(); programmaRicalcolo() }
+    func correggi(_ ids: [String], _ s: Scelta) { decisioni.correggi(ids, s); aggiornaScelte(); programmaRicalcolo() }
 
     /// Rimette in gioco un mese già finito.
-    func riapri(_ ids: [String]) { decisioni.dimentica(Set(ids)); sincronizza(); programmaRicalcolo(dopo: .zero) }
+    func riapri(_ ids: [String]) { decisioni.dimentica(Set(ids)); aggiornaScelte(); programmaRicalcolo(dopo: .zero) }
 
     // MARK: Serie di "In questo giorno"
 
@@ -256,7 +279,7 @@ struct Album: Identifiable, Hashable {
         Task { await Promemoria.aggiorna(self) }
     }
 
-    func ricominciaDaCapo() { decisioni.azzera(); gusti = nil; previsioni = [:]; sincronizza(); programmaRicalcolo(dopo: .zero) }
+    func ricominciaDaCapo() { decisioni.azzera(); gusti = nil; previsioni = [:]; aggiornaScelte(); programmaRicalcolo(dopo: .zero) }
 
     func peso(_ ids: some Sequence<String>) -> (byte: Int64, esatto: Bool) {
         ids.reduce(into: (Int64(0), true)) { r, id in if let v = mappa[id] { r.0 += v.peso; if v.byte == nil { r.1 = false } } }
@@ -267,6 +290,18 @@ struct Album: Identifiable, Hashable {
     }
 
     // MARK: Eliminazione
+
+    /// I gruppi di cui, eliminando queste foto, non resterebbe niente. Chi è già segnato altrove non conta come rimasto.
+    func persi(_ ids: [String], soloCopie: Bool = false) -> [Gruppo] {
+        let via = Set(ids), tutti = copie + gruppi
+        return Gruppo.senzaSuperstiti(via.union(cestino), soloCopie ? tutti.filter(\.stessaImmagine) : tutti) { asset[$0] != nil }.filter { $0.voci.contains(where: via.contains) }
+    }
+
+    /// Vero se fra queste foto ce n'è qualcuna che ha dei doppioni.
+    func doppioni(fra ids: [String]) -> Bool {
+        let via = Set(ids)
+        return (copie + gruppi).contains { g in g.voci.contains(where: via.contains) && g.voci.filter { asset[$0] != nil }.count > 1 }
+    }
 
     struct Pulizia: Equatable, Identifiable { let id = UUID(); var foto: Int, video: Int, byte: Int64, esatto: Bool }
 
@@ -291,7 +326,8 @@ struct Album: Identifiable, Hashable {
         var t = Preferenze.condivise.totali
         t.foto += n.foto; t.video += n.video; t.byte += byte
         Preferenze.condivise.totali = t
-        sincronizza(); programmaRicalcolo(dopo: .zero)
+        Preferenze.condivise.pulizie += 1
+        aggiornaScelte(); programmaRicalcolo(dopo: .zero)
         return Pulizia(foto: n.foto, video: n.video, byte: byte, esatto: esatto)
     }
 

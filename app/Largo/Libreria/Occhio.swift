@@ -56,11 +56,11 @@ enum Occhio {
 
     /// Che cosa si vede e che cosa c'è scritto. Il testo si legge solo dove può servire: è la parte lenta.
     static func leggi(_ a: PHAsset, _ v: Voce, servizio: Bool, calendario: Calendar) async -> Nucleo.Contenuto? {
-        guard let piccola = Archivista.miniatura(a, lato: latoMiniatura) else { return nil }
+        guard let piccola = await Archivista.miniatura(a, lato: latoMiniatura) else { return nil }
         var c = Nucleo.Contenuto()
         #if targetEnvironment(simulator)
         // Nel simulatore Vision risponde "cielo notturno" a ogni foto (misurato): si usano gli argomenti che ha trovato su macOS nelle stesse immagini.
-        c.temi = TemiDiProva.per(a)
+        c.temi = await TemiDiProva.per(a)
         #else
         var classi = ClassifyImageRequest(); prepara(&classi)
         if let o = try? await classi.perform(on: piccola, orientation: nil) {
@@ -69,7 +69,7 @@ enum Occhio {
         #endif
         let schermata = v.tratti.contains(.screenshot)
         guard !v.video, schermata || servizio || c.temi.contains(where: { conTesto.contains($0.key) && $0.value >= 40 }) else { return c }
-        guard let grande = Archivista.miniatura(a, lato: 1800) else { return c }
+        guard let grande = await Archivista.miniatura(a, lato: 1800) else { return c }
         var testo = RecognizeTextRequest(); prepara(&testo)
         testo.recognitionLevel = .accurate; testo.usesLanguageCorrection = true
         testo.recognitionLanguages = [Locale.Language(identifier: "it-IT"), Locale.Language(identifier: "en-US")]
@@ -200,8 +200,8 @@ enum Occhio {
 /// Gli argomenti trovati da Vision su macOS nelle foto di prova, per nome del file.
 enum TemiDiProva {
     private static let tutti: [String: [String: UInt8]] = UserDefaults.standard.string(forKey: "temiDiProva").flatMap { try? Data(contentsOf: URL(fileURLWithPath: $0)) }.flatMap { try? JSONDecoder().decode([String: [String: UInt8]].self, from: $0) } ?? [:]
-    static func per(_ a: PHAsset) -> [String: UInt8] {
-        guard !tutti.isEmpty, let n = PHAssetResource.assetResources(for: a).first?.originalFilename else { return [:] }
+    static func per(_ a: PHAsset) async -> [String: UInt8] {
+        guard !tutti.isEmpty, let n = await Archivista.risorse(a).first?.originalFilename else { return [:] }
         return tutti[(n as NSString).deletingPathExtension] ?? [:]
     }
 }

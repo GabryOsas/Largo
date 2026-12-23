@@ -33,7 +33,7 @@ struct SchermataSpazio: View {
                         }
                         Analizzo()
                     }.padding(.top, 4)
-                }.listRowBackground(Color.clear).listRowInsets(EdgeInsets()).listRowSeparator(.hidden)
+                }.listRowBackground(Color.clear).listRowInsets(EdgeInsets()).listRowSeparator(.hidden).listSectionMargins(.top, 0)
                 categorie
                 Section("Video") {
                     voce("Comprimi", "Stesso video, meno spazio", "arrow.down.right.and.arrow.up.left", "strumento-comprimi") { officina.scegli(.comprimi) }
@@ -206,8 +206,7 @@ private struct RigaCategoria: View {
         case .simili: "\(Formati.numero(p.voci.count)) in più"
         case .live: "Togli il movimento a \(Formati.numero(p.voci.count))"
         case .proposte: "\(Formati.numero(p.voci.count)) che di solito elimini"
-        case .screenshot where scaduti > 0: "\(Formati.numero(p.voci.count)), \(Formati.quanti(scaduti, "scaduto", "scaduti"))"
-        case .screenshot, .registrazioni, .video: Formati.numero(p.voci.count)
+        case .screenshot where scaduti > 0: "\(Formati.elementi(foto: n.foto, video: n.video)), \(Formati.numero(scaduti)) non \(scaduti == 1 ? "serve" : "servono") più"
         default: Formati.elementi(foto: n.foto, video: n.video)
         }
     }

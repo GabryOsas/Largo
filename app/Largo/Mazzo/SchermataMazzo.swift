@@ -45,7 +45,8 @@ struct SchermataMazzo: View {
         .onAppear {
             Vibra.prepara(); prepara()
             #if DEBUG
-            trascina.width = UserDefaults.standard.double(forKey: "trascina")
+            // Un valore che comincia con il meno non passa fra gli argomenti di avvio: per la sinistra c'è un nome suo.
+            trascina.width = UserDefaults.standard.double(forKey: "trascinaDestra") - UserDefaults.standard.double(forKey: "trascinaSinistra")
             #endif
         }
         .onChange(of: mazzo.indice) { prepara() }
@@ -336,7 +337,7 @@ private struct FineMazzo: View {
 
     private var titoloFine: String {
         if mazzo.origine == .giorno, libreria.serieAttuale > 1 { return "\(libreria.serieAttuale) giorni di fila" }
-        return "\(mazzo.titolo): finito"
+        return switch mazzo.origine { case .giorno: "Per oggi hai finito"; case .mese: "\(mazzo.titolo) a posto"; default: "Tutto visto" }
     }
 
     private var testoTenute: String {

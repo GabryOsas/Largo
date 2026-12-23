@@ -52,14 +52,14 @@ import Nucleo
         let mancanti = libreria.tutte.filter { noti[$0.id] == nil }.compactMap { libreria.asset[$0.id] }
         guard !mancanti.isEmpty else { return }
         stato.fase = .peso; stato.totale = mancanti.count; stato.fatte = 0
-        for blocco in mancanti.pezzi(160) {
+        // Foto risponde a una richiesta per volta: lavorare in parallelo non accelera, e i blocchi piccoli lasciano passare chi sta usando l'app.
+        var pronti: [(String, Peso)] = []
+        defer { if !pronti.isEmpty { libreria.ricevi(pesi: pronti) } }
+        for blocco in mancanti.pezzi(20) {
             if Task.isCancelled { return }
-            let nuovi = await withTaskGroup(of: [(String, Peso)].self) { g in
-                for parte in blocco.pezzi(40) { g.addTask(priority: .utility) { parte.compactMap { a in Archivista.pesa(a).map { (a.localIdentifier, $0) } } } }
-                return await g.reduce(into: []) { $0 += $1 }
-            }
-            libreria.ricevi(pesi: nuovi)
+            pronti += await Archivista.pesa(blocco)
             stato.fatte += blocco.count
+            if pronti.count >= 200 { libreria.ricevi(pesi: pronti); pronti = [] }
         }
     }
 
@@ -78,7 +78,7 @@ import Nucleo
                     g.addTask(priority: .utility) {
                         var x: [(String, Analisi)] = []
                         for (a, quando) in parte where !Task.isCancelled {
-                            if let cg = Archivista.miniatura(a, lato: Occhio.latoMiniatura) { x.append((a.localIdentifier, await Occhio.guarda(cg, contenuto: quando))) }
+                            if let cg = await Archivista.miniatura(a, lato: Occhio.latoMiniatura) { x.append((a.localIdentifier, await Occhio.guarda(cg, contenuto: quando))) }
                         }
                         return x
                     }
@@ -100,7 +100,8 @@ import Nucleo
         let lavoro = Task.detached(priority: .utility) { () -> [Gruppo] in
             let g = Simili.gruppi(voci, analisi, severita: severita, annullato: { Task.isCancelled })
             return await Simili.verifica(g, pagina: { schermo($0) || analisi[$0]?.servizio == true }, schermata: schermo) { id in
-                Task.isCancelled ? nil : asset[id].flatMap { Archivista.miniatura($0, lato: Occhio.latoGrande) }.flatMap(Occhio.griglia)
+                guard !Task.isCancelled, let a = asset[id], let cg = await Archivista.miniatura(a, lato: Occhio.latoGrande) else { return nil }
+                return Occhio.griglia(cg)
             }
         }
         let g = await withTaskCancellationHandler { await lavoro.value } onCancel: { lavoro.cancel() }
@@ -165,7 +166,7 @@ import Nucleo
                 for parte in blocco.pezzi(6) {
                     g.addTask(priority: .utility) {
                         var x: [(String, Analisi)] = []
-                        for (a, prima) in parte { if let cg = Archivista.miniatura(a, lato: Occhio.latoGrande) { x.append((a.localIdentifier, await Occhio.raffina(prima, cg))) } }
+                        for (a, prima) in parte { if let cg = await Archivista.miniatura(a, lato: Occhio.latoGrande) { x.append((a.localIdentifier, await Occhio.raffina(prima, cg))) } }
                         return x
                     }
                 }

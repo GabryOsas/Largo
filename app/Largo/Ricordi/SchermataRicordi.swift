@@ -5,6 +5,7 @@ import Nucleo
 struct SchermataRicordi: View {
     private enum Aperta: Identifiable { case film(Mese), anno(Int); var id: String { switch self { case let .film(m): m.id; case let .anno(a): "\(a)" } } }
     @Environment(Libreria.self) private var libreria
+    @Environment(Navigatore.self) private var guida
     @State private var aperta: Aperta?
 
     /// Mesi con abbastanza materiale per un film.
@@ -56,6 +57,7 @@ struct SchermataRicordi: View {
             }
             .navigationTitle("Ricordi").toolbarTitleDisplayMode(.inlineLarge)
         }
+        .onChange(of: guida.richiamo) { aperta = nil }
         .fullScreenCover(item: $aperta) { a in switch a { case let .film(m): SchermataFilm(mese: m); case let .anno(x): SchermataAnno(anno: x) } }
     }
 }

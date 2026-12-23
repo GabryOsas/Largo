@@ -37,6 +37,8 @@ import Nucleo
     var obiettivo = false
     /// Il traguardo scelto: il mazzo si apre quando il foglio si è chiuso.
     var traguardo: Traguardo?
+    /// Cresce quando si arriva da fuori (widget, notifica, Siri): chi ha qualcosa di aperto lo chiude.
+    var richiamo = 0
     enum Traguardo: Hashable { case byte(Int64), tutto }
 }
 
@@ -68,6 +70,8 @@ private struct Principale: View {
     @Environment(Navigatore.self) private var guida
     @Namespace private var spazio
 
+    private static var coperta: Bool { UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).contains { $0.rootViewController?.presentedViewController != nil } }
+
     var body: some View {
         @Bindable var guida = guida
         TabView(selection: $guida.scheda) {
@@ -94,9 +98,12 @@ private struct Principale: View {
         .onOpenURL { u in
             guard let dove = u.host(), ["giorno", "libera"].contains(dove), dove != "giorno" || guida.mazzo?.origine != .giorno, dove != "libera" || !guida.obiettivo else { return }
             Task {
-                let coperta = guida.mazzo != nil || guida.riepilogo || guida.impostazioni || guida.obiettivo
-                guida.mazzo = nil; guida.riepilogo = false; guida.impostazioni = false; guida.obiettivo = false; guida.traguardo = nil; guida.scheda = dove == "giorno" ? .foto : .spazio
-                if coperta { try? await Task.sleep(for: .milliseconds(600)) }
+                guida.mazzo = nil; guida.riepilogo = false; guida.impostazioni = false; guida.obiettivo = false; guida.traguardo = nil; guida.richiamo += 1
+                // Una schermata nuova si apre solo quando la precedente se n'è andata del tutto.
+                for _ in 0..<30 where Self.coperta { try? await Task.sleep(for: .milliseconds(100)) }
+                // È rimasto aperto un lavoro sui video: non si interrompe.
+                guard !Self.coperta else { return }
+                guida.scheda = dove == "giorno" ? .foto : .spazio
                 // Dalla notifica l'app può partire da spenta: prima si legge la libreria.
                 while !libreria.pronta { try? await Task.sleep(for: .milliseconds(60)) }
                 guard dove == "libera" else { guida.mazzo = Mazzo(.giorno, libreria); return }

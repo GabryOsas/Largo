@@ -159,13 +159,16 @@ struct Fatto: View {
                 Image(systemName: "checkmark.circle.fill").font(.system(size: 52)).symbolRenderingMode(.palette).foregroundStyle(.white, .green).accessibilityHidden(true)
                 Text(Formati.byte(pulizia.byte)).font(.largo(54, .heavy)).lineLimit(1).minimumScaleFactor(0.5).padding(.top, 18).accessibilityIdentifier("fatto")
                 Text("\(Formati.elementi(foto: pulizia.foto, video: pulizia.video)) in Eliminati di recente").font(.title3).foregroundStyle(.secondary)
-                BarraSpazio(parti: [(Color(.systemGray3), max(0, disco.totale - disco.libero - pulizia.byte)), (.libera, pulizia.byte)], totale: disco.totale).padding(.top, 28)
-                HStack(alignment: .top) {
-                    cifra("Liberi adesso", disco.libero, nil)
-                    Spacer()
-                    cifra("Dopo averli svuotati", disco.libero + pulizia.byte, .libera)
-                    Spacer()
-                }.padding(.top, 12)
+                // Con pochi megabyte le due cifre sarebbero uguali: il confronto si mostra solo quando dice qualcosa.
+                if Formati.byte(disco.libero) != Formati.byte(disco.libero + pulizia.byte) {
+                    BarraSpazio(parti: [(Color(.systemGray3), max(0, disco.totale - disco.libero - pulizia.byte)), (.libera, pulizia.byte)], totale: disco.totale).padding(.top, 28)
+                    HStack(alignment: .top) {
+                        cifra("Liberi adesso", disco.libero, nil)
+                        Spacer()
+                        cifra("Dopo averli svuotati", disco.libero + pulizia.byte, .libera)
+                        Spacer()
+                    }.padding(.top, 12)
+                }
                 VStack(alignment: .leading, spacing: 14) {
                     Text("Per avere subito lo spazio").font(.headline)
                     ForEach(Array(Self.passi.enumerated()), id: \.offset) { i, p in

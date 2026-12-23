@@ -13,6 +13,16 @@ enum Archivista {
         var aggiunta: [String: Date] = [:]
     }
 
+    /// Foto serve una richiesta alla volta e può far aspettare a lungo: le chiamate che bloccano stanno su una coda loro,
+    /// mai sul filo dell'interfaccia né sui pochi che Swift divide fra tutti i compiti.
+    private static let coda = DispatchQueue(label: "largo.foto", attributes: .concurrent)
+    static func aParte<T>(_ q: DispatchQoS = .utility, _ lavoro: @escaping () -> T) async -> T {
+        await withCheckedContinuation { c in coda.async(qos: q, flags: .enforceQoS) { c.resume(returning: lavoro()) } }
+    }
+
+    /// I file che compongono una foto. Per chi sta guardando lo schermo si chiede con la precedenza.
+    static func risorse(_ a: PHAsset, _ q: DispatchQoS = .utility) async -> [PHAssetResource] { await aParte(q) { PHAssetResource.assetResources(for: a) } }
+
     static func leggi(pesi: [String: Peso]) -> Contenuto {
         let o = PHFetchOptions()
         o.includeAssetSourceTypes = [.typeUserLibrary]
@@ -57,7 +67,9 @@ enum Archivista {
         return v
     }
 
-    static func pesa(_ a: PHAsset) -> Peso? {
+    static func pesa(_ asset: [PHAsset]) async -> [(String, Peso)] { await aParte { asset.compactMap { a in pesa(a).map { (a.localIdentifier, $0) } } } }
+
+    private static func pesa(_ a: PHAsset) -> Peso? {
         let risorse = PHAssetResource.assetResources(for: a)
         guard !risorse.isEmpty else { return nil }
         var tot: Int64 = 0, movimento: Int64 = 0
@@ -72,7 +84,9 @@ enum Archivista {
     }
 
     /// Miniatura già presente sul telefono. Non scarica mai da iCloud.
-    static func miniatura(_ a: PHAsset, lato: Int) -> CGImage? {
+    static func miniatura(_ a: PHAsset, lato: Int) async -> CGImage? { await aParte { subito(a, lato: lato) } }
+
+    private static func subito(_ a: PHAsset, lato: Int) -> CGImage? {
         for modo in [PHImageRequestOptionsDeliveryMode.highQualityFormat, .fastFormat] {
             let o = PHImageRequestOptions()
             o.isSynchronous = true; o.isNetworkAccessAllowed = false; o.deliveryMode = modo; o.resizeMode = .fast
@@ -91,7 +105,7 @@ enum Archivista {
 
     /// SHA-256 dell'originale, se è sul telefono. Nil se bisognerebbe scaricarlo.
     static func impronta(_ a: PHAsset) async -> String? {
-        let r = PHAssetResource.assetResources(for: a)
+        let r = await risorse(a)
         guard let principale = r.first(where: { $0.type == .photo || $0.type == .video }) else { return nil }
         let o = PHAssetResourceRequestOptions(); o.isNetworkAccessAllowed = false
         final class Somma: @unchecked Sendable { var h = SHA256() }
@@ -109,7 +123,7 @@ enum Archivista {
         guard campione.count >= 8 else { return nil }
         var locali = 0
         for a in campione {
-            guard let r = PHAssetResource.assetResources(for: a).first(where: { $0.type == .photo || $0.type == .video }) else { continue }
+            guard let r = await risorse(a).first(where: { $0.type == .photo || $0.type == .video }) else { continue }
             let o = PHAssetResourceRequestOptions(); o.isNetworkAccessAllowed = false
             final class Stato: @unchecked Sendable { let l = NSLock(); var chiuso = false; var id: PHAssetResourceDataRequestID?
                 func chiudi() -> Bool { l.lock(); defer { l.unlock() }; if chiuso { return false }; chiuso = true; return true } }

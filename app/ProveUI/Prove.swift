@@ -81,8 +81,8 @@ import XCTest
 
     /// A metà gesto si deve già capire che cosa succederà.
     func testMetaGesto() {
-        apri(["-trascina", "-120"]); apriMese(1); scatta("22-verso-elimina"); app.terminate()
-        apri(["-trascina", "95"]); apriMese(1); scatta("23-verso-tieni"); app.terminate()
+        apri(["-trascinaSinistra", "120"]); apriMese(1); scatta("22-verso-elimina"); app.terminate()
+        apri(["-trascinaDestra", "95"]); apriMese(1); scatta("23-verso-tieni"); app.terminate()
         apri(); scheda("Spazio"); XCTAssertTrue(app.buttons["categoria-simili"].waitForExistence(timeout: 150)); pausa(3); scheda("Foto"); apriMese(0)
         var giri = 0; while !app.buttons["tieni-solo"].exists, giri < 40 { app.buttons["tieni"].tap(); giri += 1; pausa(0.15) }
         pausa(1); scatta("24-gruppo"); XCTAssertTrue(app.buttons["tieni-solo"].exists, "nessun gruppo nel mazzo"); app.buttons["tieni-solo"].tap(); pausa(0.6); scatta("25-dopo-gruppo")
@@ -117,7 +117,7 @@ import XCTest
         XCTAssertTrue(app.buttons["contatore"].waitForExistence(timeout: 20), "il collegamento non apre le foto di oggi"); pausa(0.8); scatta("26-collegamento")
         // L'altro comando, con il mazzo ancora aperto: deve chiuderlo e chiedere quanto liberare.
         XCUIDevice.shared.system.open(URL(string: "largo://libera")!)
-        if chiede.waitForExistence(timeout: 3) { chiede.tap() }
+        if chiede.waitForExistence(timeout: 10) { chiede.tap() }
         XCTAssertTrue(app.buttons["traguardo-tutto"].waitForExistence(timeout: 20), "il comando non apre Libera spazio"); pausa(0.8); scatta("26-collegamento-libera")
     }
 
@@ -154,7 +154,7 @@ import XCTest
     /// Gli screenshot vengono letti davvero: il testo è disegnato nelle immagini di prova.
     func testSchermate() {
         apri(["-senzaAnalisi", "YES"]); scheda("Spazio"); XCTAssertTrue(app.buttons["categoria-screenshot"].waitForExistence(timeout: 150))
-        let letti = NSPredicate(format: "label CONTAINS 'scadut'"), fine = Date().addingTimeInterval(150)
+        let letti = NSPredicate(format: "label CONTAINS 'non serv'"), fine = Date().addingTimeInterval(150)
         while Date() < fine, !letti.evaluate(with: app.buttons["categoria-screenshot"]) { pausa(1) }
         pausa(3); cerca("categoria-screenshot"); pausa(1.5); scatta("36-screenshot")
         for t in ["Non servono più", "Biglietti e prenotazioni"] { XCTAssertTrue(app.staticTexts[t].exists, "manca \(t)") }

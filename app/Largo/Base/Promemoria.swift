@@ -58,7 +58,7 @@ import Nucleo
             if let id = g.3, let a = l.asset[id] {
                 let nome = "giorno-\(k).jpg", u = cartella.appendingPathComponent(nome)
                 let fatto = await Task.detached(priority: .utility) { () -> Bool in
-                    guard let i = Archivista.miniatura(a, lato: 900), let j = UIImage(cgImage: i).jpegData(compressionQuality: 0.8) else { return false }
+                    guard let i = await Archivista.miniatura(a, lato: 900), let j = UIImage(cgImage: i).jpegData(compressionQuality: 0.8) else { return false }
                     return (try? j.write(to: u, options: .atomic)) != nil
                 }.value
                 if fatto { x.foto = nome; x.anno = g.1.first { $0.id == id }?.data.map { c.component(.year, from: $0) } }

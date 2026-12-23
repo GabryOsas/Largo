@@ -58,7 +58,7 @@ struct Informazioni: View {
 
     private func leggi() async {
         guard let a = libreria.asset[id] else { return }
-        file = PHAssetResource.assetResources(for: a).first { $0.type == .photo || $0.type == .video }?.originalFilename
+        file = await Archivista.risorse(a, .userInitiated).first { $0.type == .photo || $0.type == .video }?.originalFilename
         if a.mediaType == .image { scatto = await Self.exif(a) }
         if let l = a.location { posto = await Posti.nome(l) }
     }

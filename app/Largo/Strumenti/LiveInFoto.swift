@@ -11,9 +11,9 @@ enum LiveInFoto {
         var coppie: [(vecchio: PHAsset, nuovo: URL)] = [], tolti: Int64 = 0
         for (i, a) in asset.enumerated() {
             try Task.checkCancellation()
-            guard let foto = PHAssetResource.assetResources(for: a).first(where: { $0.type == .photo }) else { throw Guaio("Non trovo l'originale di una foto.") }
+            guard let foto = await Archivista.risorse(a, .userInitiated).first(where: { $0.type == .photo }) else { throw Guaio("Non trovo l'originale di una foto.") }
             coppie.append((a, try await Archivista.scarica(foto, in: cartella)))
-            tolti += Archivista.pesa(a)?.movimento ?? 0
+            tolti += await Archivista.pesa([a]).first?.1.movimento ?? 0
             avanza(i + 1)
         }
         do { try await Archivista.sostituisci(coppie) } catch let e as PHPhotosError where e.code == .userCancelled { return 0 }

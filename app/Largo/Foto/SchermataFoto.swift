@@ -60,7 +60,7 @@ struct SchermataFoto: View {
 
     private func scorciatoia(_ t: String, _ s: String, _ copertina: String?, _ azione: @escaping () -> Void) -> some View {
         Button(action: azione) {
-            CartaFoto(copertina: copertina) { VStack(alignment: .leading, spacing: 1) { Text(t).font(.title3.bold()); Text(s).font(.subheadline) }.lineLimit(1).minimumScaleFactor(0.8) }.frame(height: 136)
+            CartaFoto(copertina: copertina, velo: 0.78) { VStack(alignment: .leading, spacing: 1) { Text(t).font(.title3.bold()); Text(s).font(.subheadline) }.lineLimit(1).minimumScaleFactor(0.8) }.frame(height: 136)
         }.buttonStyle(Premuta())
     }
 

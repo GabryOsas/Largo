@@ -15,6 +15,15 @@ mkdir -p prodotti && tar -xzf prodotti.tgz -C prodotti
 xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b >/dev/null; echo "acceso dopo $SECONDS s"
 xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
 find campioni -type f -print0 | xargs -0 -n 25 xcrun simctl addmedia "$UDID"
+# Foto prepara le miniature appena accesa: finché non ha finito non risponde, e su queste macchine può restare ferma su una HEIC. Se si ferma, la si fa ripartire.
+M=~/Library/Developer/CoreSimulator/Devices/$UDID/data/Media; tutte=$(find "$M/DCIM" -type f | wc -l | tr -d ' ')
+for giro in 1 2 3; do
+  uguali=0; prima=-1
+  while [ $uguali -lt 5 ]; do sleep 2; ora=$(find "$M/PhotoData/Thumbnails" -iname '*.jpg' 2>/dev/null | wc -l | tr -d ' '); if [ "$ora" = "$prima" ]; then uguali=$((uguali + 1)); else uguali=0; fi; prima=$ora; done
+  echo "miniature: $prima di $tutte dopo $SECONDS s"
+  [ "$prima" -ge "$tutte" ] && break
+  pkill -9 -f "CoreSimulator/.*/assetsd" || true
+done
 A=prodotti/Debug-iphonesimulator/Largo.app; test -d "$A"
 xcrun simctl install "$UDID" "$A"
 xcrun simctl privacy "$UDID" grant photos com.gabryosas.largo; xcrun simctl privacy "$UDID" grant contacts com.gabryosas.largo

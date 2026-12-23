@@ -256,7 +256,7 @@ struct Condiviso: Identifiable {
     var elementi: [Any]
     @MainActor static func prepara(_ id: String, _ l: Libreria) async -> Condiviso? {
         guard let a = l.asset[id] else { return nil }
-        let r = PHAssetResource.assetResources(for: a)
+        let r = await Archivista.risorse(a, .userInitiated)
         guard let p = r.first(where: { $0.type == .fullSizePhoto || $0.type == .fullSizeVideo }) ?? r.first(where: { $0.type == .photo || $0.type == .video }) else { return nil }
         guard let u = try? await Archivista.scarica(p, in: .temporaryDirectory) else { return nil }
         return Condiviso(elementi: [u])

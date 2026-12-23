@@ -16,7 +16,7 @@ defaults write "$P/.GlobalPreferences.plist" AppleLanguages -array it-IT; defaul
  find campioni -type f -print0 | xargs -0 -n 25 xcrun simctl addmedia "$UDID"
  echo "simulatore pronto dopo $SECONDS s") & s=$!
 cd app
-xcodebuild build-for-testing -project Largo.xcodeproj -scheme Largo -configuration Debug -destination "id=$UDID" -derivedDataPath build-sim CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO -quiet 2>&1 | grep -E "error:|warning: .*(mlpackage|Risorse)" || true
+xcodebuild build-for-testing -project Largo.xcodeproj -scheme Largo -configuration Debug -destination "id=$UDID" -derivedDataPath build-sim CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO SWIFT_OPTIMIZATION_LEVEL=-O -quiet 2>&1 | grep -E "error:|warning: .*(mlpackage|Risorse)" || true
 echo "compilato dopo $SECONDS s"; wait $s
 A=build-sim/Build/Products/Debug-iphonesimulator/Largo.app; test -d "$A"
 xcrun simctl install "$UDID" "$A"

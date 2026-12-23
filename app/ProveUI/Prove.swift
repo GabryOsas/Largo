@@ -127,10 +127,12 @@ import XCTest
         app.swipeDown(); app.swipeDown(); app.swipeDown(); pausa(0.6)
         cerca("categoria-copie"); pausa(1.5); scatta("34-copie"); indietro()
         cerca("categoria-simili"); pausa(1.5); scatta("35-simili")
+        // La libreria di prova ha tre serie da 4, 5 e 6 scatti: se ne possono proporre 12, nemmeno uno di più.
+        XCTAssertTrue(app.buttons["gruppi-elimina"].label.contains("12 foto"), "proposta sbagliata: " + app.buttons["gruppi-elimina"].label)
         app.buttons["gruppi-elimina"].tap(); conferma(); XCTAssertTrue(app.staticTexts["fatto"].waitForExistence(timeout: 12)); app.buttons["fatto-fine"].tap(); pausa(1.5)
         if !app.buttons["categoria-video"].exists { indietro() }
         cerca("categoria-screenshot"); pausa(1.2); app.buttons["casella"].firstMatch.tap(); pausa(0.4); scatta("36-screenshot"); indietro()
-        cerca("categoria-difettose"); pausa(1.2); scatta("37-difettose"); indietro()
+        cerca("categoria-difettose"); pausa(1.2); scatta("37-difettose"); XCTAssertLessThanOrEqual(app.buttons.matching(identifier: "casella").count, 5, "foto buone fra quelle venute male"); indietro()
         for (n, f) in [("File e download", "38-file"), ("Contatti doppi", "39-contatti"), ("Le altre app", "40-guida")] { cerca("altro-\(n)"); pausa(1.5); scatta(f); indietro() }
     }
 

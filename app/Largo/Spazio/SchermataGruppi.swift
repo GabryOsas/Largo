@@ -52,9 +52,12 @@ struct SchermataGruppi: View {
                     Text(sotto(g)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()
-                Button(nessuna ? "Ripristina" : "Tieni tutte") {
-                    withAnimation(.quieta) { for v in g.voci { cambi[v] = nessuna ? nil : false } }
-                }.buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.small)
+                // Se non si propone niente, non c'è niente da ripristinare.
+                if !nessuna || !g.superflue(libreria.voce).isEmpty {
+                    Button(nessuna ? "Ripristina" : "Tieni tutte") {
+                        withAnimation(.quieta) { for v in g.voci { cambi[v] = nessuna ? nil : false } }
+                    }.buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.small)
+                }
             }.padding(.horizontal, Misure.margine)
             ScrollView(.horizontal) {
                 LazyHStack(spacing: Misure.fessura) {

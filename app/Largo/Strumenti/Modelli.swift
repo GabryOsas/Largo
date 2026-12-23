@@ -72,7 +72,12 @@ enum Modelli {
     static func migliora(_ i: UIImage, avanza: @escaping @Sendable (Double) -> Void) async throws -> UIImage {
         // Le foto grandi ma sfocate si rimpiccioliscono prima: il dettaglio vero che contengono ci sta comunque.
         let lunga = Int(max(i.size.width * i.scale, i.size.height * i.scale))
-        guard let e = Tela(i, lato: min(lunga, 1024)) else { throw Guaio("Non riesco a leggere questa foto.") }
+        #if targetEnvironment(simulator)
+        let massimo = 480   // Senza Neural Engine ogni riquadro richiede secondi: per le prove ne bastano pochi.
+        #else
+        let massimo = 1024
+        #endif
+        guard let e = Tela(i, lato: min(lunga, massimo)) else { throw Guaio("Non riesco a leggere questa foto.") }
         let m = try await carica(.dettaglio)
         let lato = 256, k = 4, bordo = 16, passo = lato - bordo * 2
         var u = Tela(w: e.w * k, h: e.h * k)

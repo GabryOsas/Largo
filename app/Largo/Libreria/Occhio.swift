@@ -15,8 +15,14 @@ enum Occhio {
         }
         a.approssimata = max(cg.width, cg.height) < 300
 
+        #if targetEnvironment(simulator)
+        // Nel simulatore Vision dà la stessa impronta a ogni foto (misurato: somiglianza 1,000). Qui la sostituiscono i colori,
+        // così le schermate dei gruppi si possono provare. Sull'iPhone questo ramo non esiste.
+        a.impronta = improntaFinta(cg)
+        #else
         var impronta = GenerateImageFeaturePrintRequest(); prepara(&impronta)
         if let o = try? await impronta.perform(on: cg, orientation: nil) { a.impronta = Impronta(originale: numeri(o)) }
+        #endif
 
         var estetica = CalculateImageAestheticsScoresRequest(); prepara(&estetica)
         if let o = try? await estetica.perform(on: cg, orientation: nil) { a.estetica = o.overallScore; a.servizio = o.isUtility }
@@ -130,6 +136,17 @@ enum Occhio {
         }
         return ok ? Pixel.misura(y, larghezza: w, altezza: h) : nil
     }
+
+    #if targetEnvironment(simulator)
+    private static func improntaFinta(_ cg: CGImage) -> Impronta? {
+        let n = 16
+        var b = [UInt8](repeating: 0, count: n * n * 4)
+        guard let c = CGContext(data: &b, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        c.interpolationQuality = .high; c.draw(cg, in: CGRect(x: 0, y: 0, width: n, height: n))
+        let v = (0..<n * n).flatMap { i in (0..<3).map { Float(b[i * 4 + $0]) } }, m = v.reduce(0, +) / Float(v.count)
+        return Impronta(originale: v.map { $0 - m })
+    }
+    #endif
 
     private static func numeri(_ o: FeaturePrintObservation) -> [Float] {
         switch o.elementType {

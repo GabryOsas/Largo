@@ -54,7 +54,7 @@ struct SchermataComprimi: View {
     @ViewBuilder private var anteprima: some View {
         ZStack {
             Color.black
-            if let prima { Confronto(prima: prima, dopo: dopo ?? prima, etichette: ("Prima", dopo == nil ? "Preparo l'anteprima" : "Dopo")) } else if let id = ids.first { Foto(id: id, riempi: false) }
+            if let prima { if let dopo { Confronto(prima: prima, dopo: dopo) } else { Image(uiImage: prima).resizable().scaledToFit(); ProgressView().tint(.white).padding(14).glassEffect(.regular, in: .circle).accessibilityLabel("Preparo l'anteprima") } } else if let id = ids.first { Foto(id: id, riempi: false) }
             if prima == nil { ProgressView().tint(.white) }
         }
     }

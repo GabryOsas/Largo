@@ -67,9 +67,9 @@ public struct Analisi: Sendable, Equatable {
     /// Difetti evidenti e basta: nel dubbio una foto è buona.
     public var difetto: Difetto? {
         if approssimata { return nil }
-        if contrasto < 0.07 { return .vuota }
         if neri > 0.82, luce < 0.05 { return .buia }
         if bianchi > 0.75 { return .bruciata }
+        if contrasto < 0.07 { return .vuota }
         // Vision può apprezzare uno sfocato voluto: serve l'accordo di entrambi i giudizi.
         if nitidezza < 0.10, estetica < 0.15, qualitaVolti < 0.45 { return .sfocata }
         return nil

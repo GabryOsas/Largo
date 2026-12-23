@@ -132,7 +132,7 @@ private struct BarraCestino: View {
                         Foto(id: id).frame(width: 30, height: 30).clipShape(.rect(cornerRadius: 8, style: .continuous)).overlay { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(.background, lineWidth: 1.5) }
                     }
                 }
-                Text("\(Formati.elementi(foto: n.foto, video: n.video)), \(Formati.byte(p.byte))").font(.subheadline.weight(.semibold)).contentTransition(.numericText())
+                Text("\(Formati.numero(libreria.cestino.count)) da eliminare, \(Formati.byte(p.byte))").font(.subheadline.weight(.semibold)).contentTransition(.numericText())
                 Spacer(minLength: 0)
                 Text("Rivedi").font(.subheadline.weight(.semibold)).foregroundStyle(.red)
             }

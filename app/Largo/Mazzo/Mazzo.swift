@@ -106,6 +106,15 @@ import Nucleo
     // MARK: Traguardo
 
     var traguardo: Int64? { if case let .obiettivo(.byte(b)) = origine { b } else { nil } }
+    /// Perché questa carta è fra le cose da eliminare, e quanto libera.
+    var motivo: String? {
+        guard let p = carta.flatMap({ passi[$0.voci[0]] }) else { return nil }
+        let t = switch p.tipo {
+        case .copie: "Copie identiche"; case .simili: "Foto simili"; case .video: "Video pesante"; case .registrazione: "Registrazione schermo"; case .scaduto: "Screenshot scaduto"
+        case .screenshot: "Screenshot"; case .difettosa: "Venuta male"; case .ricevuta: "Da chat o web"; case .documento: "Scontrino o documento"; case .abitudine: "Di solito la elimini"
+        }
+        return "\(t), \(Formati.byte(p.byte))"
+    }
     var raggiunto: Bool { traguardo.map { liberati >= $0 } ?? false }
     private var mancano: Int64 { traguardo.map { max(0, $0 - liberati) } ?? .max }
     private static func carta(_ p: Piano.Passo) -> Carta { p.gruppo.map(Carta.gruppo) ?? .singola(p.voci[0]) }

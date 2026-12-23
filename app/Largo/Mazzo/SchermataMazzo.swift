@@ -97,7 +97,7 @@ struct SchermataMazzo: View {
             Button { info = mostrata.map(Voluta.init) } label: {
                 VStack(spacing: 1) {
                     HStack(spacing: 5) {
-                        Text(mostrata.flatMap { libreria.voce($0)?.data }?.giornoCompleto ?? mazzo.titolo).font(.subheadline.weight(.semibold))
+                        Text(mazzo.motivo ?? mostrata.flatMap { libreria.voce($0)?.data }?.giornoCompleto ?? mazzo.titolo).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
                         Image(systemName: "info.circle").font(.footnote).foregroundStyle(.white.opacity(0.7))
                     }
                     Text(conto).font(.caption).foregroundStyle(.white.opacity(0.7)).monospacedDigit().contentTransition(.numericText())

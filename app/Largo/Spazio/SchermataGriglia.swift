@@ -76,6 +76,9 @@ struct GrigliaScelta<Testa: View>: View {
     @Environment(Libreria.self) private var libreria
     @Environment(Navigatore.self) private var guida
     @State private var scelte = Set<String>()
+    /// Mentre un dito attraversa la griglia: da dove è partito, com'erano le scelte prima e se sta aggiungendo o togliendo.
+    @State private var passata: (voci: [String], da: Int, a: Int, prima: Set<String>, aggiunge: Bool)?
+    @State private var larghezza: CGFloat = 0
     @State private var lavora = false
     @State private var guaio: String?
     @State private var esito: Libreria.Pulizia?
@@ -125,7 +128,8 @@ struct GrigliaScelta<Testa: View>: View {
     }
 
     private func griglia(_ v: [String]) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Misure.fessura), count: modo == .video ? 2 : 3), spacing: Misure.fessura) {
+        let colonne = modo == .video ? 2 : 3
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Misure.fessura), count: colonne), spacing: Misure.fessura) {
             ForEach(v, id: \.self) { id in
                 Casella(id: id, segnata: scelte.contains(id), etichetta: etichetta(id), simbolo: "checkmark", colore: .blue, sbiadisce: false) {
                     Vibra.tieni()
@@ -133,6 +137,18 @@ struct GrigliaScelta<Testa: View>: View {
                 }
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { larghezza = $0 }
+        .gesture(DitoCheSceglie(mosso: { p in
+            // Le caselle sono quadrate: dalla posizione si ricava quale c'è sotto il dito.
+            let lato = (larghezza - Misure.fessura * CGFloat(colonne - 1)) / CGFloat(colonne) + Misure.fessura
+            guard lato > 1 else { return }
+            let i = min(v.count - 1, max(0, Int(max(0, p.y) / lato) * colonne + min(colonne - 1, max(0, Int(p.x / lato)))))
+            if passata == nil { passata = (v, i, -1, scelte, !scelte.contains(v[i])) }
+            guard var x = passata, x.voci == v, x.a != i else { return }
+            x.a = i; passata = x; Vibra.soglia()
+            let tratto = v[min(x.da, i)...max(x.da, i)]
+            scelte = x.aggiunge ? x.prima.union(tratto) : x.prima.subtracting(tratto)
+        }, fine: { passata = nil }))
     }
 
     @ViewBuilder private func piede(_ s: [String]) -> some View {
@@ -173,6 +189,36 @@ struct GrigliaScelta<Testa: View>: View {
                 Preferenze.condivise.totali.compressi += b
                 Vibra.riuscito(); scelte = []; liberati = b
             } catch { guaio = error.localizedDescription }
+        }
+    }
+}
+
+/// Come in Foto: trascinando di lato sulla griglia si scelgono più foto di fila, in verticale si continua a scorrere.
+private struct DitoCheSceglie: UIGestureRecognizerRepresentable {
+    var mosso: (CGPoint) -> Void
+    var fine: () -> Void
+
+    final class Guardia: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
+            guard let p = g as? UIPanGestureRecognizer else { return false }
+            let v = p.velocity(in: p.view)
+            return abs(v.x) > abs(v.y) * 1.4
+        }
+        /// Chi scorre aspetta un istante di sapere se il dito va di lato. Dal bordo dello schermo si torna sempre indietro.
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldBeRequiredToFailBy o: UIGestureRecognizer) -> Bool { o is UIPanGestureRecognizer && !(o is UIScreenEdgePanGestureRecognizer) }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Guardia { Guardia() }
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let g = UIPanGestureRecognizer()
+        g.maximumNumberOfTouches = 1; g.delegate = context.coordinator
+        return g
+    }
+    func handleUIGestureRecognizerAction(_ g: UIPanGestureRecognizer, context: Context) {
+        switch g.state {
+        case .began, .changed: mosso(context.converter.localLocation)
+        case .ended, .cancelled, .failed: fine()
+        default: break
         }
     }
 }

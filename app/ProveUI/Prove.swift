@@ -154,6 +154,10 @@ import XCTest
         while Date() < fine, !letti.evaluate(with: app.buttons["categoria-screenshot"]) { pausa(1) }
         pausa(3); cerca("categoria-screenshot"); pausa(1.5); scatta("36-screenshot")
         for t in ["Non servono più", "Biglietti e prenotazioni"] { XCTAssertTrue(app.staticTexts[t].exists, "manca \(t)") }
+        // Una passata di lato sceglie le tre foto della prima riga, un'altra le lascia.
+        let c = app.buttons.matching(identifier: "casella"), da = c.element(boundBy: 0).coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)), a = c.element(boundBy: 2).coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5))
+        da.press(forDuration: 0.02, thenDragTo: a, withVelocity: .slow, thenHoldForDuration: 0.1); pausa(0.5); scatta("36-screenshot-passata"); XCTAssertTrue(app.buttons["griglia-elimina"].label.contains("3 foto"), "la passata non sceglie: " + app.buttons["griglia-elimina"].label)
+        da.press(forDuration: 0.02, thenDragTo: a, withVelocity: .slow, thenHoldForDuration: 0.1); pausa(0.5); XCTAssertFalse(app.buttons["griglia-elimina"].exists, "la seconda passata non toglie")
         app.buttons["seleziona-Non servono più"].tap(); pausa(0.6); scatta("36-screenshot-scelti")
         // Codice, treno, pacco e sconto: il concerto deve ancora venire.
         XCTAssertTrue(app.buttons["griglia-elimina"].label.contains("4 foto"), app.buttons["griglia-elimina"].label)

@@ -374,6 +374,14 @@ import Testing
         #expect(m.email == ["m@x.it"] || d[0].persone[0].id == "2")
     }
 
+    /// Una scheda senza nome con i numeri di due persone non deve unirle fra loro.
+    @Test func nientePonti() {
+        let p = [Persona(id: "a", nome: "Marco", cognome: "Rossi", telefoni: ["3331111111"]), Persona(id: "x", telefoni: ["3331111111", "3332222222"]), Persona(id: "b", nome: "Luca", cognome: "Verdi", telefoni: ["3332222222"])]
+        for ordine in [[0, 1, 2], [2, 1, 0], [1, 0, 2], [0, 2, 1], [1, 2, 0], [2, 0, 1]] {
+            for d in Contatti.doppioni(ordine.map { p[$0] }) { let i = Set(d.persone.map(\.id)); #expect(!(i.contains("a") && i.contains("b")), "\(i)") }
+        }
+    }
+
     @Test func fileDoppi() {
         let f = [Documento(percorso: "/a/tesi copia.pdf", nome: "tesi copia.pdf", byte: 9, modificato: giorno(2026, 1, 1)), Documento(percorso: "/a/tesi.pdf", nome: "tesi.pdf", byte: 9, modificato: giorno(2026, 1, 2)),
                  Documento(percorso: "/a/altro.pdf", nome: "altro.pdf", byte: 9, modificato: giorno(2026, 1, 2)), Documento(percorso: "/a/v1", nome: "v1", byte: 0, modificato: Date()), Documento(percorso: "/a/v2", nome: "v2", byte: 0, modificato: Date())]
@@ -385,6 +393,25 @@ import Testing
         let v = [Voce(id: "a", data: giorno(2026, 2, 2), byte: 100), Voce(id: "b", data: giorno(2026, 1, 1), larghezza: 3024, altezza: 4032, byte: 100), Voce(id: "c", byte: 100), Voce(id: "d", larghezza: 10, altezza: 10, byte: 100), Voce(id: "e")]
         let c = Copie.candidate(v)
         #expect(c.count == 1); #expect(Set(c[0].map(\.id)) == ["a", "b", "c"]); #expect(Copie.gruppo(c[0]).migliore == "b")
+    }
+}
+
+@Suite struct ProveCorrezioni {
+    /// Cambiare idea dal riepilogo non deve confondere "annulla" nel mazzo.
+    @Test func correggereNonEUnGesto() {
+        let u = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: u) }
+        let a = ArchivioDecisioni(url: u)
+        a.decidi("1", .elimina); a.decidi("2", .elimina); a.correggi(["1"], .tieni)
+        #expect(a.cestino == ["2"]); #expect(a.annulla() == ["2"]); #expect(a.scelta("1") == .tieni); #expect(a.annulla() == ["1"]); #expect(a.scelta("1") == .nessuna)
+        a.decidi("3", .elimina); a.correggi(["3"], .tieni)
+        #expect(ArchivioDecisioni(url: u).scelta("3") == .tieni)
+    }
+
+    @Test func giorniConRicordi() {
+        var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Europe/Rome")!
+        let g = { (a: Int, m: Int, d: Int) in c.date(from: DateComponents(year: a, month: m, day: d, hour: 12))! }
+        #expect(Raccolte.giorniPieni([Voce(id: "a", data: g(2024, 3, 5)), Voce(id: "b", data: g(2026, 7, 9)), Voce(id: "c")], oggi: g(2026, 12, 23), calendario: c) == [305])
     }
 }
 

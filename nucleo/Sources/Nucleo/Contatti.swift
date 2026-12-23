@@ -55,10 +55,16 @@ public enum Contatti {
             return px.isSubset(of: py) || py.isSubset(of: px)
         }
         var primi: [String: [Int]] = [:]
+        var membri = Dictionary(uniqueKeysWithValues: persone.indices.map { ($0, [$0]) })
         for (i, p) in persone.enumerated() {
             let chiavi = Set(p.telefoni.compactMap { numero($0).map { "t" + $0 } } + p.email.filter { $0.contains("@") }.map { "e" + $0.lowercased().trimmingCharacters(in: .whitespaces) })
             for k in chiavi {
-                for j in primi[k] ?? [] where simile(i, j) { padre[radice(i)] = radice(j) }
+                for j in primi[k] ?? [] where simile(i, j) {
+                    let (a, b) = (radice(i), radice(j))
+                    // Una scheda senza nome non deve fare da ponte fra due persone diverse.
+                    guard a != b, membri[a]!.allSatisfy({ x in membri[b]!.allSatisfy { simile(x, $0) } }) else { continue }
+                    padre[a] = b; membri[b]! += membri[a]!; membri[a] = nil
+                }
                 primi[k, default: []].append(i)
             }
         }

@@ -76,7 +76,16 @@ Fonti: Human Interface Guidelines, Adopting Liquid Glass.
 
 Le decisioni vanno su disco in un registro a cui si aggiunge soltanto: se l'app viene chiusa a metà non si perde nulla.
 
-Compilazione: `xcode-27` su GitHub, repository privato. Minuti Mac gratuiti: circa 190 al mese in comune con gli altri progetti.
+Compilazione su GitHub (`GabryOsas/Largo`, privato), sempre a comando. Minuti Mac gratuiti: circa 190 al mese in comune con gli altri progetti.
+
+| Lavoro | Cosa fa | Minuti Mac |
+|---|---|---|
+| `Controllo` | Controlla i tipi di tutto il codice (`strumenti/controllo.sh`, si legge con `strumenti/esito.sh`) | 1 |
+| `Largo iOS`, `prove` | Riempie un simulatore con foto e video veri (`strumenti/campioni.py`), usa l'app con le dita (`app/ProveUI`) e salva le schermate | 6-12 |
+| `Largo iOS`, `ipa` | Prepara `Largo.ipa` per iloader | 3-4 |
+| `Risorse` | Prepara modelli e musiche nella release `risorse` (gira su Linux) | 0 |
+
+L'icona nasce da `strumenti/icona.py`: disegno scelto con Nano Banana, un paesaggio in tre fasce con quella in mezzo che se ne va.
 
 ## 6. Regole di sicurezza dell'app
 

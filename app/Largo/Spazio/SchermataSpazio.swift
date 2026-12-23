@@ -184,7 +184,7 @@ private struct RigaCategoria: View {
             Miniatura(id: anteprima)
             VStack(alignment: .leading, spacing: 1) {
                 Text(categoria.titolo)
-                Text(sotto(p)).font(.subheadline).foregroundStyle(.secondary)
+                Text(sotto(p)).font(.subheadline).foregroundStyle(.secondary).minimumScaleFactor(0.85)
                 if corpo.isAccessibilitySize { peso(p) }
             }
             if !corpo.isAccessibilitySize { Spacer(minLength: 8); peso(p) }
@@ -206,9 +206,9 @@ private struct RigaCategoria: View {
         return switch categoria {
         case .copie: "\(Formati.numero(p.voci.count)) in più"
         case .simili: "\(Formati.numero(p.voci.count)) in più"
-        case .live: "Togli il movimento a \(Formati.numero(p.voci.count))"
-        case .proposte: "\(Formati.numero(p.voci.count)) che di solito elimini"
-        case .screenshot where scaduti > 0: "\(Formati.elementi(foto: n.foto, video: n.video)), \(Formati.numero(scaduti)) non \(scaduti == 1 ? "serve" : "servono") più"
+        case .live: "\(Formati.numero(p.voci.count)) con movimento"
+        case .proposte: "\(Formati.elementi(foto: n.foto, video: n.video))"
+        case .screenshot where scaduti > 0: "\(Formati.elementi(foto: n.foto, video: n.video)), \(Formati.numero(scaduti)) \(scaduti == 1 ? "scaduta" : "scadute")"
         default: Formati.elementi(foto: n.foto, video: n.video)
         }
     }

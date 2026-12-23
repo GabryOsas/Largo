@@ -157,7 +157,7 @@ import XCTest
     /// Gli screenshot vengono letti davvero: il testo è disegnato nelle immagini di prova.
     func testSchermate() {
         apri(["-senzaAnalisi", "YES"]); scheda("Spazio"); XCTAssertTrue(app.buttons["categoria-screenshot"].waitForExistence(timeout: 150))
-        let letti = NSPredicate(format: "label CONTAINS 'non serv'"), fine = Date().addingTimeInterval(150)
+        let letti = NSPredicate(format: "label CONTAINS 'scadut'"), fine = Date().addingTimeInterval(150)
         while Date() < fine, !letti.evaluate(with: app.buttons["categoria-screenshot"]) { pausa(1) }
         pausa(3); cerca("categoria-screenshot"); pausa(1.5); scatta("36-screenshot")
         for t in ["Non servono più", "Biglietti e prenotazioni"] { XCTAssertTrue(app.staticTexts[t].exists, "manca \(t)") }

@@ -34,7 +34,7 @@ struct SchermataTaglia: View {
                     HStack {
                         Button { suona() } label: { Image(systemName: gira ? "pause.fill" : "play.fill").font(.title3).frame(width: 44, height: 44).contentTransition(.symbolEffect(.replace)) }.buttonStyle(.plain).accessibilityLabel(gira ? "Pausa" : "Riproduci")
                         Spacer()
-                        Text(modo == .accorcia ? "\(preciso(da)) – \(preciso(a))" : preciso(testina)).font(.largo(.title3)).monospacedDigit()
+                        Text(modo == .accorcia ? "\(preciso(da)) – \(preciso(a))" : preciso(testina)).font(.title3.weight(.semibold)).monospacedDigit()
                         Spacer()
                         Text(modo == .accorcia ? preciso(a - da) : preciso(durata)).foregroundStyle(.secondary).monospacedDigit().frame(minWidth: 44, alignment: .trailing)
                     }

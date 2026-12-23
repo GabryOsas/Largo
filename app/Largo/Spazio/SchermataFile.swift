@@ -41,7 +41,7 @@ struct SchermataFile: View {
                 if stanza.lavora { Section { HStack(spacing: 12) { ProgressView(); Text("Leggo \(Formati.numero(stanza.letti)) file").foregroundStyle(.secondary).monospacedDigit() } } }
                 trovati
             }
-        }
+        }.headerProminence(.increased)
     }
 
     private var invito: some View {
@@ -68,22 +68,22 @@ struct SchermataFile: View {
 
     @ViewBuilder private var piede: some View {
         if !scelti.isEmpty {
-            PulsanteGrande("Elimina \(scelti.count) file, \(Formati.byte(stanza.peso(scelti)))", ruolo: .destructive) { conferma = true }.padding(.horizontal, Misure.margine).padding(.vertical, 10).accessibilityIdentifier("file-elimina")
+            PulsanteGrande("Elimina \(scelti.count) file, \(Formati.byte(stanza.peso(scelti)))", ruolo: .destructive) { conferma = true }.padding(.horizontal, Misure.margine).padding(.vertical, 8).accessibilityIdentifier("file-elimina")
         }
     }
 
     private func testata(_ t: String, _ tutti: [Documento]?) -> some View {
         HStack {
-            Text(t).font(.headline).foregroundStyle(.primary)
+            Text(t)
             Spacer()
             if let ids = tutti?.map(\.id) { let si = ids.allSatisfy(scelti.contains); Button(si ? "Deseleziona" : "Seleziona") { if si { scelti.subtract(ids) } else { scelti.formUnion(ids) } }.font(.subheadline) }
-        }.textCase(nil)
+        }
     }
 
     private func riga(_ d: Documento, nota: String? = nil) -> some View {
         HStack(spacing: 14) {
             Button { if scelti.remove(d.id) == nil { scelti.insert(d.id) } } label: {
-                Image(systemName: scelti.contains(d.id) ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(scelti.contains(d.id) ? AnyShapeStyle(Color.accentoScelta) : AnyShapeStyle(.tertiary)).frame(width: 28, height: 36).contentShape(.rect)
+                Image(systemName: scelti.contains(d.id) ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(scelti.contains(d.id) ? AnyShapeStyle(Color.blue) : AnyShapeStyle(.tertiary)).frame(width: 28, height: 36).contentShape(.rect)
             }.accessibilityLabel(scelti.contains(d.id) ? "Selezionato" : "Seleziona").accessibilityIdentifier("scegli-\(d.nome)")
             Button { vista = URL(fileURLWithPath: d.percorso) } label: {
                 HStack {

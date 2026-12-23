@@ -20,12 +20,12 @@ struct SchermataContatti: View {
                 vuoto("Nessun doppione", "checkmark", "\(Formati.quanti(rubrica.quanti, "contatto controllato", "contatti controllati")).") { EmptyView() }
             case .pronto:
                 let certi = rubrica.doppioni.filter { $0.certezza == .certo }, forse = rubrica.doppioni.filter { $0.certezza == .soloNome }
-                if !certi.isEmpty { Section { ForEach(certi) { riga($0) } } header: { testata("Stesso numero o email") } }
-                if !forse.isEmpty { Section { ForEach(forse) { riga($0) } } header: { testata("Solo lo stesso nome") } footer: { Text("Potrebbero essere persone diverse: guardale una per una.") } }
+                if !certi.isEmpty { Section { ForEach(certi) { riga($0) } } header: { Text("Stesso numero o email") } }
+                if !forse.isEmpty { Section { ForEach(forse) { riga($0) } } header: { Text("Solo lo stesso nome") } footer: { Text("Potrebbero essere persone diverse: guardale una per una.") } }
             }
             if let c = rubrica.copia { Section { ShareLink("Condividi la copia della rubrica", item: c) } footer: { Text("Salvata prima dell'unione. Si apre con Contatti e ripristina ogni scheda.") } }
         }
-        .listStyle(.insetGrouped)
+        .headerProminence(.increased)
         .navigationTitle("Contatti doppi").navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .safeAreaBar(edge: .bottom) {
@@ -42,8 +42,6 @@ struct SchermataContatti: View {
     private func vuoto(_ t: String, _ i: String, _ d: String, @ViewBuilder _ b: () -> some View) -> some View {
         ContentUnavailableView { Label(t, systemImage: i) } description: { Text(d) } actions: { b() }.listRowBackground(Color.clear).listRowSeparator(.hidden).padding(.top, 50)
     }
-    private func testata(_ t: String) -> some View { Text(t).font(.headline).foregroundStyle(.primary).textCase(nil) }
-
     private func riga(_ d: Doppione) -> some View {
         let m = Contatti.mancanti(d)
         return VStack(alignment: .leading, spacing: 10) {

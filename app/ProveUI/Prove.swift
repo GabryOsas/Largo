@@ -115,6 +115,10 @@ import XCTest
         let chiede = sistema.buttons.matching(NSPredicate(format: "label IN {'Apri', 'Open'}")).firstMatch
         if chiede.waitForExistence(timeout: 4) { chiede.tap() }
         XCTAssertTrue(app.buttons["contatore"].waitForExistence(timeout: 20), "il collegamento non apre le foto di oggi"); pausa(0.8); scatta("26-collegamento")
+        // L'altro comando, con il mazzo ancora aperto: deve chiuderlo e chiedere quanto liberare.
+        XCUIDevice.shared.system.open(URL(string: "largo://libera")!)
+        if chiede.waitForExistence(timeout: 3) { chiede.tap() }
+        XCTAssertTrue(app.buttons["traguardo-tutto"].waitForExistence(timeout: 20), "il comando non apre Libera spazio"); pausa(0.8); scatta("26-collegamento-libera")
     }
 
     /// Aspetta che l'analisi finisca, poi controlla che trovi quello che c'è davvero.

@@ -204,8 +204,7 @@ private struct RigaCategoria: View {
     private func sotto(_ p: Inventario.Parte) -> String {
         let n = libreria.conta(p.voci), scaduti = categoria == .screenshot ? p.voci.filter { libreria.scaduto($0) }.count : 0
         return switch categoria {
-        case .copie: "\(Formati.numero(p.voci.count)) in più, una resta"
-        case .simili: "\(Formati.numero(p.voci.count)) in più, resta la migliore"
+        case .copie, .simili: "\(Formati.numero(p.voci.count)) in più, una resta"
         case .live: "\(Formati.numero(p.voci.count)) con movimento"
         case .proposte: "\(Formati.elementi(foto: n.foto, video: n.video))"
         case .screenshot where scaduti > 0: "\(Formati.elementi(foto: n.foto, video: n.video)), \(Formati.numero(scaduti)) \(scaduti == 1 ? "scaduta" : "scadute")"

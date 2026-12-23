@@ -72,7 +72,7 @@ struct Riepilogo: View {
             HStack(spacing: 12) {
                 Text(p.count == 1 ? (p[0].stessaImmagine ? "Di una foto elimini tutte le copie." : "Di un gruppo di foto simili non ne resta nessuna.") : "Di \(Formati.numero(p.count)) gruppi non resta nessuna foto.").font(.subheadline)
                 Spacer(minLength: 0)
-                Button(p.count == 1 ? "Tienine una" : "Tienine una per gruppo") { tieni(p.map(\.migliore)) }.font(.subheadline.weight(.semibold)).accessibilityIdentifier("tieni-una")
+                Button(p.count == 1 ? "Tienine una" : "Tienine una per gruppo") { tieni(p.map(\.migliore)) }.font(.subheadline.weight(.semibold)).multilineTextAlignment(.trailing).accessibilityIdentifier("tieni-una")
             }
             .padding(14).background(Color(.secondarySystemBackground), in: .rect(cornerRadius: Misure.angoloMedio, style: .continuous))
             .padding(.horizontal, Misure.margine).padding(.bottom, 16)

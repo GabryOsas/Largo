@@ -46,8 +46,12 @@ Tutto gira sul telefono, senza rete.
 
 1. **Copie identiche.** Prima dimensione esatta in byte (`dataSize`, API pubblica da iOS 27) e misure, poi impronta SHA-256 dell'originale. Due file diversi non risultano mai uguali.
 2. **Stesso momento.** Impronta visiva di Apple Vision (768 numeri, compressi a 256 byte). La soglia dipende dal tempo fra gli scatti: due foto a 2 secondi possono essere un po' diverse, due foto a un anno devono essere quasi uguali.
+   - **Misurato il 23 dicembre** con Vision su macOS, 106 immagini (`Misura`): foto diverse hanno somiglianza 0,42 di mediana e 0,83 al 99,9%; gli scatti nitidi della stessa scena 0,97. Le impronte sono nelle prove (`Tests/NucleoTests/Dati`), quindi una soglia sbagliata le fa fallire.
+   - **Nel simulatore Vision è inutilizzabile**: dà la stessa impronta a ogni foto. La prima versione ci mise 105 foto in un gruppo e propose di eliminarle. Ora l'app confronta foto a caso della libreria e, se si somigliano tutte, non propone niente. Solo nel simulatore l'impronta è sostituita dai colori, per provare le schermate.
+   - **Non ancora misurato sull'iPhone vero**, né su raffiche vere con persone che si muovono: gli scatti simili di prova sono ritagli della stessa foto.
+   - Oltre i dieci minuti deve combaciare anche la disposizione dei pixel, e quelle foto si mostrano senza proporle.
 3. **Niente catene.** Una foto entra in un gruppo solo se somiglia a tutto il gruppo, non a una sola. È l'errore classico che unisce foto diverse.
-4. **Pagine e schermate protette.** Appunti, documenti e screenshot si somigliano tutti: per loro la soglia è molto più severa.
+4. **Pagine e schermate protette.** Appunti, documenti e screenshot si somigliano tutti: per loro la soglia è molto più severa, e alla fine si confrontano le immagini vere cella per cella (`Griglia`): un messaggio in più basta a separarle.
 5. **Foto migliore.** Occhi aperti, qualità dei volti, nitidezza del soggetto, estetica, luce, risoluzione. L'app dice sempre il motivo della scelta. Preferite e foto modificate non vengono mai proposte per l'eliminazione.
 6. **Le tue scelte.** Un piccolo modello impara dai tuoi swipe che cosa elimini. Si controlla da solo su scelte che non ha visto e parla solo se indovina almeno 9 volte su 10.
 7. **Dimensioni vere.** Mai stime spacciate per misure: quando un peso è stimato c'è scritto "circa".
@@ -69,7 +73,7 @@ Fonti: Human Interface Guidelines, Adopting Liquid Glass.
 
 | Parte | Dove | Come si prova |
 |---|---|---|
-| **Nucleo**: decisioni, gruppi, foto migliore, gusti, serie, contatti, file | `nucleo/`, Swift puro | Sul PC, `nucleo\prova.cmd` |
+| **Nucleo**: decisioni, gruppi, foto migliore, gusti, serie, contatti, file | `nucleo/`, Swift puro | Sul PC, `bash strumenti/provanucleo.sh` |
 | **App**: Foto, Vision, video, schermate | `app/Largo` | Simulatore su GitHub |
 | **Widget** | `app/Widget` | Simulatore e telefono |
 | Modelli per migliorare e colorare | Real-ESRGAN general x4v3 (BSD-3), DDColor tiny (Apache-2.0) | Preparati su GitHub |
@@ -83,6 +87,7 @@ Compilazione su GitHub (`GabryOsas/Largo`, privato), sempre a comando. Minuti Ma
 | `Controllo` | Controlla i tipi di tutto il codice (`strumenti/controllo.sh`, si legge con `strumenti/esito.sh`) | 1 |
 | `Largo iOS`, `prove` | Riempie un simulatore con foto e video veri (`strumenti/campioni.py`), usa l'app con le dita (`app/ProveUI`) e salva le schermate | 6-12 |
 | `Largo iOS`, `ipa` | Prepara `Largo.ipa` per iloader | 3-4 |
+| `Misura` | Impronte vere di Vision su macOS e nel simulatore, per scegliere le soglie | 3-9 |
 | `Risorse` | Prepara modelli e musiche nella release `risorse` (gira su Linux) | 0 |
 
 L'icona nasce da `strumenti/icona.py`: disegno scelto con Nano Banana, un paesaggio in tre fasce con quella in mezzo che se ne va.

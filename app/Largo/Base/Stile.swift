@@ -77,6 +77,17 @@ struct PulsanteGrande: View {
     }
 }
 
+/// La scelta meno comune accanto a quella principale: stesse misure, senza fondo pieno.
+struct PulsanteSecondario: View {
+    var testo: String
+    var azione: () -> Void
+    init(_ testo: String, azione: @escaping () -> Void) { self.testo = testo; self.azione = azione }
+    var body: some View {
+        Button(action: azione) { Text(testo).font(.headline).foregroundStyle(.primary).frame(maxWidth: .infinity, minHeight: 34).lineLimit(1).minimumScaleFactor(0.7) }
+            .buttonStyle(.glass).buttonBorderShape(.capsule).controlSize(.large)
+    }
+}
+
 extension View {
     /// Testo bianco leggibile sopra qualunque foto.
     func sopraFoto() -> some View { foregroundStyle(.white).shadow(color: .black.opacity(0.35), radius: 6, y: 1) }

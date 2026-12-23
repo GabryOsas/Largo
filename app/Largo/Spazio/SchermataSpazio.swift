@@ -148,21 +148,27 @@ struct Analizzo: View {
 private struct RigaCategoria: View {
     var categoria: Categoria
     @Environment(Libreria.self) private var libreria
+    @Environment(\.dynamicTypeSize) private var corpo
 
     var body: some View {
         let p = libreria.inventario[categoria]
+        // Con i caratteri molto grandi nome e peso non stanno sulla stessa riga: il peso va sotto.
+        let disposto = corpo.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
         VStack(spacing: 0) {
             HStack(spacing: Misure.fessura) {
                 ForEach(anteprime, id: \.self) { Foto(id: $0).frame(height: 88) }
                 ForEach(0..<max(0, 4 - anteprime.count), id: \.self) { _ in Rectangle().fill(Color(.quaternarySystemFill)).frame(height: 88) }
             }
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(categoria.titolo).font(.headline)
-                    Text(sotto(p)).font(.subheadline).foregroundStyle(.secondary)
+            HStack(alignment: corpo.isAccessibilitySize ? .center : .firstTextBaseline) {
+                disposto {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(categoria.titolo).font(.headline)
+                        Text(sotto(p)).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    if !corpo.isAccessibilitySize { Spacer() }
+                    Text(Peso.testo(p.byte, esatto: p.esatto)).font(.largo(.headline)).contentTransition(.numericText())
                 }
-                Spacer()
-                Text(Peso.testo(p.byte, esatto: p.esatto)).font(.largo(.headline)).contentTransition(.numericText())
+                if corpo.isAccessibilitySize { Spacer(minLength: 8) }
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
             }.lineLimit(1).padding(.horizontal, Misure.margine).padding(.top, 10).padding(.bottom, 20)
         }.contentShape(.rect).accessibilityElement(children: .combine)

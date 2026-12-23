@@ -42,8 +42,8 @@ struct SchermataTaglia: View {
                     Picker("Operazione", selection: $modo) { ForEach(Modo.allCases, id: \.self) { Text($0.rawValue) } }.pickerStyle(.segmented)
                     if modo == .accorcia {
                         HStack(spacing: 10) {
+                            PulsanteSecondario("Sostituisci") { salva([(da, a)], sostituisci: true) }.disabled(lavora)
                             PulsanteGrande("Salva copia", lavora: lavora) { salva([(da, a)], sostituisci: false) }
-                            PulsanteGrande("Sostituisci", lavora: lavora) { salva([(da, a)], sostituisci: true) }
                         }.disabled(video == nil || (da < 0.05 && a > durata - 0.05))
                     } else {
                         PulsanteGrande("Dividi in due video", lavora: lavora) { salva([(0, testina), (testina, durata)], sostituisci: false) }.disabled(video == nil || testina < 0.3 || testina > durata - 0.3)

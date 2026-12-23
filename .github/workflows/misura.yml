@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       campioni: { description: "Numero della prova da cui prendere le foto", type: string, required: true }
+      quali: { description: "Solo i file che corrispondono (espressione di grep)", type: string, default: "." }
 permissions:
   contents: read
   actions: read
@@ -26,10 +27,14 @@ jobs:
       - name: Misura su macOS e nel simulatore
         run: |
           U=$(xcrun simctl list devices available -j | python3 -c 'import json,re,sys; d=json.load(sys.stdin)["devices"]; print([x["udid"] for r in sorted(d) if "iOS" in r for x in d[r] if re.fullmatch(r"iPhone \d+ Pro", x["name"])][-1])')
+          mkdir poche && ls campioni | grep -E '${{ inputs.quali }}' | while read -r f; do cp "campioni/$f" poche/; done; ls poche | wc -l
           (xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b >/dev/null) & b=$!
           M="$PWD/$(find modello -name '*.mlmodelc' | head -1)"
-          echo "== macOS"; ./misura-mac campioni esito/mac.json "$M" | tee esito/mac.txt; wait $b
-          echo "== simulatore"; xcrun simctl spawn "$U" "$PWD/misura-sim" "$PWD/campioni" "$PWD/esito/sim.json" "$M" | tee esito/sim.txt
+          (sleep 200; pkill -f misura-) & 
+          ./misura-mac poche esito/mac.json "$M" > esito/mac.txt 2>&1 || true; wait $b
+          SIMCTL_CHILD_X=1 xcrun simctl spawn "$U" "$PWD/misura-sim" "$PWD/poche" "$PWD/esito/sim.json" "$M" > esito/sim.txt 2>&1 || true
+          SIMCTL_CHILD_LIBERO=1 xcrun simctl spawn "$U" "$PWD/misura-sim" "$PWD/poche" "$PWD/esito/sim-libero.json" > esito/sim-libero.txt 2>&1 || true
+          tail -n 4 esito/*.txt
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: misura, path: esito/, retention-days: 7 }

@@ -43,7 +43,7 @@ struct SchermataRitocco: View {
             .navigationTitle(tipo == .migliora ? "Migliora" : "Colora").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") { esci() } } }
         }
-        .environment(\.colorScheme, .dark)
+        .environment(\.colorScheme, .dark).tint(.white)
         .task { await lavora() }
         .alert("Non riuscito", isPresented: Binding(get: { guaio != nil }, set: { if !$0 { guaio = nil } })) { Button("OK") { if dopo == nil { esci() } } } message: { Text(guaio ?? "") }
         .alert(fatto ?? "", isPresented: Binding(get: { fatto != nil }, set: { if !$0 { fatto = nil } })) { Button("OK") { esci() } }

@@ -150,7 +150,9 @@ import XCTest
 
     func testRicordi() {
         apri(); scheda("Ricordi"); pausa(2.5); scatta("50-ricordi"); app.swipeUp(); pausa(1); scatta("51-ricordi-2"); app.swipeDown()
-        tocca("mappa"); pausa(5); scatta("52-mappa"); app.buttons.matching(NSPredicate(format: "label ENDSWITH ' foto'")).firstMatch.tap(); pausa(2.5); scatta("53-luogo"); indietro()
+        tocca("mappa"); pausa(5); scatta("52-mappa"); let l = app.descendants(matching: .any)["luogo"].firstMatch
+        XCTAssertTrue(l.waitForExistence(timeout: 10) && l.isHittable, "sulla mappa non si vede nessun luogo"); l.tap()
+        XCTAssertTrue(app.buttons["luogo-scorri"].waitForExistence(timeout: 6), "toccando un luogo non si apre"); pausa(2); scatta("53-luogo"); indietro()
         let a = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'anno-'")).firstMatch; app.swipeUp(); a.tap(); pausa(3); scatta("54-anno")
         for k in 1...6 { app.swipeLeft(); pausa(1.2); scatta("54-anno-\(k)") }
     }
@@ -164,9 +166,9 @@ import XCTest
 
     private func strumento(_ s: String) {
         cerca("strumento-\(s)"); pausa(3)
-        let f = app.scrollViews.otherElements.images.firstMatch
-        let g = app.images.matching(NSPredicate(format: "identifier == 'PXGGridLayout-Info' OR label CONTAINS[c] 'foto' OR label CONTAINS[c] 'photo' OR label CONTAINS[c] 'video'")).firstMatch
-        XCTAssertTrue(g.waitForExistence(timeout: 12) || f.exists, "il selettore non mostra foto"); (g.exists ? g : f).tap(); pausa(1.5)
+        // Solo le miniature del selettore: gli altri simboli sono i suoi menu.
+        let g = app.images.matching(identifier: "PXGGridLayout-Info").firstMatch
+        XCTAssertTrue(g.waitForExistence(timeout: 12), "il selettore non mostra foto: " + app.images.allElementsBoundByIndex.prefix(12).map { "\($0.identifier)|\($0.label)" }.joined(separator: "; ")); g.tap(); pausa(1.5)
     }
 
     func testStrumenti() {
@@ -178,6 +180,14 @@ import XCTest
 
     func testTaglia() { apri(); scheda("Strumenti"); strumento("taglia"); pausa(4); scatta("74-taglia"); app.segmentedControls.buttons["Dividi"].tap(); pausa(0.8); scatta("75-dividi") }
 
+    /// Luminosità media di una riga di sfondo in alto a sinistra, da 0 a 1.
+    private func chiarore() -> Double {
+        guard let c = XCUIScreen.main.screenshot().image.cgImage?.cropping(to: CGRect(x: 4, y: 330, width: 24, height: 24)) else { return 1 }
+        var p = [UInt8](repeating: 0, count: 1)
+        CGContext(data: &p, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 1, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0)?.draw(c, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return Double(p[0]) / 255
+    }
+
     private func attivo(_ id: String, _ s: Double) -> Bool {
         let fine = Date().addingTimeInterval(s)
         while Date() < fine { if app.buttons[id].exists, app.buttons[id].isEnabled { return true }; pausa(0.5) }
@@ -185,9 +195,10 @@ import XCTest
     }
 
     func testScuroEGrande() {
-        XCUIDevice.shared.appearance = .dark
-        apri(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]); pausa(2); scatta("80-casa-grande"); scheda("Spazio"); scatta("81-spazio-grande"); app.terminate()
-        apri(); pausa(1.5); scatta("82-casa-scura"); scheda("Spazio"); pausa(1); scatta("83-spazio-scuro"); scheda("Strumenti"); scatta("84-strumenti-scuro")
-        XCUIDevice.shared.appearance = .light
+        // Il tema si imposta nell'app: quello del simulatore non cambia sempre in tempo, e le schermate risultavano chiare.
+        let grande = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        apri(grande); pausa(2); scatta("80-casa-grande"); scheda("Spazio"); scatta("81-spazio-grande"); app.terminate()
+        apri(["-tema", "scuro"]); pausa(1.5); scatta("82-casa-scura"); scheda("Spazio"); pausa(1); scatta("83-spazio-scuro"); scheda("Strumenti"); scatta("84-strumenti-scuro"); scheda("Ricordi"); pausa(1.5); scatta("85-ricordi-scuro")
+        XCTAssertLessThan(chiarore(), 0.5, "il tema scuro non è attivo")
     }
 }

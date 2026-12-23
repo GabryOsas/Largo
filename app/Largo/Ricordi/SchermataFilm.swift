@@ -28,7 +28,7 @@ struct SchermataFilm: View {
             ZStack {
                 Color.black.ignoresSafeArea()
                 if film != nil {
-                    VistaLettore(lettore: lettore).ignoresSafeArea(edges: .bottom).contentShape(.rect).onTapGesture { suona() }.accessibilityLabel("Film").accessibilityIdentifier("film")
+                    VistaLettore(lettore: lettore).contentShape(.rect).onTapGesture { suona() }.accessibilityLabel("Film").accessibilityIdentifier("film")
                     if !gira { Image(systemName: "play.fill").font(.system(size: 52)).sopraFoto().allowsHitTesting(false) }
                 } else {
                     Foto(id: usati.first, riempi: true).ignoresSafeArea().opacity(0.45)
@@ -52,12 +52,12 @@ struct SchermataFilm: View {
                         Button("Salva in Foto", systemImage: "square.and.arrow.down") { salvaFilm(film) }.disabled(salva).accessibilityIdentifier("salva-film")
                     }
                 }
-                .labelStyle(.iconOnly).font(.title3).buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large).padding(.horizontal, Misure.margine).padding(.vertical, 8)
+                .labelStyle(.iconOnly).font(.title3).foregroundStyle(.white).buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large).padding(.horizontal, Misure.margine).padding(.vertical, 8)
             }
             .navigationTitle("\(Formati.mese(mese.mese)) \(String(mese.anno))").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") { esci() } } }
         }
-        .environment(\.colorScheme, .dark)
+        .environment(\.colorScheme, .dark).tint(.white)
         .task(id: versione) { await monta() }
         .task { for await _ in NotificationCenter.default.notifications(named: AVPlayerItem.didPlayToEndTimeNotification) { gira = false; await lettore.seek(to: .zero) } }
         .onDisappear { lettore.pause(); if let film { try? FileManager.default.removeItem(at: film.deletingLastPathComponent()) } }

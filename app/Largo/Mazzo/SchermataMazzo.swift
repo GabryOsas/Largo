@@ -33,7 +33,7 @@ struct SchermataMazzo: View {
             }
         }
         .animation(.quieta, value: mazzo.finito)
-        .environment(\.colorScheme, .dark)
+        .environment(\.colorScheme, .dark).tint(.white)
         // La chiusura trascinando in giù si confonderebbe con lo swipe: c'è il pulsante.
         .interactiveDismissDisabled()
         .onAppear {
@@ -160,8 +160,9 @@ struct SchermataMazzo: View {
 
     /// Conta dove la foto andrebbe a finire, non solo dove è: basta un colpetto deciso.
     private func verso(_ t: CGSize, _ previsto: CGSize, _ s: CGSize) -> Mazzo.Verso? {
-        if t.height < -40, abs(previsto.height) > abs(previsto.width) * 1.3, previsto.height < -s.height * 0.26 { return .su }
-        guard abs(t.width) > 24, t.width * previsto.width > 0, abs(previsto.width) > soglia(s) else { return nil }
+        if t.height < -60, abs(previsto.height) > abs(previsto.width) * 1.3, previsto.height < -s.height * 0.26 { return .su }
+        // Sotto i 50 punti è un tocco incerto, anche se veloce: non decide mai.
+        guard abs(t.width) > 50, t.width * previsto.width > 0, abs(previsto.width) > soglia(s) else { return nil }
         return previsto.width < 0 ? .sinistra : .destra
     }
 

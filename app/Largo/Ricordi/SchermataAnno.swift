@@ -24,7 +24,7 @@ struct SchermataAnno: View {
                 ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") { esci() } }
             }
         }
-        .environment(\.colorScheme, .dark)
+        .environment(\.colorScheme, .dark).tint(.white)
         .task { await calcola() }
     }
 

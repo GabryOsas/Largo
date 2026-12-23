@@ -40,7 +40,7 @@ struct SchermataRicordi: View {
                     if libreria.voci.contains(where: { $0.latitudine != nil }) {
                         NavigationLink { SchermataMappa() } label: {
                             FondoMappa().frame(height: 200).allowsHitTesting(false)
-                                .overlay(alignment: .bottomLeading) { Text("Mappa").font(.largo(.title, .heavy)).foregroundStyle(.primary).padding(.horizontal, Misure.margine).padding(.bottom, 14) }
+                                .overlay(alignment: .bottomLeading) { Text("Mappa").font(.largo(.title, .heavy)).foregroundStyle(.primary).padding(.horizontal, Misure.margine).padding(.bottom, 30) }
                                 .contentShape(.rect)
                         }.buttonStyle(Premuta()).padding(.top, 26).accessibilityIdentifier("mappa")
                     }
@@ -66,7 +66,7 @@ private struct FondoMappa: View {
     @Environment(Libreria.self) private var libreria
     @State private var luoghi: [Luogo] = []
     var body: some View {
-        Map(initialPosition: .automatic, interactionModes: []) {
+        Map(initialPosition: Inquadratura.tutti(luoghi), interactionModes: []) {
             ForEach(luoghi) { l in Annotation("", coordinate: CLLocationCoordinate2D(latitude: l.latitudine, longitude: l.longitudine)) { Foto(id: l.copertina).frame(width: 40, height: 40).clipShape(.rect(cornerRadius: 9, style: .continuous)).overlay { RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(.white, lineWidth: 2) } } }
         }
         .id(luoghi.count)
@@ -74,6 +74,15 @@ private struct FondoMappa: View {
             let v = libreria.voci, a = libreria.archivio.analisi
             luoghi = await Task.detached(priority: .utility) { Array(Luoghi.raggruppa(v, gradi: 2.5, analisi: a).prefix(8)) }.value
         }
+    }
+}
+
+enum Inquadratura {
+    /// La zona che contiene tutti i luoghi, con un po' d'aria. Quella automatica si decide prima che le foto siano pronte.
+    static func tutti(_ l: [Luogo]) -> MapCameraPosition {
+        guard let la = l.map(\.latitudine).min(), let lb = l.map(\.latitudine).max(), let ga = l.map(\.longitudine).min(), let gb = l.map(\.longitudine).max() else { return .automatic }
+        return .region(MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: (la + lb) / 2, longitude: (ga + gb) / 2),
+                                          span: MKCoordinateSpan(latitudeDelta: min(150, max(0.02, (lb - la) * 1.5)), longitudeDelta: min(340, max(0.02, (gb - ga) * 1.4)))))
     }
 }
 
@@ -85,6 +94,7 @@ struct SchermataMappa: View {
     @State private var nome: String?
     @State private var gradi = 2.0
     @State private var posizione = MapCameraPosition.automatic
+    @State private var inquadrata = false
 
     var body: some View {
         Map(position: $posizione) {
@@ -96,7 +106,7 @@ struct SchermataMappa: View {
                                 .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.white, lineWidth: scelto?.id == l.id ? 4 : 2) }.shadow(color: .black.opacity(0.25), radius: 5, y: 2)
                             Text(Formati.numero(l.voci.count)).font(.caption.weight(.bold)).padding(.horizontal, 6).background(.background, in: .capsule)
                         }
-                    }.buttonStyle(.plain).accessibilityLabel("\(l.voci.count) foto")
+                    }.buttonStyle(.plain).accessibilityLabel("\(l.voci.count) foto").accessibilityIdentifier("luogo")
                 }
             }
         }
@@ -107,6 +117,7 @@ struct SchermataMappa: View {
         .task(id: "\(libreria.edizione)-\(gradi)") {
             let v = libreria.voci, a = libreria.archivio.analisi, g = gradi
             let n = await Task.detached(priority: .userInitiated) { Luoghi.raggruppa(v, gradi: g, analisi: a) }.value
+            if !Task.isCancelled, !inquadrata, !n.isEmpty { inquadrata = true; posizione = Inquadratura.tutti(n) }
             if !Task.isCancelled { withAnimation(.quieta) { luoghi = Array(n.prefix(120)); if let s = scelto, !n.contains(where: { $0.id == s.id }) { scelto = nil } } }
         }
         .safeAreaInset(edge: .bottom) {

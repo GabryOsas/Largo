@@ -21,7 +21,12 @@ for u in file {
     guard let c = apri(u, Occhio.latoMiniatura) else { print("illeggibile", u.lastPathComponent); continue }
     var r: [String: Any] = ["nome": u.deletingPathExtension().lastPathComponent, "w": c.width, "h": c.height]
     do {
-        let o = try await GenerateImageFeaturePrintRequest().perform(on: c, orientation: nil)
+        var q = GenerateImageFeaturePrintRequest()
+        // Nel simulatore si misura quello che fa l'app (processore) e, a parte, quello che succede lasciando scegliere a Vision.
+        #if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.environment["LIBERO"] == nil { for d in MLComputeDevice.allComputeDevices { if case .cpu = d { q.setComputeDevice(d, for: .main) } } }
+        #endif
+        let o = try await q.perform(on: c, orientation: nil)
         r["tipo"] = "\(o.elementType)"; r["quanti"] = o.elementCount; r["byte"] = o.data.count; r["impronta"] = o.data.base64EncodedString()
     } catch { r["errore"] = "\(error)" }
     let a = await Occhio.guarda(c, contenuto: Date())
@@ -31,6 +36,9 @@ for u in file {
     r["servizio"] = a.servizio; r["volti"] = a.volti; r["occhi"] = a.occhi; r["qualitaVolti"] = a.qualitaVolti
     r["difetto"] = a.difetto?.rawValue ?? ""
     righe.append(r)
+    // Si scrive a ogni foto: se qualcosa si blocca, resta quello che c'è.
+    try JSONSerialization.data(withJSONObject: righe).write(to: uscita)
+    print(righe.count, u.lastPathComponent, Date().timeIntervalSince(via)); fflush(stdout)
 }
 print("\(righe.count) immagini in \(Date().timeIntervalSince(via)) s, revisione \(GenerateImageFeaturePrintRequest().revision)")
 try JSONSerialization.data(withJSONObject: righe).write(to: uscita)

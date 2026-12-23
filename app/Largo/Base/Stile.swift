@@ -58,18 +58,21 @@ struct PulsanteGrande: View {
     var ruolo: ButtonRole?
     var lavora = false
     var azione: () -> Void
+    @Environment(\.colorScheme) private var aspetto
     init(_ testo: String, ruolo: ButtonRole? = nil, lavora: Bool = false, azione: @escaping () -> Void) { self.testo = testo; self.ruolo = ruolo; self.lavora = lavora; self.azione = azione }
     var body: some View {
+        // Fondo e testo decisi insieme: presi da due parti diverse, sulle schermate sempre scure diventavano nero su nero.
+        let (fondo, testoColore): (Color, Color) = ruolo == .destructive ? (.red, .white) : aspetto == .dark ? (.white, .black) : (.black, .white)
         Button(role: ruolo, action: azione) {
             ZStack {
                 Text(testo).opacity(lavora ? 0 : 1).contentTransition(.numericText())
-                if lavora { ProgressView().tint(ruolo == .destructive ? .white : Color(.systemBackground)) }
+                if lavora { ProgressView().tint(testoColore) }
             }
-            .font(.headline).foregroundStyle(ruolo == .destructive ? .white : Color(.systemBackground))
+            .font(.headline).foregroundStyle(testoColore)
             .frame(maxWidth: .infinity, minHeight: 34).lineLimit(1).minimumScaleFactor(0.7)
         }
         .buttonStyle(.glassProminent).buttonBorderShape(.capsule).controlSize(.large)
-        .tint(ruolo == .destructive ? .red : .accentColor)
+        .tint(fondo)
         .disabled(lavora)
     }
 }

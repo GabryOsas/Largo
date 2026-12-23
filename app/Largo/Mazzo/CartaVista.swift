@@ -137,7 +137,8 @@ private struct Contenuto: View {
 private struct Filmato: View {
     var asset: PHAsset
     @Environment(Preferenze.self) private var prefs
-    @State private var lettore = AVPlayer()
+    /// Nasce solo quando serve: crearne uno a ogni ridisegno costerebbe fluidità.
+    @State private var lettore: AVPlayer?
     @State private var gira = true
     @State private var tempo = 0.0
     @State private var durata = 1.0
@@ -148,31 +149,32 @@ private struct Filmato: View {
         ZStack(alignment: .bottom) {
             VistaLettore(lettore: lettore)
             HStack(spacing: 12) {
-                Button { gira.toggle(); gira ? lettore.play() : lettore.pause() } label: { Image(systemName: gira ? "pause.fill" : "play.fill").frame(width: 30, height: 30).contentTransition(.symbolEffect(.replace)) }
+                Button { gira.toggle(); gira ? lettore?.play() : lettore?.pause() } label: { Image(systemName: gira ? "pause.fill" : "play.fill").frame(width: 30, height: 30).contentTransition(.symbolEffect(.replace)) }
                     .accessibilityLabel(gira ? "Pausa" : "Riproduci")
                 Slider(value: $tempo, in: 0...max(0.1, durata)) { m in
                     cerca = m
-                    if m { lettore.pause() } else if gira { lettore.play() }
+                    if m { lettore?.pause() } else if gira { lettore?.play() }
                 }
                 .tint(.white).accessibilityLabel("Posizione")
                 Text(Formati.durata(max(0, durata - tempo))).font(.caption.weight(.medium)).monospacedDigit().frame(minWidth: 34, alignment: .trailing)
-                Button { prefs.videoMuti.toggle(); lettore.isMuted = prefs.videoMuti } label: { Image(systemName: prefs.videoMuti ? "speaker.slash.fill" : "speaker.wave.2.fill").frame(width: 30, height: 30) }
+                Button { prefs.videoMuti.toggle(); lettore?.isMuted = prefs.videoMuti } label: { Image(systemName: prefs.videoMuti ? "speaker.slash.fill" : "speaker.wave.2.fill").frame(width: 30, height: 30) }
                     .accessibilityLabel(prefs.videoMuti ? "Attiva audio" : "Togli audio")
             }
             .foregroundStyle(.white).buttonStyle(.plain).padding(.horizontal, 12).padding(.vertical, 6)
             .glassEffect(.regular, in: .capsule).padding(10)
             if carica { ProgressView().tint(.white).frame(maxWidth: .infinity, maxHeight: .infinity) }
         }
-        .onChange(of: tempo) { if cerca { lettore.seek(to: CMTime(seconds: tempo, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: CMTime(value: 1, timescale: 20)) } }
+        .onChange(of: tempo) { if cerca { lettore?.seek(to: CMTime(seconds: tempo, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: CMTime(value: 1, timescale: 20)) } }
         .task { await prepara() }
-        .onDisappear { lettore.pause(); lettore.replaceCurrentItem(with: nil) }
+        .onDisappear { lettore?.pause(); lettore?.replaceCurrentItem(with: nil) }
     }
 
     private func prepara() async {
         guard let p = await Self.brano(asset), !Task.isCancelled else { carica = false; return }
+        let lettore = AVPlayer(playerItem: p)
+        self.lettore = lettore
         lettore.isMuted = prefs.videoMuti
         try? AVAudioSession.sharedInstance().setCategory(prefs.videoMuti ? .ambient : .playback)
-        lettore.replaceCurrentItem(with: p)
         lettore.actionAtItemEnd = .none
         durata = max(0.1, asset.duration); carica = false
         lettore.play()
@@ -193,7 +195,7 @@ private struct Filmato: View {
 }
 
 struct VistaLettore: UIViewRepresentable {
-    var lettore: AVPlayer
+    var lettore: AVPlayer?
     var riempi = false
     final class Tela: UIView {
         override class var layerClass: AnyClass { AVPlayerLayer.self }

@@ -151,9 +151,9 @@ private struct Nastro: View {
                 RoundedRectangle(cornerRadius: 2).fill(.white).frame(width: 4, height: h + 10).shadow(color: .black.opacity(0.45), radius: 2).offset(x: x(testina) - 2)
                 Color.clear.contentShape(.rect).gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("nastro")).onChanged { v in testina = accorcia ? min(a, max(da, t(v.location.x))) : t(v.location.x); mosso(testina) })
                 if accorcia {
-                    maniglia("chevron.compact.left", h).offset(x: x(da) - presa).gesture(DragGesture(coordinateSpace: .named("nastro")).onChanged { v in da = min(a - 0.3, t(v.location.x + presa / 2)); testina = da; mosso(da) }).accessibilityLabel("Inizio")
-                        .accessibilityAdjustableAction { da = min(a - 0.3, max(0, da + ($0 == .increment ? 0.5 : -0.5))); mosso(da) }
-                    maniglia("chevron.compact.right", h).offset(x: x(a)).gesture(DragGesture(coordinateSpace: .named("nastro")).onChanged { v in a = max(da + 0.3, t(v.location.x - presa / 2)); testina = a; mosso(a) }).accessibilityLabel("Fine")
+                    maniglia("chevron.compact.left", h).offset(x: x(da) - presa).gesture(DragGesture(coordinateSpace: .named("nastro")).onChanged { v in da = max(0, min(a - 0.3, t(v.location.x + presa / 2))); testina = da; mosso(da) }).accessibilityLabel("Inizio")
+                        .accessibilityAdjustableAction { da = max(0, min(a - 0.3, da + ($0 == .increment ? 0.5 : -0.5))); mosso(da) }
+                    maniglia("chevron.compact.right", h).offset(x: x(a)).gesture(DragGesture(coordinateSpace: .named("nastro")).onChanged { v in a = min(durata, max(da + 0.3, t(v.location.x - presa / 2))); testina = a; mosso(a) }).accessibilityLabel("Fine")
                         .accessibilityAdjustableAction { a = max(da + 0.3, min(durata, a + ($0 == .increment ? 0.5 : -0.5))); mosso(a) }
                 }
             }.coordinateSpace(.named("nastro"))

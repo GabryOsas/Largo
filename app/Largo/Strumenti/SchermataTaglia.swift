@@ -86,11 +86,11 @@ struct SchermataTaglia: View {
 
     private func salva() {
         guard let video, let p = libreria.asset[id] else { return }
-        lettore.pause(); gira = false; lavora = true
+        lettore.pause(); gira = false; lavora = true; libreria.precedenze += 1
         let r = CMTimeRange(start: CMTime(seconds: da, preferredTimescale: 600), end: CMTime(seconds: a, preferredTimescale: 600)), prima = libreria.voce(id)?.peso ?? 0, attesa = a - da
         Task {
             let u = URL.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
-            defer { lavora = false; try? FileManager.default.removeItem(at: u) }
+            defer { lavora = false; libreria.precedenze -= 1; try? FileManager.default.removeItem(at: u) }
             do {
                 if await Disco.aggiorna().libero < prima + 200_000_000 { throw Guaio("Serve più spazio libero per lavorare su questo video. Elimina prima qualcosa e riprova.") }
                 // Senza ricodifica dove si può; altrimenti alla massima qualità.

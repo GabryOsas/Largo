@@ -38,7 +38,12 @@ esito=0
 # Se qualcosa si blocca si ferma tutto in tempo per salvare comunque le schermate.
 (xcodebuild test-without-building -xctestrun "$(ls "$PWD"/prodotti/*.xctestrun | head -1)" -destination "id=$UDID" -resultBundlePath prove.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 480 -maximum-test-execution-time-allowance 540 ${SOLO[@]+"${SOLO[@]}"} 2>&1 | grep --line-buffered -E "Test Case|SCELTA|error:|Executed|Crash|Restarting" | tee schermate/prove.txt || true) & x=$!
 (sleep $((${LIMITE:-2220} - SECONDS)); pkill -INT xcodebuild) & g=$!
-wait $x || true; kill $g 2>/dev/null || true
+# Se l'interfaccia dell'app resta ferma più di 6 secondi si salva cosa sta facendo: al massimo 5 volte.
+rm -f /tmp/largo-battito
+(n=0; while [ $n -lt 5 ]; do sleep 2; p=$(pgrep -x Largo | head -1) || continue; [ -f /tmp/largo-battito ] || continue
+  [ $(($(date +%s) - $(stat -f %m /tmp/largo-battito))) -gt 6 ] || continue
+  n=$((n + 1)); sample "$p" 2 -file "schermate/blocco-$n.txt" >/dev/null 2>&1; echo "interfaccia ferma: blocco-$n" >> schermate/blocchi.txt; date >> schermate/blocchi.txt; rm -f /tmp/largo-battito; done) & b=$!
+wait $x || true; kill $g $b 2>/dev/null || true
 # Basta una prova fallita o mancante: "with 0 failures" compare anche dopo un riavvio e non dimostra niente.
 if grep -qE "failed \(|error:|Restarting" schermate/prove.txt || ! grep -q "passed (" schermate/prove.txt; then esito=1; fi
 echo "prove finite dopo $SECONDS s"

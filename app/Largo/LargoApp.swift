@@ -11,6 +11,10 @@ import Nucleo
         // Se l'app è stata chiusa durante un lavoro restano file temporanei: un'app che libera spazio non deve occuparlo.
         let resti = (try? FileManager.default.contentsOfDirectory(at: .temporaryDirectory, includingPropertiesForKeys: nil)) ?? []
         if !resti.isEmpty { Task.detached(priority: .background) { for u in resti { try? FileManager.default.removeItem(at: u) } } }
+        #if DEBUG
+        // Nelle prove il filo dell'interfaccia segna di essere vivo: se tace, strumenti/simulatore.sh fotografa cosa lo tiene fermo.
+        RunLoop.main.add(Timer(timeInterval: 1, repeats: true) { _ in try? Data().write(to: URL(fileURLWithPath: "/tmp/largo-battito")) }, forMode: .common)
+        #endif
         let l = Libreria()
         _libreria = State(initialValue: l)
         UNUserNotificationCenter.current().delegate = Notifiche.condivise

@@ -11,14 +11,29 @@ enum Immagini {
         return o
     }
 
+    /// Anche una richiesta che non blocca può fermarsi a leggere la prima miniatura: se il servizio di Foto è occupato
+    /// l'interfaccia resterebbe ferma con lui. Si chiede quindi da una coda a parte, poche per volta.
+    private static let coda: OperationQueue = { let c = OperationQueue(); c.maxConcurrentOperationCount = 6; c.qualityOfService = .userInteractive; return c }()
+
+    private final class Richiesta: @unchecked Sendable {
+        private let l = NSLock(); private var id: PHImageRequestID?, chiusa = false
+        var annullata: Bool { l.lock(); defer { l.unlock() }; return chiusa }
+        func partita(_ x: PHImageRequestID) { l.lock(); let tardi = chiusa; id = x; l.unlock(); if tardi { gestore.cancelImageRequest(x) } }
+        func annulla() { l.lock(); chiusa = true; let x = id; l.unlock(); if let x { gestore.cancelImageRequest(x) } }
+    }
+
     /// Prima una versione veloce, poi quella definitiva, scaricandola da iCloud se serve.
     static func flusso(_ a: PHAsset, pixel: CGSize, riempi: Bool) -> AsyncStream<UIImage> {
         AsyncStream { c in
-            let id = gestore.requestImage(for: a, targetSize: pixel, contentMode: riempi ? .aspectFill : .aspectFit, options: opzioni()) { i, info in
-                if let i { c.yield(i) }
-                if !((info?[PHImageResultIsDegradedKey] as? Bool) ?? false) { c.finish() }
+            let r = Richiesta()
+            c.onTermination = { _ in r.annulla() }
+            coda.addOperation {
+                guard !r.annullata else { return }
+                r.partita(gestore.requestImage(for: a, targetSize: pixel, contentMode: riempi ? .aspectFill : .aspectFit, options: opzioni()) { i, info in
+                    if let i { c.yield(i) }
+                    if !((info?[PHImageResultIsDegradedKey] as? Bool) ?? false) { c.finish() }
+                })
             }
-            c.onTermination = { _ in gestore.cancelImageRequest(id) }
         }
     }
 

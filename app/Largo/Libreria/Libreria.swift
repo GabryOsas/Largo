@@ -281,6 +281,8 @@ struct Album: Identifiable, Hashable {
             for x in g.voci where insieme.contains(x) { if let p = asset[x], let q = asset[resta] { eredita.append((p, q)) } }
         }
         let (byte, esatto) = peso(ids), n = conta(ids)
+        // Mentre si elimina l'analisi aspetta: Foto serve una richiesta per volta e la conferma deve arrivare subito.
+        precedenze += 1; defer { precedenze -= 1 }
         do { try await Archivista.elimina(da, eredita: eredita) } catch let e as PHPhotosError where e.code == .userCancelled { return nil }
         imparaDa(insieme)
         decisioni.dimentica(insieme); archivio.dimentica(insieme)

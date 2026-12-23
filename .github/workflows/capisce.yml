@@ -1,0 +1,35 @@
+# Argomenti e testo che Vision riconosce nelle foto di prova, su macOS e nel simulatore.
+name: Capisce
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  campioni:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -qq ffmpeg libimage-exiftool-perl fonts-inter >/dev/null && pip install -q pillow
+      - run: python strumenti/campioni.py
+      - uses: actions/upload-artifact@v4
+        with: { name: campioni, path: campioni/, retention-days: 2, compression-level: 0 }
+  capisce:
+    needs: campioni
+    runs-on: xcode-27
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: campioni, path: campioni }
+      - run: |
+          mkdir -p esito
+          xcrun --sdk macosx swiftc -O -swift-version 5 -target arm64-apple-macos27.0 strumenti/misura/capisce.swift -o c-mac
+          xcrun --sdk iphonesimulator swiftc -O -swift-version 5 -target arm64-apple-ios27.0-simulator strumenti/misura/capisce.swift -o c-sim
+          ./c-mac campioni esito/mac.json 2>&1 | tee esito/mac.txt
+          U=$(xcrun simctl list devices available -j | python3 -c 'import json,re,sys; d=json.load(sys.stdin)["devices"]; print([x["udid"] for r in sorted(d) if "iOS" in r for x in d[r] if re.fullmatch(r"iPhone \d+ Pro", x["name"])][-1])')
+          xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b >/dev/null
+          (sleep 240; pkill -f c-sim) &
+          SIMCTL_CHILD_SOLO=schermata xcrun simctl spawn "$U" "$PWD/c-sim" "$PWD/campioni" "$PWD/esito/sim.json" 2>&1 | tee esito/sim.txt || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: capisce, path: esito/, retention-days: 7 }

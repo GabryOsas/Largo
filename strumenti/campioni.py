@@ -2,7 +2,7 @@
 copie, foto venute male, screenshot e video. Le date dipendono da oggi, così "In questo giorno" ha sempre qualcosa."""
 import datetime as dt, json, pathlib, random, shutil, subprocess, urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 casa = pathlib.Path("campioni"); casa.mkdir(exist_ok=True)
 oggi = dt.date.today(); caso = random.Random(7)
@@ -57,11 +57,42 @@ scatto("sfocata", foto[10].filter(ImageFilter.GaussianBlur(26)), ora(ieri), luog
 scatto("buia", ImageEnhance.Brightness(foto[11]).enhance(0.02), ora(ieri), luoghi[0])
 scatto("bianconero", grigia, ora(oggi - dt.timedelta(days=9)))
 scatto("IMG-20260912-WA0007", foto[12].resize((1200, 900)), ora(oggi - dt.timedelta(days=12)), q=70)
-# Schermate finte.
-for k in range(5):
-    im = Image.new("RGB", (1206, 2622), ["#ffffff", "#f2f2f7", "#101014", "#fff7e6", "#eaf4ff"][k]); d = ImageDraw.Draw(im)
-    for r in range(18): d.rounded_rectangle((70, 260 + r * 120, 70 + caso.randint(400, 1060), 320 + r * 120), 18, fill="#8e8e93" if k != 2 else "#48484a")
-    scatto(f"schermata{k}", im, ora(oggi - dt.timedelta(days=2 + k * 5)), None, "Screenshot")
+# Screenshot finti ma leggibili: codici, biglietti, spedizioni, sconti, conversazioni. Nessun marchio e nessun dato vero.
+def carattere(grande, forte=False):
+    for f in (("Inter-Bold", "Inter-SemiBold") if forte else ("Inter-Regular",)):
+        for c in pathlib.Path("/usr/share/fonts").rglob(f + "*.*tf"): return ImageFont.truetype(str(c), grande)
+    return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf" % ("-Bold" if forte else ""), grande)
+
+mesi_it = "gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre".split()
+def data_it(g): return f"{g.day} {mesi_it[g.month - 1]} {g.year}"
+
+def schermata(titolo, righe, fondo="#ffffff", scheda="#f2f2f7", testo="#111111", bolle=False):
+    im = Image.new("RGB", (1206, 2622), fondo); d = ImageDraw.Draw(im)
+    d.text((90, 70), "9:41", font=carattere(50, True), fill=testo)
+    d.text((70, 210), titolo, font=carattere(92, True), fill=testo)
+    y = 400
+    for k, r in enumerate(righe):
+        grande = r.startswith("#"); t = r.lstrip("#"); c = carattere(76 if grande else 48, grande)
+        parole, linee = t.split(), [""]
+        for w in parole:
+            if d.textlength((linee[-1] + " " + w).strip(), font=c) > (720 if bolle else 980): linee.append(w)
+            else: linee[-1] = (linee[-1] + " " + w).strip()
+        h = len(linee) * (c.size + 20) + 60
+        x = 416 if bolle and k % 2 else 60
+        d.rounded_rectangle((x, y, x + (730 if bolle else 1086), y + h), 44, fill="#0a84ff" if bolle and k % 2 else scheda)
+        for n, l in enumerate(linee): d.text((x + 44, y + 28 + n * (c.size + 20)), l, font=c, fill="#ffffff" if bolle and k % 2 else testo)
+        y += h + 28
+    return im
+
+schermate = [
+    ("codice", 7, schermata("Messaggi", ["Il tuo codice di verifica è 482913. Non condividerlo con nessuno.", "Scade tra 10 minuti."])),
+    ("treno", 40, schermata("Biglietto", ["#Milano Centrale - Roma Termini", f"Partenza {data_it(oggi - dt.timedelta(days=31))}, ore 08:10", "Treno 9623, carrozza 5, posto 12A", "Codice prenotazione K7TQ2M"], "#0b3d2e", "#145a43", "#ffffff")),
+    ("pacco", 22, schermata("Spedizione", ["#In consegna", "Il tuo pacco arriverà oggi entro le 18:00", "Numero di tracciamento 1Z999AA10123"], "#fff7e6", "#ffe8bd")),
+    ("sconto", 60, schermata("Solo per te", ["#Sconto del 20%", f"Valido fino al {data_it(oggi - dt.timedelta(days=23))}", "Usa il codice AUTUNNO20 alla cassa"], "#3a0ca3", "#5a2fd0", "#ffffff")),
+    ("chat", 12, schermata("Marta", ["Ci vediamo alle otto davanti al cinema?", "Va bene, porto io i biglietti", "Perfetto, a dopo", "Arrivo cinque minuti in ritardo"], bolle=True)),
+    ("concerto", 3, schermata("Il tuo ingresso", ["#Concerto d'inverno", f"{data_it(oggi + dt.timedelta(days=53))}, ore 21:00", "Settore B, fila 4, posto 18"], "#101014", "#26262c", "#ffffff")),
+    ("ricetta", 2, schermata("Tiramisù", ["500 g di mascarpone", "6 uova fresche", "300 g di savoiardi", "Caffè amaro e cacao", "Lascia in frigorifero per quattro ore"], "#f2f2f7", "#ffffff"))]
+for nome, giorni, im in schermate: scatto("schermata-" + nome, im, ora(oggi - dt.timedelta(days=giorni)), None, "Screenshot")
 
 for nome, im, quando, luogo, commento, q in scatti:
     p = casa / (nome + (".png" if commento else ".jpg")); im.save(p, **({} if commento else {"quality": q}))

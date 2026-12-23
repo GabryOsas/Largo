@@ -22,9 +22,10 @@ for i in 1 2; do pkill -9 -f "CoreSimulator/.*/assetsd" || true; rm -rf "$M/DCIM
 riempi || { echo "Foto non risponde: riaccendo"; xcrun simctl shutdown "$UDID"; rm -rf "$M/DCIM" "$M/PhotoData"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b >/dev/null; riempi; }
 # Foto prepara le miniature appena accesa: finché non ha finito non risponde, e su queste macchine a volte si ferma: allora la si fa ripartire.
 tutte=$(find "$M/DCIM" -type f | wc -l | tr -d ' ')
+fine=$((SECONDS + 330)); [ $fine -lt 960 ] || fine=960
 for giro in 1 2 3; do
   uguali=0; prima=-1
-  while [ $uguali -lt 5 ] && [ $SECONDS -lt 480 ]; do sleep 2; ora=$(find "$M/PhotoData/Thumbnails" -iname '*.jpg' 2>/dev/null | wc -l | tr -d ' '); if [ "$ora" = "$prima" ]; then uguali=$((uguali + 1)); else uguali=0; fi; prima=$ora; done
+  while [ $uguali -lt 5 ] && [ $SECONDS -lt $fine ]; do sleep 2; ora=$(find "$M/PhotoData/Thumbnails" -iname '*.jpg' 2>/dev/null | wc -l | tr -d ' '); if [ "$ora" = "$prima" ]; then uguali=$((uguali + 1)); else uguali=0; fi; prima=$ora; done
   echo "miniature: $prima di $tutte dopo $SECONDS s"
   [ "$prima" -ge "$tutte" ] && break
   pkill -9 -f "CoreSimulator/.*/assetsd" || true

@@ -178,11 +178,10 @@ private struct Filmato: View {
         lettore.actionAtItemEnd = .none
         durata = max(0.1, asset.duration); carica = false
         lettore.play()
-        while !Task.isCancelled {
-            try? await Task.sleep(for: .milliseconds(100))
-            guard !cerca else { continue }
-            tempo = min(durata, lettore.currentTime().seconds.isFinite ? lettore.currentTime().seconds : 0)
-            if tempo >= durata - 0.06 { await lettore.seek(to: .zero) }
+        await lettore.segui(p, ogni: 0.1) { t in
+            // Arrivato in fondo ricomincia.
+            guard let t else { await lettore.seek(to: .zero); return }
+            if !cerca { tempo = min(durata, max(0, t)) }
         }
     }
 
@@ -194,6 +193,18 @@ private struct Filmato: View {
         return await withCheckedContinuation { c in
             PHImageManager.default().requestPlayerItem(forVideo: a, options: o) { p, _ in c.resume(returning: p) }
         }
+    }
+}
+
+extension AVPlayer {
+    /// Racconta a che punto è il video, e nil quando finisce, fino a che la schermata non si chiude.
+    /// Chiederlo con `currentTime()` terrebbe ferma l'interfaccia mentre il video si apre: qui è il lettore che avvisa.
+    @MainActor func segui(_ brano: AVPlayerItem, ogni: Double, _ fai: @MainActor (Double?) async -> Void) async {
+        let (tempi, invia) = AsyncStream.makeStream(of: Double?.self)
+        let ora = addPeriodicTimeObserver(forInterval: CMTime(seconds: ogni, preferredTimescale: 600), queue: .main) { t in if t.seconds.isFinite { invia.yield(t.seconds) } }
+        let fine = NotificationCenter.default.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification, object: brano, queue: .main) { _ in invia.yield(nil) }
+        defer { removeTimeObserver(ora); NotificationCenter.default.removeObserver(fine) }
+        for await t in tempi { await fai(t) }
     }
 }
 

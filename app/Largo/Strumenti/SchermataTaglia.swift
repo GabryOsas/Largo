@@ -75,13 +75,13 @@ struct SchermataTaglia: View {
         do {
             let v = try await Compressore.apri(p)
             durata = max(0.1, try await v.load(.duration).seconds); a = durata; video = v
-            lettore.replaceCurrentItem(with: AVPlayerItem(asset: v))
+            let brano = AVPlayerItem(asset: v)
+            lettore.replaceCurrentItem(with: brano)
             try? AVAudioSession.sharedInstance().setCategory(.playback)
             Task { for i in 0..<9 { if let f = try? await Compressore.fotogramma(v, durata * (Double(i) + 0.5) / 9, lato: 160) { strisce.append(f) } } }
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(33))
-                guard gira else { continue }
-                testina = min(durata, lettore.currentTime().seconds)
+            await lettore.segui(brano, ogni: 1.0 / 30) { t in
+                guard gira else { return }
+                testina = min(a, t ?? a)
                 if testina >= a - 0.04 { lettore.pause(); gira = false }
             }
         } catch { guaio = error.localizedDescription }

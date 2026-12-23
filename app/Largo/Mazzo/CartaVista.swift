@@ -157,7 +157,7 @@ private struct Filmato: View {
                 }
                 .tint(.white).accessibilityLabel("Posizione")
                 Text(Formati.durata(max(0, durata - tempo))).font(.caption.weight(.medium)).monospacedDigit().frame(minWidth: 34, alignment: .trailing)
-                Button { prefs.videoMuti.toggle(); lettore?.isMuted = prefs.videoMuti } label: { Image(systemName: prefs.videoMuti ? "speaker.slash.fill" : "speaker.wave.2.fill").frame(width: 30, height: 30) }
+                Button { prefs.videoMuti.toggle(); lettore?.isMuted = prefs.videoMuti; suono() } label: { Image(systemName: prefs.videoMuti ? "speaker.slash.fill" : "speaker.wave.2.fill").frame(width: 30, height: 30) }
                     .accessibilityLabel(prefs.videoMuti ? "Attiva audio" : "Togli audio")
             }
             .foregroundStyle(.white).buttonStyle(.plain).padding(.horizontal, 12).padding(.vertical, 6)
@@ -174,7 +174,7 @@ private struct Filmato: View {
         let lettore = AVPlayer(playerItem: p)
         self.lettore = lettore
         lettore.isMuted = prefs.videoMuti
-        try? AVAudioSession.sharedInstance().setCategory(prefs.videoMuti ? .ambient : .playback)
+        suono()
         lettore.actionAtItemEnd = .none
         durata = max(0.1, asset.duration); carica = false
         lettore.play()
@@ -185,6 +185,9 @@ private struct Filmato: View {
             if tempo >= durata - 0.06 { await lettore.seek(to: .zero) }
         }
     }
+
+    /// Senza audio non si ferma la musica in ascolto; con l'audio si sente anche con il telefono in silenzioso, come in Foto.
+    private func suono() { try? AVAudioSession.sharedInstance().setCategory(prefs.videoMuti ? .ambient : .playback) }
 
     static func brano(_ a: PHAsset) async -> AVPlayerItem? {
         let o = PHVideoRequestOptions(); o.isNetworkAccessAllowed = true; o.deliveryMode = .automatic

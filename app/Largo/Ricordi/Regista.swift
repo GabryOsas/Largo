@@ -8,7 +8,8 @@ import Nucleo
 /// Una musica pronta per il montaggio.
 struct Brano: Identifiable, Hashable {
     var id: String { url.path }
-    var nome: String, autore: String?
+    var nome: String
+    var autore: String? = nil
     var url: URL
 
     /// Musiche di pubblico dominio (CC0) dentro l'app.

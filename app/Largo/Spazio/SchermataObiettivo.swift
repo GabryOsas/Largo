@@ -17,7 +17,7 @@ struct SchermataObiettivo: View {
                 } footer: { Text("Si comincia da quello che libera di più in meno tempo. Alla fine rivedi tutto e confermi.") }
             }
             .navigationTitle("Quanto vuoi liberare?").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") { esci() }.accessibilityIdentifier("obiettivo-chiudi") } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") { esci() }.tint(.primary).accessibilityIdentifier("obiettivo-chiudi") } }
         }
         .presentationDetents([.medium, .large]).presentationBackground(Color(.systemGroupedBackground))
     }

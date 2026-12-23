@@ -37,18 +37,18 @@ struct SchermataImpostazioni: View {
                 Section { Picker("Aspetto", selection: $prefs.tema) { Text("Automatico").tag(Preferenze.Tema.sistema); Text("Chiaro").tag(Preferenze.Tema.chiaro); Text("Scuro").tag(Preferenze.Tema.scuro) } }
                 Section {
                     Button("Dimentica tutte le scelte", role: .destructive) { azzera = true }
+                        .confirmationDialog("Dimenticare tutte le scelte?", isPresented: $azzera, titleVisibility: .visible) { Button("Dimentica", role: .destructive) { libreria.ricominciaDaCapo() } } message: { Text("Anche le foto segnate da eliminare tornano normali.") }
                 } footer: { Text("I mesi tornano da rivedere e Largo dimentica che cosa elimini di solito. Le foto non si toccano.") }
                 Section { NavigationLink("Riconoscimenti e licenze") { Licenze() } } footer: { Text("Le tue foto non lasciano mai l'iPhone. Largo usa la rete solo per scaricare i tuoi originali da iCloud e per la mappa e i nomi dei luoghi di Apple.") }
             }
             .navigationTitle("Impostazioni").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") { esci() }.accessibilityIdentifier("chiudi-impostazioni") } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") { esci() }.tint(.primary).accessibilityIdentifier("chiudi-impostazioni") } }
         }
         .onChange(of: prefs.promemoria) { _, si in Task {
             if si, !(await Promemoria.chiedi()) { prefs.promemoria = false; negate = true }
             await Promemoria.aggiorna(libreria)
         } }
         .onChange(of: prefs.oraPromemoria) { Task { await Promemoria.aggiorna(libreria) } }
-        .confirmationDialog("Dimenticare tutte le scelte?", isPresented: $azzera, titleVisibility: .visible) { Button("Dimentica", role: .destructive) { libreria.ricominciaDaCapo() } } message: { Text("Anche le foto segnate da eliminare tornano normali.") }
         .alert("Notifiche disattivate", isPresented: $negate) { Button("Apri Impostazioni") { if let u = URL(string: UIApplication.openNotificationSettingsURLString) { apri(u) } }; Button("Annulla", role: .cancel) {} } message: { Text("Consentile in Impostazioni per ricevere il promemoria.") }
     }
 

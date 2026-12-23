@@ -21,7 +21,7 @@ struct SchermataAnno: View {
             }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { if let cartolina { ShareLink(item: cartolina, preview: SharePreview("Il mio \(String(anno))", image: cartolina)) { Label("Condividi", systemImage: "square.and.arrow.up") } } }
-                ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") { esci() } }
+                ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") { esci() }.tint(.primary) }
             }
         }
         .environment(\.colorScheme, .dark).tint(.white)

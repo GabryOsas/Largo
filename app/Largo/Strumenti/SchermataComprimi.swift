@@ -43,7 +43,7 @@ struct SchermataComprimi: View {
                 }
             }
             .navigationTitle("Comprimi").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") { esci() }.disabled(passo != nil) } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") { esci() }.tint(.primary).disabled(passo != nil) } }
         }
         .interactiveDismissDisabled(passo != nil)
         .task(id: qualita) { await campione() }

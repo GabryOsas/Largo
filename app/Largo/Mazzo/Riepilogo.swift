@@ -40,8 +40,8 @@ struct Riepilogo: View {
                 .background(Color(.systemBackground))
                 .safeAreaBar(edge: .bottom) { piede }
                 .toolbar {
-                    if let indietro { ToolbarItem(placement: .topBarLeading) { Button("Annulla l'ultima", systemImage: "arrow.uturn.backward", action: indietro) } }
-                    ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") { chiudi?() ?? esci() }.accessibilityIdentifier("riepilogo-chiudi") }
+                    if let indietro { ToolbarItem(placement: .topBarLeading) { Button("Annulla l'ultima", systemImage: "arrow.uturn.backward", action: indietro).tint(.primary) } }
+                    ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") { chiudi?() ?? esci() }.tint(.primary).accessibilityIdentifier("riepilogo-chiudi") }
                 }
                 .navigationTitle(titolo).navigationBarTitleDisplayMode(.inline)
             }
@@ -62,7 +62,7 @@ struct Riepilogo: View {
         let n = libreria.conta(segnate), p = libreria.peso(segnate)
         return VStack(alignment: .leading, spacing: 2) {
             Text(segnate.isEmpty ? "Niente da eliminare" : Formati.byte(p.byte)).font(.largo(38, .heavy)).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.6)
-            Text(segnate.isEmpty ? "Le hai tenute tutte." : "\(Formati.elementi(foto: n.foto, video: n.video)). Tocca quelle che vuoi salvare.").foregroundStyle(.secondary)
+            Text(segnate.isEmpty ? "Le hai tenute tutte." : "\(Formati.elementi(foto: n.foto, video: n.video)). " + (segnate.count > 1 ? "Tocca quelle che vuoi salvare." : n.video == 1 ? "Toccalo per salvarlo." : "Toccala per salvarla.")).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Misure.margine).padding(.top, 8).padding(.bottom, 16)
         .animation(.quieta, value: segnate.count)
@@ -74,7 +74,7 @@ struct Riepilogo: View {
             PulsanteGrande(segnate.isEmpty ? "Fine" : "Elimina \(Formati.elementi(foto: n.foto, video: n.video))", ruolo: segnate.isEmpty ? nil : .destructive, lavora: lavora) {
                 if segnate.isEmpty { chiudi?() ?? esci() } else { elimina() }
             }.accessibilityIdentifier("conferma-elimina")
-            if !segnate.isEmpty { Text("Per 30 giorni le ritrovi in Eliminati di recente.").font(.footnote).foregroundStyle(.secondary) }
+            if !segnate.isEmpty { Text("\(segnate.count == 1 ? "Resta" : "Restano") 30 giorni in Eliminati di recente.").font(.footnote).foregroundStyle(.secondary) }
         }.padding(.horizontal, Misure.margine).padding(.vertical, 8)
     }
 

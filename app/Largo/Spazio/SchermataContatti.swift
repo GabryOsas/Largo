@@ -30,11 +30,8 @@ struct SchermataContatti: View {
         .toolbar(.hidden, for: .tabBar)
         .safeAreaBar(edge: .bottom) {
             let certi = rubrica.doppioni.filter { $0.certezza == .certo }
-            if certi.count > 1 { PulsanteGrande("Unisci i \(certi.count) sicuri", lavora: rubrica.lavora) { daUnire = certi }.padding(.horizontal, Misure.margine).padding(.vertical, 10) }
+            if certi.count > 1 { PulsanteGrande("Unisci i \(certi.count) sicuri", lavora: rubrica.lavora) { daUnire = certi }.modifier(chiede(certi)).padding(.horizontal, Misure.margine).padding(.vertical, 10) }
         }
-        .confirmationDialog(daUnire.count == 1 ? "Unire \(daUnire[0].persone.count) schede di \(daUnire[0].persone[0].completo)?" : "Unire \(daUnire.count) persone?", isPresented: Binding(get: { !daUnire.isEmpty }, set: { if !$0 { daUnire = [] } }), titleVisibility: .visible) {
-            Button("Unisci") { let d = daUnire; Task { await rubrica.unisci(d) } }
-        } message: { Text("Resta la scheda più completa, con i recapiti delle altre, che vengono eliminate. Prima Largo salva una copia della rubrica. iOS non fa leggere le note alle app: quelle delle schede eliminate si perdono.") }
         .alert(rubrica.esito ?? "", isPresented: Binding(get: { rubrica.esito != nil }, set: { if !$0 { rubrica.esito = nil } })) { Button("OK") {} }
         .task { await rubrica.controlla() }
     }
@@ -42,6 +39,23 @@ struct SchermataContatti: View {
     private func vuoto(_ t: String, _ i: String, _ d: String, @ViewBuilder _ b: () -> some View) -> some View {
         ContentUnavailableView { Label(t, systemImage: i) } description: { Text(d) } actions: { b() }.listRowBackground(Color.clear).listRowSeparator(.hidden).padding(.top, 50)
     }
+
+    private func chiede(_ d: [Doppione]) -> Conferma {
+        Conferma(doppioni: d, aperta: Binding(get: { !daUnire.isEmpty && daUnire.map(\.id) == d.map(\.id) }, set: { if !$0 { daUnire = [] } })) { Task { await rubrica.unisci(d) } }
+    }
+
+    /// La domanda si apre dal pulsante toccato.
+    private struct Conferma: ViewModifier {
+        var doppioni: [Doppione]
+        @Binding var aperta: Bool
+        var unisci: () -> Void
+        func body(content: Content) -> some View {
+            content.confirmationDialog(doppioni.count == 1 ? "Unire \(doppioni[0].persone.count) schede di \(doppioni[0].persone[0].completo)?" : "Unire \(doppioni.count) persone?", isPresented: $aperta, titleVisibility: .visible) {
+                Button("Unisci", action: unisci)
+            } message: { Text("Resta la scheda più completa, con i recapiti delle altre. Prima Largo salva una copia della rubrica. Le note delle schede eliminate si perdono.") }
+        }
+    }
+
     private func riga(_ d: Doppione) -> some View {
         let m = Contatti.mancanti(d)
         return VStack(alignment: .leading, spacing: 10) {
@@ -55,7 +69,7 @@ struct SchermataContatti: View {
                 let n = m.telefoni.count + m.email.count
                 Text(n == 0 ? "Nessun recapito nuovo" : "Aggiunge \((m.telefoni + m.email).joined(separator: ", "))").font(.footnote).foregroundStyle(.secondary).lineLimit(2)
                 Spacer()
-                Button("Unisci") { daUnire = [d] }.buttonStyle(.bordered).buttonBorderShape(.capsule).disabled(rubrica.lavora)
+                Button("Unisci") { daUnire = [d] }.buttonStyle(.bordered).buttonBorderShape(.capsule).disabled(rubrica.lavora).modifier(chiede([d]))
             }
         }.padding(.vertical, 6)
     }

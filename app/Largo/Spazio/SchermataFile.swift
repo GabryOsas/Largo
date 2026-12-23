@@ -14,14 +14,10 @@ struct SchermataFile: View {
 
     var body: some View {
         elenco
-            .listStyle(.plain)
             .navigationTitle("File e download").navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .tabBar)
             .safeAreaBar(edge: .bottom) { piede }
             .fileImporter(isPresented: $scegli, allowedContentTypes: [.folder]) { if case let .success(u) = $0 { stanza.aggiungi(u) } }
-            .confirmationDialog("Eliminare \(scelti.count) file?", isPresented: $conferma, titleVisibility: .visible) {
-                Button("Elimina", role: .destructive) { stanza.elimina(scelti); scelti = [] }
-            } message: { Text(stanza.nomi(scelti) + "\n\nVanno in Eliminati di recente dell'app File. Dove il cestino non esiste, come su una chiavetta, l'eliminazione è definitiva.") }
             .alert(stanza.esito ?? "", isPresented: Binding(get: { stanza.esito != nil }, set: { if !$0 { stanza.esito = nil } })) { Button("OK") {} }
             .quickLookPreview($vista)
             .onDisappear { stanza.chiudi() }
@@ -68,7 +64,11 @@ struct SchermataFile: View {
 
     @ViewBuilder private var piede: some View {
         if !scelti.isEmpty {
-            PulsanteGrande("Elimina \(scelti.count) file, \(Formati.byte(stanza.peso(scelti)))", ruolo: .destructive) { conferma = true }.padding(.horizontal, Misure.margine).padding(.vertical, 8).accessibilityIdentifier("file-elimina")
+            PulsanteGrande("Elimina \(scelti.count) file, \(Formati.byte(stanza.peso(scelti)))", ruolo: .destructive) { conferma = true }.accessibilityIdentifier("file-elimina")
+                .confirmationDialog("Eliminare \(scelti.count) file?", isPresented: $conferma, titleVisibility: .visible) {
+                    Button("Elimina", role: .destructive) { stanza.elimina(scelti); scelti = [] }
+                } message: { Text(stanza.nomi(scelti) + "\n\n\(scelti.count == 1 ? "Finisce" : "Finiscono") in Eliminati di recente dell'app File. Su una chiavetta, dove non c'è, l'eliminazione è definitiva.") }
+                .padding(.horizontal, Misure.margine).padding(.vertical, 8)
         }
     }
 
@@ -92,7 +92,7 @@ struct SchermataFile: View {
                         Text([nota, d.modificato.giornoCompleto].compactMap { $0 }.joined(separator: ", ")).font(.footnote).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Text(Formati.byte(d.byte)).font(.subheadline.weight(.medium)).monospacedDigit()
+                    Text(Formati.byte(d.byte)).foregroundStyle(.secondary).monospacedDigit()
                 }.contentShape(.rect)
             }.accessibilityHint("Apre l'anteprima")
         }.buttonStyle(.plain)

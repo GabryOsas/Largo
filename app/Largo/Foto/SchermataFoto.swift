@@ -35,14 +35,11 @@ struct SchermataFoto: View {
             .navigationTitle("Foto").toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { guida.impostazioni = true } label: { Label("Impostazioni", systemImage: "gearshape") }.accessibilityIdentifier("impostazioni")
+                    Button { guida.impostazioni = true } label: { Label("Impostazioni", systemImage: "gearshape") }.tint(.primary).accessibilityIdentifier("impostazioni")
                 }
             }
             .navigationDestination(for: Tutti.self) { _ in TuttiGliAlbum(spazio: spazio) }
         }
-        .confirmationDialog(daCapo.map { "\(Formati.mese($0.mese.mese)) \($0.mese.anno) è finito" } ?? "", isPresented: Binding(get: { daCapo != nil }, set: { if !$0 { daCapo = nil } }), titleVisibility: .visible, presenting: daCapo) { f in
-            Button("Riguarda dall'inizio") { libreria.riapri(f.voci); apri(.mese(f.mese)) }
-        } message: { _ in Text("Le scelte fatte su questo mese ripartono da zero. Nessuna foto viene eliminata.") }
     }
 
     private struct Tutti: Hashable {}
@@ -160,6 +157,10 @@ struct SchermataFoto: View {
         .buttonStyle(Premuta())
         .matchedTransitionSource(id: f.id, in: spazio)
         .accessibilityIdentifier("mese-\(f.id)")
+        // La domanda nasce dal mese toccato, non dal centro dello schermo.
+        .confirmationDialog("\(Formati.mese(f.mese.mese)) \(String(f.mese.anno)) è finito", isPresented: Binding(get: { daCapo?.id == f.id }, set: { if !$0 { daCapo = nil } }), titleVisibility: .visible) {
+            Button("Riguarda dall'inizio") { libreria.riapri(f.voci); apri(.mese(f.mese)) }
+        } message: { Text("Le scelte fatte su questo mese ripartono da zero. Nessuna foto viene eliminata.") }
     }
 }
 

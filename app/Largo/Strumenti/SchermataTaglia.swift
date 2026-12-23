@@ -52,7 +52,7 @@ struct SchermataTaglia: View {
                 }.padding(.horizontal, Misure.margine).padding(.top, 14).padding(.bottom, 8)
             }
             .navigationTitle("Taglia").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") { esci() }.disabled(lavora) } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") { esci() }.tint(.primary).disabled(lavora) } }
         }
         .task { await prepara() }
         .onDisappear { lettore.pause() }

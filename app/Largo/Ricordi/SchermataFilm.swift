@@ -55,7 +55,7 @@ struct SchermataFilm: View {
                 .labelStyle(.iconOnly).font(.title3).foregroundStyle(.white).buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large).padding(.horizontal, Misure.margine).padding(.vertical, 8)
             }
             .navigationTitle("\(Formati.mese(mese.mese)) \(String(mese.anno))").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") { esci() } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") { esci() }.tint(.primary) } }
         }
         .environment(\.colorScheme, .dark).tint(.white)
         .task(id: versione) { await monta() }

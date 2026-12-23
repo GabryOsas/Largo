@@ -9,6 +9,6 @@ esito=0
 $C -module-name Largo -typecheck -I "$M" $(find app/Largo app/Comune -name '*.swift') >"$M/app.txt" 2>&1 & a=$!
 $C -module-name LargoWidget -application-extension -typecheck $(find app/Widget app/Comune -name '*.swift') >"$M/widget.txt" 2>&1 & w=$!
 wait $a || esito=1; wait $w || esito=1
-grep -hE "(error|warning):" "$M"/*.txt | sed "s#$PWD/##" | sort -u | head -150
+grep -hE "(error|warning):" "$M"/*.txt | sed "s#$PWD/##" | sort -u | grep -v DeprecatedDeclaration | head -150
 grep -h -A4 "error:" "$M"/*.txt | grep -vE "^--$" | sed "s#$PWD/##" | awk '!x[$0]++' | head -260 >controllo.txt
 exit $esito

@@ -1,17 +1,27 @@
 """Raffiche vere per scegliere le soglie: fotogrammi di video liberi di Wikimedia Commons a pochi secondi l'uno dall'altro.
 Gira solo sui computer di GitHub. python strumenti/scene.py <cartella>"""
-import json, pathlib, subprocess, sys, time, urllib.parse, urllib.request
-from concurrent.futures import ThreadPoolExecutor
+import json, pathlib, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 casa = pathlib.Path(sys.argv[1]); casa.mkdir(exist_ok=True); UA = {"User-Agent": "misura-foto/1.0"}
-categorie = ["Videos of people walking", "Videos of cats", "Videos of dogs", "Videos of children", "Videos of beaches", "Videos of streets", "Videos of cooking", "Videos of people", "Videos of musicians", "Videos of babies", "Videos of festivals", "Videos of parks"]
+categorie = ["Videos of people walking", "Videos of cats", "Videos of dogs", "Videos of children", "Videos of beaches", "Videos of musicians"]
+
+
+def apri(u):
+    """Una richiesta alla volta. Se il server chiede di aspettare si aspetta quanto dice lui, e se è troppo si rinuncia."""
+    for _ in range(3):
+        try:
+            time.sleep(3)
+            with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=90) as a: return a.read()
+        except urllib.error.HTTPError as e:
+            attesa = int(e.headers.get("Retry-After") or 30)
+            if e.code != 429 or attesa > 90: raise
+            time.sleep(attesa + 1)
+    raise RuntimeError("il server chiede ancora di aspettare")
 
 
 def elenco(c):
     p = dict(action="query", format="json", generator="categorymembers", gcmtitle="Category:" + c, gcmtype="file", gcmlimit=50, prop="videoinfo", viprop="size|url|extmetadata", viextmetadatafilter="LicenseShortName")
-    for _ in range(3):
-        r = json.load(urllib.request.urlopen(urllib.request.Request("https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode(p), headers=UA), timeout=40))
-        if "error" not in r: break
-        time.sleep(5)
+    try: r = json.loads(apri("https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode(p)))
+    except Exception as e: print(c, "saltata:", e); return []
     v = [(x["title"], x["videoinfo"][0]) for x in r.get("query", {}).get("pages", {}).values() if x.get("videoinfo")]
     return sorted((t, i["url"], i["duration"], i.get("extmetadata", {}).get("LicenseShortName", {}).get("value", "")) for t, i in v if 10 <= (i.get("duration") or 0) <= 120 and i["size"] < 40e6 and min(i["width"], i["height"]) >= 480)[:4]
 
@@ -19,7 +29,7 @@ def elenco(c):
 def fotogrammi(x):
     k, (t, url, durata, licenza) = x; f = casa / f".{k}"
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as a: f.write_bytes(a.read())
+        f.write_bytes(apri(url))
         # Dal primo terzo, lontano da titoli e dissolvenze.
         for s in (0, 1, 2, 4, 8, 60):
             if durata * 0.3 + s < durata - 1: subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{durata * 0.3 + s:.2f}", "-i", str(f), "-frames:v", "1", "-vf", "scale='min(1280,iw)':-2", "-q:v", "3", str(casa / f"scena{k:02d}-{s}.jpg")], check=True, timeout=60)
@@ -31,8 +41,7 @@ def fotogrammi(x):
 tutti = {}
 for c in categorie:
     for x in elenco(c): tutti[x[0]] = x
-    time.sleep(1)
-with ThreadPoolExecutor(3) as ex: esito = list(ex.map(fotogrammi, enumerate(tutti.values())))
+esito = [fotogrammi(x) for x in enumerate(tutti.values())]
 (casa / "fonti.txt").write_text("\n".join(map(str, esito)), encoding="utf8"); print("\n".join(map(str, esito)))
 # Un foglio per controllare a occhio che ogni riga sia davvero la stessa scena.
 subprocess.run(["python3", "-c", """

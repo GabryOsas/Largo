@@ -109,6 +109,15 @@ import XCTest
         pausa(0.6); scatta("20-giorno-finito"); app.buttons["fine-chiudi"].tap(); pausa(1.2); scatta("21-casa-serie")
     }
 
+    /// Dal widget o dalla notifica, con l'app spenta, si arriva dritti alle foto di oggi.
+    func testCollegamento() {
+        apri(); app.terminate(); pausa(1)
+        XCUIDevice.shared.system.open(URL(string: "largo://giorno")!)
+        let chiede = sistema.buttons.matching(NSPredicate(format: "label IN {'Apri', 'Open'}")).firstMatch
+        if chiede.waitForExistence(timeout: 4) { chiede.tap() }
+        XCTAssertTrue(app.buttons["contatore"].waitForExistence(timeout: 20), "il collegamento non apre le foto di oggi"); pausa(0.8); scatta("26-collegamento")
+    }
+
     /// Aspetta che l'analisi finisca, poi controlla che trovi quello che c'è davvero.
     func testSpazio() {
         apri(); scheda("Spazio"); scatta("30-spazio-inizio")

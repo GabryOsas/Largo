@@ -75,9 +75,15 @@ private struct Principale: View {
         .sheet(isPresented: $guida.impostazioni) { SchermataImpostazioni() }
         .task(id: libreria.edizione) { await Promemoria.aggiorna(libreria) }
         .onOpenURL { u in
-            guard u.host() == "giorno" else { return }
-            guida.scheda = .foto
-            guida.mazzo = Mazzo(.giorno, libreria)
+            guard u.host() == "giorno", guida.mazzo?.origine != .giorno else { return }
+            Task {
+                let coperta = guida.mazzo != nil || guida.riepilogo || guida.impostazioni
+                guida.mazzo = nil; guida.riepilogo = false; guida.impostazioni = false; guida.scheda = .foto
+                if coperta { try? await Task.sleep(for: .milliseconds(600)) }
+                // Dalla notifica l'app può partire da spenta: prima si legge la libreria.
+                while !libreria.pronta { try? await Task.sleep(for: .milliseconds(60)) }
+                guida.mazzo = Mazzo(.giorno, libreria)
+            }
         }
     }
 }

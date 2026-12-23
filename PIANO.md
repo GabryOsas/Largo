@@ -88,7 +88,7 @@ Compilazione su GitHub (`GabryOsas/Largo`, privato), sempre a comando. Minuti Ma
 | `Controllo` | Controlla i tipi di tutto il codice (`strumenti/controllo.sh`, si legge con `strumenti/esito.sh`) | 1 |
 | `Largo iOS`, `prove` | Riempie un simulatore con foto e video veri (`strumenti/campioni.py`), usa l'app con le dita (`app/ProveUI`) e salva le schermate | 6-12 |
 | `Largo iOS`, `ipa` | Prepara `Largo.ipa` per iloader | 3-4 |
-| `Misura` | Impronte vere di Vision su macOS e nel simulatore, per scegliere le soglie | 3-9 |
+| `Misura` | Impronte vere di Vision su macOS e nel simulatore, per scegliere le soglie. Con `sfondo` prova "Togli lo sfondo", che nel simulatore non parte | 1-9 |
 | `Risorse` | Prepara modelli e musiche nella release `risorse` (gira su Linux) | 0 |
 
 L'icona nasce da `strumenti/icona.py`: disegno scelto con Nano Banana, un paesaggio in tre fasce con quella in mezzo che se ne va.

@@ -221,7 +221,9 @@ import XCTest
 
     func testSfondo() {
         apri(); scheda("Strumenti"); strumento("sfondo", giorniFa: [14, 10, 6])
-        let ok = app.descendants(matching: .any)["ritaglio"].firstMatch.waitForExistence(timeout: 60); scatta("73-sfondo")
+        let ritaglio = app.descendants(matching: .any)["ritaglio"].firstMatch, limite = Date().addingTimeInterval(60)
+        while Date() < limite, !ritaglio.exists, !app.alerts.firstMatch.exists { pausa(0.4) }
+        let ok = ritaglio.exists; scatta("73-sfondo")
         // Il modello di Apple che separa i soggetti non gira nel simulatore: il ritaglio si prova su macOS (`Misura`, sfondo). Qui conta che l'errore sia comprensibile e si possa uscire.
         guard ok else {
             let a = app.alerts["Non riuscito"]; XCTAssertTrue(a.exists, "né ritaglio né messaggio"); XCTAssertTrue(a.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Il ritaglio non è riuscito'")).firstMatch.exists)

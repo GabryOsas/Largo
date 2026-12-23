@@ -112,15 +112,16 @@ struct SchermataMappa: View {
 
     var body: some View { MapReader { cartina($0) } }
 
-    /// Con una zona MapKit taglia le foto ai lati su uno schermo alto. Si imposta la distanza della camera e la si corregge guardando dove finiscono davvero.
+    /// Prima vista: tutte le foto vicine a dove scatti di più, con le miniature intere dentro lo schermo. La distanza si corregge guardando dove finiscono davvero.
     private func inquadra(_ l: [Luogo], _ m: MapProxy) async {
         let vicini = Inquadratura.vicini(l)
         guard let z = Inquadratura.zona(vicini) else { return }
         let alto = z.span.latitudeDelta * 111_000, largo = z.span.longitudeDelta * 111_000 * cos(z.center.latitude * .pi / 180)
         var d = max(4_000, max(alto, largo * 2)) / 0.54
         posizione = .camera(MapCamera(centerCoordinate: z.center, distance: d))
-        for _ in 0..<12 {
-            try? await Task.sleep(for: .milliseconds(250))
+        var ferma = 0
+        for _ in 0..<10 {
+            try? await Task.sleep(for: .milliseconds(200))
             let fuori = vicini.map { v -> Double in
                 guard let p = m.convert(CLLocationCoordinate2D(latitude: v.latitudine, longitude: v.longitudine), to: .global) else { return 1.4 }
                 return max(abs(p.x - riquadro.midX) / max(60, riquadro.width / 2 - 40), abs(p.y - riquadro.midY) / max(60, riquadro.height / 2 - 50))
@@ -129,7 +130,8 @@ struct SchermataMappa: View {
             registro += String(format: "%.2f a %.0f km, riquadro %.0fx%.0f%@; ", fuori, d / 1000, riquadro.width, riquadro.height, posizione.positionedByUser ? ", utente" : "")
             #endif
             guard !posizione.positionedByUser, scelto == nil else { return }
-            guard fuori > 1.01 || (vicini.count > 1 && fuori < 0.7) else { continue }
+            guard fuori > 1.01 || (vicini.count > 1 && fuori < 0.7) else { ferma += 1; if ferma == 2 { return }; continue }
+            ferma = 0
             d = min(30_000_000, max(4_000, d * fuori / 0.92))
             posizione = .camera(MapCamera(centerCoordinate: z.center, distance: d))
         }
@@ -157,7 +159,12 @@ struct SchermataMappa: View {
         .task(id: "\(libreria.edizione)-\(gradi)") {
             let v = libreria.voci, a = libreria.archivio.analisi, g = gradi
             let n = await Task.detached(priority: .userInitiated) { Luoghi.raggruppa(v, gradi: g, analisi: a) }.value
-            if !Task.isCancelled, !inquadrata, !n.isEmpty { inquadrata = true; Task { await inquadra(n, m) } }
+            if !Task.isCancelled, !inquadrata, !n.isEmpty {
+                inquadrata = true
+                // I gruppi appena calcolati seguono lo zoom iniziale, che è il mondo intero: i loro centri cadono fra una città e l'altra e la vista verrebbe sbagliata.
+                let veri = await Task.detached(priority: .userInitiated) { Luoghi.raggruppa(v, gradi: 0.5, analisi: a) }.value
+                Task { await inquadra(veri, m) }
+            }
             if !Task.isCancelled { withAnimation(.quieta) { luoghi = Array(n.prefix(120)); if let s = scelto, !n.contains(where: { $0.id == s.id }) { scelto = nil } } }
         }
         .safeAreaInset(edge: .bottom) {

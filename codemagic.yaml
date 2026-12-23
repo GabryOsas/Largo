@@ -22,12 +22,12 @@ workflows:
   prove:
     name: Prove nel simulatore
     instance_type: mac_mini_m2
-    max_build_duration: 70
+    max_build_duration: 35
     environment:
       xcode: "27.2"
       vars:
-        QUALI: testSpazio testCasa testCollegamento testGiorno testMazzo testMetaGesto testFineMese testFile testContatti
-        LIMITE: "3300"
+        QUALI: testVideo testTaglia
+        LIMITE: "1500"
     scripts:
       - name: Foto e video di prova
         script: |

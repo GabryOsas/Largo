@@ -98,7 +98,13 @@ struct SchermataComprimi: View {
             let video = try await Compressore.apri(a)
             let t = max(0, v.durata / 2 - 0.5)
             if prima == nil { prima = try await Compressore.fotogramma(video, t + min(0.4, v.durata / 4)) }
-            try await Compressore.comprimi(video, in: u, qualita, tratto: CMTimeRange(start: CMTime(seconds: t, preferredTimescale: 600), duration: CMTime(seconds: min(1, v.durata), preferredTimescale: 600))) { _ in }
+            let q = qualita, tratto = CMTimeRange(start: CMTime(seconds: t, preferredTimescale: 600), duration: CMTime(seconds: min(1, v.durata), preferredTimescale: 600))
+            nonisolated(unsafe) let sorgente = video
+            let prova = Task { try await Compressore.comprimi(sorgente, in: u, q, tratto: tratto) { _ in } }
+            // Un secondo di video richiede un attimo: se il codificatore si pianta si va avanti senza anteprima.
+            let limite = Task { try await Task.sleep(for: .seconds(20)); prova.cancel(); campioneMancato = true }
+            defer { limite.cancel() }
+            try await withTaskCancellationHandler { try await prova.value } onCancel: { prova.cancel(); limite.cancel() }
             if Task.isCancelled { return }
             dopo = try await Compressore.fotogramma(AVURLAsset(url: u), min(0.4, v.durata / 4))
         } catch {

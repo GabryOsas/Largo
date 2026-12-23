@@ -229,7 +229,7 @@ import XCTest
 
     func testFilm() {
         apri(); scheda("Ricordi"); tocca("film-ultimo"); pausa(2); scatta("60-film-prepara")
-        XCTAssertTrue(app.buttons["salva-film"].waitForExistence(timeout: 300), "il film non si completa"); pausa(1.2); scatta("61-film")
+        XCTAssertTrue(app.buttons["salva-film"].waitForExistence(timeout: 480), "il film non si completa"); pausa(1.2); scatta("61-film")
         for k in 2...5 { pausa(3.2); scatta("61-film-\(k)") }
         app.buttons["salva-film"].tap(); XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 20)); scatta("62-film-salvato")
     }

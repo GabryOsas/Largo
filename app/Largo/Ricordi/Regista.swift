@@ -116,13 +116,27 @@ enum Regista {
         }
     }
 
-    private static func quadro(_ v: Voce, _ a: PHAsset, _ an: Analisi?, durata: Double) async throws -> Quadro {
+    private static func quadro(_ v: Voce, _ a: PHAsset, _ an: Analisi?, durata: Double, misura: CGSize, _ x: CIContext, _ spazio: CGColorSpace) async throws -> Quadro {
         // Le coordinate di Vision partono dall'alto, quelle di Core Image dal basso.
         let fuoco = CGPoint(x: CGFloat(an?.centroX ?? 0.5), y: 1 - CGFloat(an?.centroY ?? 0.5))
         if v.video, let f = try await Filmino(try await Compressore.apri(a), durata: durata), let prima = f.a(0) { return Quadro(immagine: prima, fuoco: CGPoint(x: 0.5, y: 0.5), fotogrammi: f) }
         let i = try await Immagini.intera(a, lato: 2400)
         guard let c = Archivista.diritta(i) else { throw Guaio("Non riesco a leggere una foto.") }
-        return Quadro(immagine: CIImage(cgImage: c), fuoco: fuoco, fotogrammi: nil)
+        return Quadro(immagine: pronta(c, misura, x, spazio), fuoco: fuoco, fotogrammi: nil)
+    }
+
+    /// La foto già decodificata, della misura che serve e in memoria condivisa con la scheda grafica: altrimenti verrebbe ricaricata a ogni fotogramma.
+    private static func pronta(_ c: CGImage, _ r: CGSize, _ x: CIContext, _ spazio: CGColorSpace) -> CIImage {
+        let i = CIImage(cgImage: c)
+        // Un po' più grande del quadro, perché l'ingrandimento lento non la sgrani.
+        let k = min(1, 1.1 * max(r.width / i.extent.width, r.height / i.extent.height))
+        let s = k < 1 ? i.applyingFilter("CILanczosScaleTransform", parameters: [kCIInputScaleKey: k, kCIInputAspectRatioKey: 1]) : i
+        let w = Int((i.extent.width * k).rounded(.down)), h = Int((i.extent.height * k).rounded(.down))
+        var b: CVPixelBuffer?
+        CVPixelBufferCreate(nil, w, h, kCVPixelFormatType_32BGRA, [kCVPixelBufferIOSurfacePropertiesKey: [:] as CFDictionary, kCVPixelBufferMetalCompatibilityKey: true] as CFDictionary, &b)
+        guard let b else { return i }
+        x.render(s, to: b, bounds: CGRect(x: 0, y: 0, width: w, height: h), colorSpace: spazio)
+        return CIImage(cvPixelBuffer: b, options: [.colorSpace: spazio])
     }
 
     /// Riempie `r` tenendo il soggetto al centro per quanto possibile, con un ingrandimento lentissimo.
@@ -173,7 +187,7 @@ enum Regista {
                 var q: [Quadro] = []
                 for (k, v) in s.voci.enumerated() {
                     guard let a = asset[v.id] else { throw Guaio("Una foto del film non c'è più.") }
-                    q.append(try await quadro(v, a, analisi[v.id], durata: s.fine - s.entrate[k]))
+                    q.append(try await quadro(v, a, analisi[v.id], durata: s.fine - s.entrate[k], misura: misura, contesto, spazio))
                 }
                 let fette = p.verticale ? (0..<q.count).map { k in CGRect(x: 0, y: misura.height - misura.height / CGFloat(q.count) * CGFloat(k + 1), width: misura.width, height: misura.height / CGFloat(q.count)) }
                                         : (0..<q.count).map { k in CGRect(x: misura.width / CGFloat(q.count) * CGFloat(k), y: 0, width: misura.width / CGFloat(q.count), height: misura.height) }

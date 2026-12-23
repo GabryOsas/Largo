@@ -307,7 +307,7 @@ private struct FineMazzo: View {
     private func chiusura(_ t: String, _ s: String, foto: [String]) -> some View {
         VStack(spacing: 0) {
             HStack {
-                if !mazzo.viste.isEmpty { Button("Annulla l'ultima", systemImage: "arrow.uturn.backward") { withAnimation(.gesto) { mazzo.annulla() } }.labelStyle(.iconOnly) }
+                if !mazzo.viste.isEmpty { Button("Annulla l'ultima", systemImage: "arrow.uturn.backward") { withAnimation(.gesto) { mazzo.annulla() } }.labelStyle(.simbolo) }
                 Spacer()
             }.buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large).frame(height: 50)
             Spacer()

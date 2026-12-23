@@ -14,13 +14,13 @@ struct SchermataObiettivo: View {
             List {
                 Section {
                     ForEach(t, id: \.self) { t in riga(Formati.byte(t), p.stima(t), .byte(t)) }
-                    riga("Tutto il possibile", p.stima(.max), .tutto, circa: p.massimo)
-                } footer: { Text("Si comincia da quello che libera di più in meno tempo. Alla fine rivedi tutto e confermi.") }
+                    riga("Rivedi tutto", p.stima(.max), .tutto, circa: p.massimo)
+                } footer: { Text("Si comincia da quello che libera di più in meno tempo. Alla fine controlli e confermi.") }.listSectionMargins(.top, 12)
             }
             .navigationTitle("Quanto vuoi liberare?").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") { esci() }.tint(.primary).accessibilityIdentifier("obiettivo-chiudi") } }
         }
-        .presentationDetents([.height(190 + altezza * CGFloat(t.count + 1)), .large]).presentationBackground(Color(.systemGroupedBackground))
+        .presentationDetents([.height(166 + altezza * CGFloat(t.count + 1)), .large]).presentationBackground(Color(.systemGroupedBackground))
     }
 
     private func riga(_ t: String, _ s: Piano.Stima, _ traguardo: Navigatore.Traguardo, circa: Int64? = nil) -> some View {

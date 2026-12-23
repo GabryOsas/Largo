@@ -173,6 +173,13 @@ struct Miniatura: View {
     var body: some View { Foto(id: id).frame(width: lato, height: lato).clipShape(.rect(cornerRadius: Misure.angoloPiccolo, style: .continuous)) }
 }
 
+/// Solo il simbolo, sempre nello stesso riquadro: i pulsanti tondi vicini restano della stessa grandezza anche se una nota è più stretta di una griglia.
+struct SoloSimbolo: LabelStyle {
+    @ScaledMetric(relativeTo: .title3) private var lato = 26
+    func makeBody(configuration: Configuration) -> some View { configuration.icon.frame(width: lato, height: lato) }
+}
+extension LabelStyle where Self == SoloSimbolo { static var simbolo: SoloSimbolo { SoloSimbolo() } }
+
 extension View {
     /// Testo bianco leggibile sopra qualunque foto.
     func sopraFoto() -> some View { foregroundStyle(.white).shadow(color: .black.opacity(0.35), radius: 6, y: 1) }

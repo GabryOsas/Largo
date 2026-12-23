@@ -118,7 +118,7 @@ private struct Capienza: View {
             let disposte = corpo.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
             disposte {
                 voce("Foto e video", foto, .resta)
-                if via > 0 { voce("Da rivedere", via, .libera) }
+                if via > 0 { voce("Superfluo", via, .libera) }
                 voce("Tutto il resto", resto, Color(.systemGray3))
             }.padding(.top, 12)
             if quota <= 0.95 {

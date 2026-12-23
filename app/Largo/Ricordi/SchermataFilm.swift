@@ -52,7 +52,7 @@ struct SchermataFilm: View {
                         Button("Salva in Foto", systemImage: "square.and.arrow.down") { salvaFilm(film) }.disabled(salva).accessibilityIdentifier("salva-film")
                     }
                 }
-                .labelStyle(.iconOnly).font(.title3).foregroundStyle(.white).buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large).padding(.horizontal, Misure.margine).padding(.vertical, 8)
+                .labelStyle(.simbolo).font(.title3).foregroundStyle(.white).buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large).padding(.horizontal, Misure.margine).padding(.vertical, 8)
             }
             .navigationTitle("\(Formati.mese(mese.mese)) \(String(mese.anno))").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") { esci() }.tint(.primary) } }

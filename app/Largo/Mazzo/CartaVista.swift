@@ -265,6 +265,10 @@ struct Condiviso: Identifiable {
 
 struct Condivisione: UIViewControllerRepresentable {
     var elementi: [Any]
-    func makeUIViewController(context: Context) -> UIActivityViewController { UIActivityViewController(activityItems: elementi, applicationActivities: nil) }
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        let c = UIActivityViewController(activityItems: elementi, applicationActivities: nil), file = elementi.compactMap { $0 as? URL }.filter(\.isFileURL)
+        c.completionWithItemsHandler = { _, _, _, _ in for u in file { try? FileManager.default.removeItem(at: u) } }
+        return c
+    }
     func updateUIViewController(_ c: UIActivityViewController, context: Context) {}
 }

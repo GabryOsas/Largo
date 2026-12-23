@@ -8,6 +8,9 @@ import Nucleo
     @State private var guida = Navigatore()
 
     init() {
+        // Se l'app è stata chiusa durante un lavoro restano file temporanei: un'app che libera spazio non deve occuparlo.
+        let resti = (try? FileManager.default.contentsOfDirectory(at: .temporaryDirectory, includingPropertiesForKeys: nil)) ?? []
+        if !resti.isEmpty { Task.detached(priority: .background) { for u in resti { try? FileManager.default.removeItem(at: u) } } }
         let l = Libreria()
         _libreria = State(initialValue: l)
         UNUserNotificationCenter.current().delegate = Notifiche.condivise

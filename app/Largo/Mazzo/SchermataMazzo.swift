@@ -17,6 +17,8 @@ struct SchermataMazzo: View {
     @State private var comprimi: Voluta?
     @State private var cestino = false
     @State private var condividi: Condiviso?
+    /// L'originale può dover arrivare da iCloud: intanto il pulsante lo dice.
+    @State private var preparo = false
     @State private var attesa: Task<Void, Never>?
     @State private var zooma = false
     /// Con due dita il trascinamento già iniziato si annulla fino al prossimo tocco.
@@ -239,13 +241,16 @@ struct SchermataMazzo: View {
             if let id = mostrata, let v = libreria.voce(id) {
                 // Per un video che vuoi tenere: stesso ricordo, molto meno spazio.
                 if v.video { Button("Comprimi", systemImage: "arrow.down.right.and.arrow.up.left") { comprimi = Voluta(id: id) } }
-                Button("Condividi", systemImage: "square.and.arrow.up") { Task { condividi = await Condiviso.prepara(id, libreria) } }
+                Button("Condividi", systemImage: "square.and.arrow.up") { preparo = true; Task { condividi = await Condiviso.prepara(id, libreria); preparo = false } }
                 Button(v.preferita ? "Togli dai preferiti" : "Aggiungi ai preferiti", systemImage: v.preferita ? "heart.slash" : "heart") {
                     if let a = libreria.asset[id] { Task { try? await Archivista.preferita(a, !v.preferita) } }
                 }
                 Button("Informazioni", systemImage: "info.circle") { info = Voluta(id: id) }
             }
-        } label: { Image(systemName: "ellipsis").font(.system(size: 18, weight: .medium)).foregroundStyle(.white).frame(width: 50, height: 50).contentShape(.circle) }
+        } label: {
+            ZStack { if preparo { ProgressView().tint(.white) } else { Image(systemName: "ellipsis").font(.system(size: 18, weight: .medium)).foregroundStyle(.white) } }.frame(width: 50, height: 50).contentShape(.circle)
+        }
+            .disabled(preparo)
             .buttonStyle(.plain).glassEffect(.regular.interactive(), in: .circle).accessibilityLabel("Altro")
     }
 }

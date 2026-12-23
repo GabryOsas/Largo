@@ -3,11 +3,16 @@ import UserNotifications
 import Nucleo
 
 @main struct LargoApp: App {
-    @State private var libreria = Libreria()
+    @State private var libreria: Libreria
     @State private var prefs = Preferenze.condivise
     @State private var guida = Navigatore()
 
-    init() { UNUserNotificationCenter.current().delegate = Notifiche.condivise }
+    init() {
+        let l = Libreria()
+        _libreria = State(initialValue: l)
+        UNUserNotificationCenter.current().delegate = Notifiche.condivise
+        Notturno.registra(l)
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -46,6 +51,7 @@ private struct Radice: View {
         }
         .task { await libreria.apri() }
         .onChange(of: fase) { _, f in
+            if f == .background, libreria.permesso != .daChiedere { Notturno.programma() }
             guard f == .active else { return }
             let prima = libreria.permesso
             libreria.aggiornaPermesso()

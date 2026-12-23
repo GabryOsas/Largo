@@ -314,6 +314,7 @@ struct Album: Identifiable, Hashable {
     func ricevi(copie c: [Gruppo]) { copie = c; programmaRicalcolo() }
     func ricevi(quota: Double?) { quotaLocale = quota }
     func rifaiGruppi() { lavoro.avvia() }
+    func fermaAnalisi() { lavoro.ferma() }
 }
 
 extension Libreria: PHPhotoLibraryChangeObserver {

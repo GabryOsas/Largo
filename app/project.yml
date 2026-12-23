@@ -38,6 +38,8 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
+        UIBackgroundModes: [processing]
+        BGTaskSchedulerPermittedIdentifiers: [com.gabryosas.largo.analisi]
         CADisableMinimumFrameDurationOnPhone: true
         NSPhotoLibraryUsageDescription: "Largo mostra le tue foto per farti scegliere quali tenere ed eliminare. Restano sempre sul tuo iPhone."
         NSContactsUsageDescription: "Largo cerca i contatti ripetuti e li unisce quando glielo dici tu."

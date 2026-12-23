@@ -24,6 +24,8 @@ import Nucleo
         compito = Task(priority: .utility) { [weak self] in await self?.lavora() }
     }
 
+    func ferma() { compito?.cancel(); stato.fase = .ferma }
+
     private func lavora() async {
         await pesa()
         guard !Task.isCancelled else { return }

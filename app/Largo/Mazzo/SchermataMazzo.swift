@@ -267,18 +267,21 @@ struct SchermataMazzo: View {
     }
 
     private func piccolo(_ simbolo: String, _ testo: String, _ azione: @escaping () -> Void) -> some View {
-        Button(action: azione) { tasto(testo) { Image(systemName: simbolo) } }.buttonStyle(.plain).accessibilityLabel(testo)
+        Button(action: azione) {
+            VStack(spacing: 6) {
+                Image(systemName: simbolo).font(.system(size: 18, weight: .medium)).foregroundStyle(.white).frame(width: 50, height: 50)
+                    .glassEffect(.regular.interactive(), in: .circle).frame(height: Self.lato)
+                nome(testo)
+            }.frame(width: 56).contentShape(.rect)
+        }.buttonStyle(.plain).accessibilityLabel(testo)
     }
 
-    private func tasto(_ testo: String, @ViewBuilder _ simbolo: () -> some View) -> some View {
-        VStack(spacing: 6) {
-            simbolo().font(.system(size: 18, weight: .medium)).foregroundStyle(.white).frame(width: 50, height: 50)
-                .glassEffect(.regular.interactive(), in: .circle).frame(height: Self.lato)
-            nome(testo)
-        }.frame(width: 56).contentShape(.rect)
-    }
-
+    /// Il vetro va sul menu e non sulla sua etichetta: dentro, iOS lo ridisegna più grande degli altri.
     private var altro: some View {
+        VStack(spacing: 6) { menu.frame(height: Self.lato); nome("Altro").accessibilityHidden(true) }.frame(width: 56)
+    }
+
+    private var menu: some View {
         Menu {
             if let id = mostrata, let v = libreria.voce(id) {
                 // Per un video che vuoi tenere: stesso ricordo, molto meno spazio.
@@ -286,8 +289,10 @@ struct SchermataMazzo: View {
                 Button("Condividi", systemImage: "square.and.arrow.up") { preparo = true; Task { condividi = await Condiviso.prepara(id, libreria); preparo = false } }
                 Button("Informazioni", systemImage: "info.circle") { info = Voluta(id: id) }
             }
-        } label: { tasto("Altro") { if preparo { ProgressView().tint(.white) } else { Image(systemName: "ellipsis") } } }
-            .disabled(preparo).buttonStyle(.plain).accessibilityLabel("Altro")
+        } label: {
+            ZStack { if preparo { ProgressView().tint(.white) } else { Image(systemName: "ellipsis").font(.system(size: 18, weight: .medium)).foregroundStyle(.white) } }.frame(width: 50, height: 50).contentShape(.circle)
+        }
+        .disabled(preparo).buttonStyle(.plain).glassEffect(.regular.interactive(), in: .circle).accessibilityLabel("Altro")
     }
 }
 

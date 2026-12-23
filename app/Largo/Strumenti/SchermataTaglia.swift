@@ -19,10 +19,12 @@ struct SchermataTaglia: View {
     @State private var lavora = false
     @State private var guaio: String?
     @State private var recuperati: Int64?
+    /// Quanto pesa l'originale: si legge una volta sola, perché a taglio fatto non esiste più.
+    @State private var peso: Int64 = 0
 
     private var accorciato: Bool { da >= 0.05 || a <= durata - 0.05 }
     /// Senza ricodifica il peso scende in proporzione alla durata.
-    private var risparmio: Int64 { Int64(Double(libreria.voce(id)?.peso ?? 0) * max(0, 1 - (a - da) / durata)) }
+    private var risparmio: Int64 { Int64(Double(peso) * max(0, 1 - (a - da) / durata)) }
 
     var body: some View {
         NavigationStack {
@@ -69,6 +71,7 @@ struct SchermataTaglia: View {
 
     private func prepara() async {
         guard let p = libreria.asset[id] else { return }
+        peso = libreria.voce(id)?.peso ?? 0
         do {
             let v = try await Compressore.apri(p)
             durata = max(0.1, try await v.load(.duration).seconds); a = durata; video = v
@@ -87,7 +90,7 @@ struct SchermataTaglia: View {
     private func salva() {
         guard let video, let p = libreria.asset[id] else { return }
         lettore.pause(); gira = false; lavora = true; libreria.precedenze += 1
-        let r = CMTimeRange(start: CMTime(seconds: da, preferredTimescale: 600), end: CMTime(seconds: a, preferredTimescale: 600)), prima = libreria.voce(id)?.peso ?? 0, attesa = a - da
+        let r = CMTimeRange(start: CMTime(seconds: da, preferredTimescale: 600), end: CMTime(seconds: a, preferredTimescale: 600)), prima = peso, attesa = a - da
         Task {
             let u = URL.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
             defer { lavora = false; libreria.precedenze -= 1; try? FileManager.default.removeItem(at: u) }
@@ -103,13 +106,13 @@ struct SchermataTaglia: View {
                 }
                 guard riuscito else { throw Guaio("Non riesco a tagliare questo video.") }
                 // L'originale si tocca solo se il pezzo nuovo è intero e pesa davvero meno.
-                let lungo = try await AVURLAsset(url: u).load(.duration).seconds, peso = Int64(try u.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0)
-                guard abs(lungo - attesa) < 1, peso > 0 else { throw Guaio("Il taglio non è venuto bene. Il video è rimasto com'era.") }
-                guard peso < prima else { throw Guaio("Tagliato così non occuperebbe meno spazio. Il video è rimasto com'era.") }
+                let lungo = try await AVURLAsset(url: u).load(.duration).seconds, nuovo = Int64(try u.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0)
+                guard abs(lungo - attesa) < 1, nuovo > 0 else { throw Guaio("Il taglio non è venuto bene. Il video è rimasto com'era.") }
+                guard nuovo < prima else { throw Guaio("Tagliato così non occuperebbe meno spazio. Il video è rimasto com'era.") }
                 do { try await Archivista.sostituisci([(p, u)]) } catch let e as PHPhotosError where e.code == .userCancelled { return }
-                Preferenze.condivise.totali.compressi += prima - peso
+                Preferenze.condivise.totali.compressi += prima - nuovo
                 Vibra.riuscito()
-                recuperati = prima - peso
+                recuperati = prima - nuovo
             } catch { guaio = error.localizedDescription }
         }
     }

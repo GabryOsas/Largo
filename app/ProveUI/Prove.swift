@@ -250,8 +250,9 @@ import XCTest
         XCTAssertTrue(v.waitForExistence(timeout: 12), "il selettore è vuoto"); scatta("69-selettore"); v.tap(); pausa(1.5)
     }
 
+    /// Viene dopo testVideo, che ha bisogno del video ancora intero: l'ordine è quello alfabetico.
     /// Accorciare deve sostituire il video, dopo la conferma di iOS, e dire quanto si recupera.
-    func testTaglia() {
+    func testVideoTaglia() {
         apri(); scheda("Spazio"); strumento("taglia"); let b = app.buttons["taglia-salva"]; XCTAssertTrue(b.waitForExistence(timeout: 15)); pausa(4); scatta("74-taglia"); XCTAssertFalse(b.isEnabled, "senza accorciare non c'è niente da fare")
         let m = app.descendants(matching: .any)["taglia-fine"].firstMatch, c = m.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         c.press(forDuration: 0.1, thenDragTo: c.withOffset(CGVector(dx: -150, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.2); pausa(1); scatta("75-taglia-accorciato")

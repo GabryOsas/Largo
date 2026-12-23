@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        gruppo: ${{ fromJSON(inputs.prove == 'tutte' && '["testSpazio testCasa testCollegamento testGiorno", "testMazzo testMetaGesto testFineMese testFile testContatti", "testVideo testTaglia testSchermate testObiettivo testScuroEGrande"]' || format('["{0}"]', inputs.prove)) }}
+        gruppo: ${{ fromJSON(inputs.prove == 'tutte' && '["testSpazio testCasa testCollegamento testGiorno", "testMazzo testMetaGesto testFineMese testFile testContatti", "testVideo testVideoTaglia testSchermate testObiettivo testScuroEGrande"]' || format('["{0}"]', inputs.prove)) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

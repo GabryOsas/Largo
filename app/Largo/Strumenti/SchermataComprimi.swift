@@ -10,6 +10,7 @@ struct SchermataComprimi: View {
     @State private var qualita = Compressore.Qualita.alta
     @State private var prima: UIImage?
     @State private var dopo: UIImage?
+    @State private var campioneMancato = false
     @State private var lavoro: Task<Void, Never>?
     @State private var passo: (quale: Int, quota: Double)?
     @State private var esito: Esito?
@@ -54,7 +55,11 @@ struct SchermataComprimi: View {
     @ViewBuilder private var anteprima: some View {
         ZStack {
             Color.black
-            if let prima { if let dopo { Confronto(prima: prima, dopo: dopo) } else { Image(uiImage: prima).resizable().scaledToFit(); ProgressView().tint(.white).padding(14).glassEffect(.regular, in: .circle).accessibilityLabel("Preparo l'anteprima") } } else if let id = ids.first { Foto(id: id, riempi: false) }
+            if let prima { if let dopo { Confronto(prima: prima, dopo: dopo) } else { 
+                Image(uiImage: prima).resizable().scaledToFit()
+                if campioneMancato { Targa("Anteprima non disponibile") }
+                else { ProgressView().tint(.white).padding(14).glassEffect(.regular, in: .circle).accessibilityLabel("Preparo l'anteprima") }
+            } } else if let id = ids.first { Foto(id: id, riempi: false) }
             if prima == nil { ProgressView().tint(.white) }
         }
     }
@@ -84,7 +89,7 @@ struct SchermataComprimi: View {
 
     /// Comprime davvero un secondo del video più pesante, così l'anteprima non è una promessa.
     private func campione() async {
-        dopo = nil; libreria.precedenze += 1
+        dopo = nil; campioneMancato = false; libreria.precedenze += 1
         defer { libreria.precedenze -= 1 }
         guard let v = ids.compactMap({ libreria.voce($0) }).max(by: { $0.peso < $1.peso }), let a = libreria.asset[v.id] else { return }
         let u = URL.temporaryDirectory.appendingPathComponent("campione-\(UUID().uuidString).mov")
@@ -96,7 +101,10 @@ struct SchermataComprimi: View {
             try await Compressore.comprimi(video, in: u, qualita, tratto: CMTimeRange(start: CMTime(seconds: t, preferredTimescale: 600), duration: CMTime(seconds: min(1, v.durata), preferredTimescale: 600))) { _ in }
             if Task.isCancelled { return }
             dopo = try await Compressore.fotogramma(AVURLAsset(url: u), min(0.4, v.durata / 4))
-        } catch { if !(error is CancellationError), prima == nil { guaio = error.localizedDescription } }
+        } catch {
+            // Senza anteprima si può comprimere lo stesso: il video finito viene comunque controllato prima di toccare l'originale.
+            if !Task.isCancelled, !(error is CancellationError) { if prima == nil { guaio = error.localizedDescription } else { campioneMancato = true } }
+        }
     }
 
     private func comprimi(_ v: [Voce]) {
@@ -150,7 +158,7 @@ struct Confronto: View {
                     .glassEffect(.regular.interactive(), in: .circle).offset(x: w * (taglio - 0.5))
                     .gesture(DragGesture(coordinateSpace: .named("confronto")).onChanged { v in taglio = min(0.98, max(0.02, (v.location.x - (g.size.width - w) / 2) / w)) })
                     .accessibilityElement().accessibilityLabel("Confronto").accessibilityValue("\(Int(taglio * 100)) per cento").accessibilityAdjustableAction { taglio = min(0.98, max(0.02, taglio + ($0 == .increment ? 0.1 : -0.1))) }
-                HStack { targa(etichette.0).opacity(taglio > 0.2 ? 1 : 0); Spacer(); targa(etichette.1).opacity(taglio < 0.8 ? 1 : 0) }
+                HStack { Targa(etichette.0).opacity(taglio > 0.2 ? 1 : 0); Spacer(); Targa(etichette.1).opacity(taglio < 0.8 ? 1 : 0) }
                     .padding(12).frame(width: w, height: h, alignment: .bottom)
             }
             .frame(width: g.size.width, height: g.size.height).clipped()
@@ -159,7 +167,11 @@ struct Confronto: View {
             .coordinateSpace(.named("confronto"))
         }.accessibilityElement(children: .contain).accessibilityIdentifier("confronto")
     }
+}
 
-    /// Il fondo scuro serve: su una foto chiara il testo bianco sparisce anche con l'ombra.
-    private func targa(_ t: String) -> some View { Text(t).font(.footnote.weight(.semibold)).foregroundStyle(.white).padding(.horizontal, 7).padding(.vertical, 3).background(.black.opacity(0.5), in: .rect(cornerRadius: 6)) }
+/// Una parola sopra un'immagine. Il fondo scuro serve: su una foto chiara il testo bianco sparisce anche con l'ombra.
+private struct Targa: View {
+    var testo: String
+    init(_ testo: String) { self.testo = testo }
+    var body: some View { Text(testo).font(.footnote.weight(.semibold)).foregroundStyle(.white).padding(.horizontal, 7).padding(.vertical, 3).background(.black.opacity(0.5), in: .rect(cornerRadius: 6)) }
 }

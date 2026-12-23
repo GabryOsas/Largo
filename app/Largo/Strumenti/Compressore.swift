@@ -51,7 +51,8 @@ enum Compressore {
         guard let video = try await asset.loadTracks(withMediaType: .video).first else { throw Guaio("Questo file non contiene un video.") }
         let (misura0, verso, fps0, tratti, formati) = try await video.load(.naturalSize, .preferredTransform, .nominalFrameRate, .mediaCharacteristics, .formatDescriptions)
         let (durata, meta) = try await asset.load(.duration, .metadata)
-        let tratto = tratto ?? CMTimeRange(start: .zero, duration: durata)
+        // Un tratto solo è l'anteprima: si guarda e basta, l'audio non serve.
+        let muto = tratto != nil, tratto = tratto ?? CMTimeRange(start: .zero, duration: durata)
         let hdr = tratti.contains(.containsHDRVideo)
         let fps = fps0 > 0 ? Double(fps0) : 30
         let (w, h) = misura(Int(abs(misura0.width)), Int(abs(misura0.height)), q)
@@ -79,7 +80,7 @@ enum Compressore {
 
         // L'audio passa com'è: è già piccolo e non perde nulla.
         var coppie: [(AVAssetReaderTrackOutput, AVAssetWriterInput)] = [(uv, iv)]
-        for t in try await asset.loadTracks(withMediaType: .audio) {
+        for t in try await (muto ? [] : asset.loadTracks(withMediaType: .audio)) {
             let f = try await t.load(.formatDescriptions).first
             let ua = AVAssetReaderTrackOutput(track: t, outputSettings: nil), ia = AVAssetWriterInput(mediaType: .audio, outputSettings: nil, sourceFormatHint: f)
             if lettore.canAdd(ua), scrittore.canAdd(ia) { lettore.add(ua); scrittore.add(ia); coppie.append((ua, ia)) }
@@ -95,7 +96,7 @@ enum Compressore {
                 for (i, c) in coppie.enumerated() {
                     nonisolated(unsafe) let (da, a) = c
                     g.addTask {
-                        await travasa(da, a, s, "largo.travaso.\(i)") { t in if i == 0 { progresso(min(1, (t - inizio) / lunga)) } }
+                        await travasa(da, a, l, s, "largo.travaso.\(i)") { t in if i == 0 { progresso(min(1, (t - inizio) / lunga)) } }
                     }
                 }
             }
@@ -108,14 +109,16 @@ enum Compressore {
         guard s.status == .completed else { throw s.error ?? Guaio("Scrittura del video interrotta.") }
     }
 
-    /// Sposta i campioni finché ce ne sono. Se la scrittura si interrompe esce subito, invece di aspettare per sempre.
-    private static func travasa(_ da: AVAssetReaderTrackOutput, _ a: AVAssetWriterInput, _ s: AVAssetWriter, _ nome: String, _ tempo: @escaping @Sendable (Double) -> Void) async {
-        nonisolated(unsafe) let da = da, a = a, s = s
+    /// Sposta i campioni finché ce ne sono. Se la scrittura si interrompe, si annulla o resta ferma un minuto esce, invece di aspettare per sempre.
+    private static func travasa(_ da: AVAssetReaderTrackOutput, _ a: AVAssetWriterInput, _ l: AVAssetReader, _ s: AVAssetWriter, _ nome: String, _ tempo: @escaping @Sendable (Double) -> Void) async {
+        nonisolated(unsafe) let da = da, a = a, l = l, s = s
         await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
             DispatchQueue(label: nome, qos: .userInitiated).async {
-                var n = 0
-                while s.status == .writing {
-                    guard a.isReadyForMoreMediaData else { usleep(3_000); continue }
+                // Si contano le attese e non l'orologio: con l'app sospesa il tempo passa ma il lavoro è fermo per davvero.
+                var n = 0, attese = 0
+                while s.status == .writing, l.status != .cancelled {
+                    guard a.isReadyForMoreMediaData else { attese += 1; if attese > 20_000 { break }; usleep(3_000); continue }
+                    attese = 0
                     let continua = autoreleasepool { () -> Bool in
                         guard let b = da.copyNextSampleBuffer() else { return false }
                         n += 1

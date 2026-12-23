@@ -25,7 +25,7 @@ Studiata su App Store, sito ufficiale, guida e recensioni (dicembre 2026).
 | Swipewipe | A pagamento | In Largo |
 |---|---|---|
 | Destra tieni, sinistra elimina, annulla, contatore, info, condividi | limite di circa 20-30 foto, poi pubblicità | Uguale, senza limiti |
-| Mesi con avanzamento e mese finito barrato | limite | Uguale; in più l'altezza della fascia dice quanto pesa il mese |
+| Mesi con avanzamento e mese finito | limite | Uguale; si ordinano anche per spazio occupato |
 | In questo giorno, con serie di giorni | limite | Uguale |
 | Recenti, A caso, Album, Segnalibri | limite | Uguale |
 | Riepilogo prima di eliminare | | Uguale, e si apre in qualsiasi momento (loro solo alla fine) |
@@ -37,6 +37,17 @@ Studiata su App Store, sito ufficiale, guida e recensioni (dicembre 2026).
 | Comprimi, taglia e dividi video | sì | Sì, con stima del risparmio prima di iniziare |
 | Widget e serie | | Sì |
 | Statistiche, tema, avanzamento automatico | | Sì |
+
+Quello che Swipewipe non ha:
+
+| Funzione | Come lavora |
+|---|---|
+| **Libera spazio** (`Piano`) | Scegli quanto liberare. Le scelte sono messe in fila per spazio recuperato al secondo di attenzione, con la probabilità che tu elimini davvero. Se tieni tre video di fila, i video scendono e sale altro. Si ferma al traguardo |
+| **Screenshot letti** (`Appunto`) | Vision legge il testo; regole scritte e provate riconoscono codici, biglietti, spedizioni, offerte, pagamenti, password. Scadono solo con una data scritta e già passata, o se sono codici usa e getta, pacchi e percorsi vecchi. Pagamenti e password non si propongono mai |
+| **Cerca** (`Domanda`, `Ricerca`, `Vocabolario`) | Parole proprie in italiano: argomenti di Vision tradotti, testo nelle immagini, date, stagioni, tipo, peso e luoghi |
+| **Analisi notturna** | Con il telefono in carica iOS lascia lavorare l'app (`BGProcessingTask`) |
+
+Il modello linguistico di Apple Intelligence si usa in un punto solo: quando una ricerca non trova niente, propone parole più semplici. Se manca, la ricerca funziona lo stesso. **Non provato**: né i Mac di GitHub né il simulatore lo hanno.
 
 Difetti segnalati dagli utenti che Largo non deve avere: doppioni riconosciuti male, video senza avanti e indietro, elenco dei segnati visibile solo alla fine, blocco dopo poche foto.
 
@@ -59,16 +70,17 @@ Tutto gira sul telefono, senza rete.
 
 ## 4. Grafica
 
-Fonti: Human Interface Guidelines, Adopting Liquid Glass.
+Rifatta il 23 dicembre: la prima versione aveva fasce di altezze diverse, titoli non allineati e celle vuote. Riferimenti: App Store (Oggi), Foto, Spazio iPhone nelle Impostazioni.
 
 - **Le foto sono la grafica.** Niente sfumature viola, icone in quadratini colorati, etichette a pillola, scritte che spiegano l'ovvio.
-- **Fasce.** Ogni mese è una fascia a tutta larghezza fatta con la sua foto migliore. Più alta = più pesante. Quando finisci il mese si assottiglia e il nome si barra.
-- **Vetro solo sui comandi**, mai sui contenuti (regola Apple). Vetro trasparente sopra le foto, normale altrove.
-- **Un solo carattere**, San Francisco: largo per i titoli, normale per il resto.
-- **Colore con un significato solo:** rosso elimina, verde tieni. Tutto il resto è bianco e nero.
+- **Due sole forme** (`Stile.swift`): `CartaFoto`, una foto con il testo sopra per ciò che si comincia, e `Tessera`, una foto quadrata con il nome sotto per ciò che si sfoglia. Stessi angoli e stesse distanze ovunque.
+- **Elenchi di sistema** per Spazio, file, contatti e guida: margini e intestazioni li decide iOS.
+- **Margine** uguale a quello di iOS (16 punti, 20 sui telefoni più larghi), così titoli e contenuti partono dalla stessa riga.
+- **Vetro solo sui comandi**, mai sui contenuti (regola Apple).
+- **Carattere di sistema**; la versione larga solo per le grandi cifre e i titoli sulle foto.
+- **Colore con un significato solo:** blu si tocca, rosso elimina, verde tieni, giallo lo spazio che si può riprendere (è la striscia dell'icona che se ne va).
 - **Ogni gesto ha anche un pulsante visibile.**
-- Movimento breve e interrompibile: si può scorrere la foto successiva mentre la precedente sta ancora volando via.
-- Chiaro, scuro, testo ingrandito, riduzione movimento e trasparenza, VoiceOver.
+- Movimento breve e interrompibile. Chiaro, scuro, testo ingrandito, riduzione movimento, VoiceOver.
 
 ## 5. Struttura
 
@@ -80,14 +92,15 @@ Fonti: Human Interface Guidelines, Adopting Liquid Glass.
 
 Le decisioni vanno su disco in un registro a cui si aggiunge soltanto: se l'app viene chiusa a metà non si perde nulla.
 
-Compilazione su GitHub (`GabryOsas/Largo`, privato), sempre a comando. Minuti Mac gratuiti: circa 190 al mese in comune con gli altri progetti.
+Compilazione su GitHub (`GabryOsas/Largo`, **pubblico** dal 23 dicembre: i Mac sono gratuiti e senza limite di minuti), sempre a comando.
 
 | Lavoro | Cosa fa | Minuti Mac |
 |---|---|---|
 | `Controllo` | Controlla i tipi di tutto il codice (`strumenti/controllo.sh`, si legge con `strumenti/esito.sh`) | 1 |
-| `Largo iOS`, `prove` | Riempie un simulatore con foto e video veri (`strumenti/campioni.py`), usa l'app con le dita (`app/ProveUI`) e salva le schermate | 6-12 |
+| `Largo iOS`, `prove` | Riempie un simulatore con foto e video veri (`strumenti/campioni.py`), usa l'app con le dita (`app/ProveUI`) e salva le schermate. Con `tutte` lavora su quattro Mac insieme | 10 |
 | `Largo iOS`, `ipa` | Prepara `Largo.ipa` per iloader | 3-4 |
 | `Misura` | Impronte vere di Vision su macOS e nel simulatore, per scegliere le soglie. | 3-9 |
+| `Capisce` | Argomenti e testo letti da Vision nelle immagini di prova. Su macOS gli argomenti funzionano, nel simulatore sono sempre gli stessi: lì l'app usa `strumenti/temi.json`, preso da macOS. Il testo in italiano nel simulatore si legge bene | 4 |
 | `Risorse` | Prepara le musiche nella release `risorse` (gira su Linux) | 0 |
 
 L'icona nasce da `strumenti/icona.py`: disegno scelto con Nano Banana, un paesaggio in tre fasce con quella in mezzo che se ne va.
@@ -99,7 +112,7 @@ L'icona nasce da `strumenti/icona.py`: disegno scelto con Nano Banana, un paesag
 3. Un video compresso si controlla (durata, tracce, dimensione) prima di proporre l'eliminazione dell'originale.
 4. Unendo copie, quella che resta eredita preferito e album.
 5. Prima di unire contatti si salva una copia ripristinabile.
-6. Niente rete: l'unica eccezione è scaricare da iCloud le tue foto e i nomi dei luoghi sulla mappa, entrambi servizi Apple.
+6. Niente rete: l'unica eccezione è scaricare da iCloud le tue foto e chiedere alle mappe i nomi dei luoghi, anche quelli scritti nella ricerca. Sono tutti servizi Apple.
 
 ## 7. Fonti
 

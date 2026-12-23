@@ -108,7 +108,7 @@ struct GrigliaScelta<Testa: View>: View {
         .safeAreaBar(edge: .bottom) { if !voci.isEmpty, mazzo != nil || !s.isEmpty { piede(s) } }
         .toolbar {
             if !voci.isEmpty {
-                ToolbarItem(placement: .topBarTrailing) { Button(s.count == voci.count ? "Niente" : "Tutto") { withAnimation(.quieta) { scelte = s.count == voci.count ? [] : Set(voci) } }.tint(.primary).accessibilityIdentifier("tutte") }
+                ToolbarItem(placement: .topBarTrailing) { Button(s.count == voci.count ? "Deseleziona" : "Seleziona") { withAnimation(.quieta) { scelte = s.count == voci.count ? [] : Set(voci) } }.tint(.primary).accessibilityLabel(s.count == voci.count ? "Deseleziona tutto" : "Seleziona tutto").accessibilityIdentifier("tutte") }
             }
         }
         .fullScreenCover(item: $esito) { e in Fatto(pulizia: e) { esito = nil } }

@@ -93,9 +93,9 @@ import Testing
     @Test func analisiSuDisco() {
         let u = fileTemporaneo()
         var x = analisi(3); x.servizio = true; x.volti = 4; x.occhi = 0.25; x.centroX = 0.8
-        do { let a = ArchivioAnalisi(url: u); a.salva([("a", x), ("b", analisi(4))]); a.salvaPesi([("a", 123_456_789)]); a.dimentica(["b"]) }
+        do { let a = ArchivioAnalisi(url: u); a.salva([("a", x), ("b", analisi(4))]); a.salvaPesi([("a", Peso(byte: 123_456_789, movimento: 5, ricevuta: true))]); a.salvaImpronteFile([("a", "ff00")]); a.dimentica(["b"]) }
         let b = ArchivioAnalisi(url: u)
-        #expect(b.analisi["a"] == x); #expect(b.analisi["b"] == nil); #expect(b.pesi["a"] == 123_456_789)
+        #expect(b.analisi["a"] == x); #expect(b.analisi["b"] == nil); #expect(b.pesi["a"] == Peso(byte: 123_456_789, movimento: 5, ricevuta: true)); #expect(b.impronteFile["a"] == "ff00")
     }
 }
 
@@ -385,5 +385,30 @@ import Testing
         let v = [Voce(id: "a", data: giorno(2026, 2, 2), byte: 100), Voce(id: "b", data: giorno(2026, 1, 1), larghezza: 3024, altezza: 4032, byte: 100), Voce(id: "c", byte: 100), Voce(id: "d", larghezza: 10, altezza: 10, byte: 100), Voce(id: "e")]
         let c = Copie.candidate(v)
         #expect(c.count == 1); #expect(Set(c[0].map(\.id)) == ["a", "b", "c"]); #expect(Copie.gruppo(c[0]).migliore == "b")
+    }
+}
+
+@Suite struct ProveInventario {
+    @Test func nomiDaFuori() {
+        for n in ["IMG_1234.HEIC", "IMG_E0042.JPG", "RPReplay_Final1700000000.MP4", "DSC01234.ARW", "20260812_101500.jpg", "Vacanze.jpg", "IMG_0001 2.jpeg"] { #expect(!Peso.daFuori(nome: n), "\(n)") }
+        for n in ["IMG-20260812-WA0003.jpg", "3F2504E0-4F89-41D3-9A0C-0305E82C3301.jpg", "WhatsApp Image 2026.jpeg", "FB_IMG_16.jpg"] { #expect(Peso.daFuori(nome: n), "\(n)") }
+    }
+
+    @Test func categorie() {
+        let v = [Voce(id: "s1", tratti: .screenshot, byte: 10), Voce(id: "s2", tratti: .screenshot, byte: 10), Voce(id: "s3", tratti: [.screenshot, .preferita], byte: 10),
+                 Voce(id: "g1", byte: 100), Voce(id: "g2", byte: 90), Voce(id: "g3", byte: 80), Voce(id: "v", tratti: .video, durata: 60, byte: 200_000_000), Voce(id: "vv", tratti: .video, durata: 2, byte: 2_000_000),
+                 Voce(id: "b", byte: 7), Voce(id: "c1", byte: 50), Voce(id: "c2", byte: 50)]
+        let a = ["b": analisi(1) { $0.nitidezza = 0.02; $0.estetica = -0.3 }]
+        let simili = [Gruppo(voci: ["g1", "g2", "g3"], migliore: "g1")], copie = [Gruppo(voci: ["c1", "c2"], migliore: "c1", stessaImmagine: true)]
+        var scelte: [String: Scelta] = ["s2": .tieni]
+        func calcola() -> Inventario { Inventario(voci: v, analisi: a, simili: simili, copie: copie, proposte: [], scelta: { scelte[$0] ?? .nessuna }) }
+        var i = calcola()
+        #expect(i[.screenshot].voci == ["s1"]); #expect(i[.video].voci == ["v"]); #expect(i[.difettose].voci == ["b"])
+        #expect(i.simili.count == 1); #expect(i[.simili].byte == 170); #expect(i[.copie].byte == 50); #expect(i.daRivedere == 10 + 7 + 170 + 50)
+        // La migliore è stata segnata: il gruppo resta e ne sceglie un'altra.
+        scelte["g1"] = .elimina; i = calcola()
+        #expect(i.simili[0].voci == ["g2", "g3"]); #expect(i.simili[0].migliore != "g1")
+        scelte["g2"] = .tieni; scelte["g3"] = .tieni; i = calcola()
+        #expect(i.simili.isEmpty)
     }
 }

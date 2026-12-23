@@ -1,0 +1,14 @@
+# Controllo veloce del codice: parte solo a comando, per risparmiare i minuti dei Mac.
+name: Controllo
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  tipi:
+    runs-on: xcode-27
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash strumenti/controllo.sh
+      - if: failure()
+        run: cat controllo.txt

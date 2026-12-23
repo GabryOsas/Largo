@@ -149,8 +149,11 @@ public enum Migliore {
             let (lo, hi) = (v.min()!, v.max()!)
             return hi - lo < 1e-4 ? v.map { _ in 0.5 } : v.map { ($0 - lo) / (hi - lo) }
         }
+        // Se tutto il gruppo è stato riguardato da vicino, conta la nitidezza del soggetto e non della foto intera.
+        let vicino = g.allSatisfy { $0.1.raffinata }
+        func fuoco(_ a: Analisi) -> Float { vicino ? a.nitidezzaSoggetto : a.nitidezza }
         let conVolti = g.filter { $0.1.volti > 0 }.count * 2 > g.count
-        let nitide = relativo { $1.nitidezza }
+        let nitide = relativo { fuoco($1) }
         let belle = relativo { $1.estetica }
         let grandi = relativo { v, _ in Float(v.pixel) }
         let luci = relativo { _, a in 1 - abs(a.luce - 0.48) - a.bianchi - a.neri * 0.5 }
@@ -160,7 +163,7 @@ public enum Migliore {
             let v = g.map { f($0.0, $0.1) }
             return min(1, (v.max()! - v.min()!) / piena)
         }
-        let kN = ampiezza({ $1.nitidezza }, piena: 0.25), kB = ampiezza({ $1.estetica }, piena: 0.3)
+        let kN = ampiezza({ fuoco($1) }, piena: 0.25), kB = ampiezza({ $1.estetica }, piena: 0.3)
         let kV = ampiezza({ $1.qualitaVolti }, piena: 0.2), kL = ampiezza({ _, a in a.luce }, piena: 0.2)
         let latoMassimo = Float(g.map(\.0.pixel).max()!)
 
@@ -193,7 +196,7 @@ public enum Migliore {
         if v.tratti.contains(.modificata) { motivi.append(.modificata) }
         if conVolti, a.occhi >= 0.5, altri.contains(where: { $0.1.volti > 0 && $0.1.occhi < 0.35 }) { motivi.append(.occhiAperti) }
         if conVolti, a.qualitaVolti > media({ $1.qualitaVolti }) + 0.06 { motivi.append(.voltiMigliori) }
-        if a.nitidezza > media({ $1.nitidezza }) + 0.06 { motivi.append(.nitida) }
+        if fuoco(a) > media({ fuoco($1) }) + 0.06 { motivi.append(.nitida) }
         if Float(v.pixel) > media({ v, _ in Float(v.pixel) }) * 1.3 { motivi.append(.risoluzione) }
         if a.estetica > media({ $1.estetica }) + 0.08 { motivi.append(.bella) }
         if abs(a.luce - 0.48) + 0.08 < media({ abs($1.luce - 0.48) }) { motivi.append(.luce) }

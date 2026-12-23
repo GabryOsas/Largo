@@ -1,0 +1,327 @@
+import Photos
+import SwiftUI
+import Nucleo
+
+struct Album: Identifiable, Hashable {
+    let id: String
+    var titolo: String
+    var quante: Int
+    var copertina: String?
+    var sistema: Bool
+}
+
+/// Lo stato dell'app: cosa c'è nella libreria, cosa hai deciso e cosa ha capito l'analisi.
+@MainActor @Observable final class Libreria: NSObject {
+    enum Permesso { case daChiedere, completo, limitato, negato }
+
+    private(set) var permesso = Permesso.daChiedere
+    private(set) var pronta = false
+    /// Tutto ciò che si può sfogliare, dal più recente.
+    private(set) var voci: [Voce] = []
+    private(set) var mappa: [String: Voce] = [:]
+    private(set) var fasce: [Fascia] = []
+    private(set) var album: [Album] = []
+    private(set) var giorno: [(anno: Int, voci: [Voce])] = []
+    /// Giorni dell'anno in cui c'è qualcosa da ricordare: quelli vuoti non interrompono la serie.
+    private(set) var giorniPieni: Set<Int> = []
+    private(set) var recenti: [String] = []
+    private(set) var inventario = Inventario()
+    private(set) var cestino: [String] = []
+    private(set) var dopo: [String] = []
+    private(set) var gusti: Gusti?
+    private(set) var byteLibreria: Int64 = 0
+    private(set) var pesiPronti = false
+    /// Quota degli originali presente sul telefono, se diversa da tutto.
+    private(set) var quotaLocale: Double?
+    let scansione = StatoScansione()
+    /// Cresce a ogni cambiamento della libreria: chi mostra immagini sa di doverle ricaricare.
+    private(set) var edizione = 0
+
+    @ObservationIgnored let decisioni: ArchivioDecisioni
+    @ObservationIgnored let archivio: ArchivioAnalisi
+    @ObservationIgnored private(set) var asset: [String: PHAsset] = [:]
+    @ObservationIgnored private(set) var contenuto: [String: Date] = [:]
+    @ObservationIgnored private var aggiunta: [String: Date] = [:]
+    @ObservationIgnored private(set) var tutte: [Voce] = []
+    @ObservationIgnored var gruppi: [Gruppo] = []
+    @ObservationIgnored var copie: [Gruppo] = []
+    @ObservationIgnored private var ricalcolo: Task<Void, Never>?
+    @ObservationIgnored private var rilettura: Task<Void, Never>?
+    @ObservationIgnored private var osservo = false
+    @ObservationIgnored private lazy var lavoro = Scansione(self)
+    @ObservationIgnored let calendario: Calendar = { var c = Calendar(identifier: .gregorian); c.locale = Locale(identifier: "it_IT"); return c }()
+
+    override init() {
+        let casa = URL.applicationSupportDirectory.appendingPathComponent("Largo")
+        decisioni = ArchivioDecisioni(url: casa.appendingPathComponent("decisioni.lrg"))
+        archivio = ArchivioAnalisi(url: casa.appendingPathComponent("analisi.lrg"))
+        super.init()
+        aggiornaPermesso()
+    }
+
+    // MARK: Permesso e lettura
+
+    func aggiornaPermesso() {
+        permesso = switch PHPhotoLibrary.authorizationStatus(for: .readWrite) {
+        case .authorized: .completo
+        case .limited: .limitato
+        case .denied, .restricted: .negato
+        default: .daChiedere
+        }
+    }
+
+    func chiediPermesso() async {
+        _ = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
+        aggiornaPermesso()
+        await apri()
+    }
+
+    func apri() async {
+        guard permesso == .completo || permesso == .limitato else { return }
+        if !osservo { PHPhotoLibrary.shared().register(self as PHPhotoLibraryChangeObserver); osservo = true }
+        await rileggi()
+    }
+
+    private func rileggi() async {
+        let pesi = archivio.pesi
+        let c = await Task.detached(priority: .userInitiated) { Archivista.leggi(pesi: pesi) }.value
+        // Una foto modificata in Foto va pesata e guardata di nuovo.
+        let cambiate = Set(c.contenuto.filter { id, d in archivio.analisi[id].map { abs($0.modifica.timeIntervalSince(d)) > 1 } ?? false }.keys)
+        if !cambiate.isEmpty { archivio.dimentica(cambiate) }
+        if !tutte.isEmpty || !c.voci.isEmpty {
+            // Ciò che è sparito da Foto non deve restare fra le cose da eliminare.
+            let sparite = Set(decisioni.cestino + decisioni.dopo).filter { c.asset[$0] == nil }
+            if !sparite.isEmpty { decisioni.dimentica(sparite) }
+        }
+        asset = c.asset; contenuto = c.contenuto; aggiunta = c.aggiunta; tutte = c.voci
+        edizione += 1
+        await ricalcola()
+        await leggiAlbum()
+        pronta = true
+        lavoro.avvia()
+    }
+
+    private func leggiAlbum() async {
+        album = await Task.detached(priority: .utility) { () -> [Album] in
+            var esito: [Album] = []
+            let miei = PHAssetCollection.fetchAssetCollections(with: .album, subtype: .albumRegular, options: nil)
+            let tipi: [PHAssetCollectionSubtype] = [.smartAlbumFavorites, .smartAlbumSelfPortraits, .smartAlbumDepthEffect, .smartAlbumPanoramas, .smartAlbumSlomoVideos, .smartAlbumTimelapses, .smartAlbumCinematic, .smartAlbumRAW, .smartAlbumLongExposures]
+            var tutti: [(PHAssetCollection, Bool)] = (0..<miei.count).map { (miei.object(at: $0), false) }
+            for t in tipi { if let c = PHAssetCollection.fetchAssetCollections(with: .smartAlbum, subtype: t, options: nil).firstObject { tutti.append((c, true)) } }
+            for (c, sistema) in tutti {
+                let o = PHFetchOptions(); o.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
+                let f = PHAsset.fetchAssets(in: c, options: o)
+                guard f.count > 0 else { continue }
+                esito.append(Album(id: c.localIdentifier, titolo: c.localizedTitle ?? "Album", quante: f.count, copertina: f.firstObject?.localIdentifier, sistema: sistema))
+            }
+            return esito
+        }.value
+    }
+
+    func voci(album id: String) async -> [String] {
+        let ids = await Task.detached { () -> [String] in
+            guard let c = PHAssetCollection.fetchAssetCollections(withLocalIdentifiers: [id], options: nil).firstObject else { return [] }
+            var x: [String] = []
+            PHAsset.fetchAssets(in: c, options: nil).enumerateObjects { a, _, _ in x.append(a.localIdentifier) }
+            return x
+        }.value
+        return ids.filter { mappa[$0] != nil }
+    }
+
+    // MARK: Calcoli
+
+    /// Rifà fasce, categorie e totali. Le richieste ravvicinate diventano una sola.
+    func programmaRicalcolo(dopo attesa: Duration = .milliseconds(200)) {
+        ricalcolo?.cancel()
+        ricalcolo = Task { [weak self] in
+            try? await Task.sleep(for: attesa)
+            guard !Task.isCancelled else { return }
+            await self?.ricalcola()
+        }
+    }
+
+    private func ricalcola() async {
+        let pesi = archivio.pesi, analisi = archivio.analisi, scelte = decisioni.scelte, cal = calendario
+        let base = tutte, simili = gruppi, copie = copie, aggiunta = aggiunta, sceltaGusti = gusti
+        let oggi = Date()
+        struct Esito: Sendable {
+            var voci: [Voce], mappa: [String: Voce], fasce: [Fascia], inventario: Inventario, recenti: [String], byte: Int64, pesate: Bool, giorno: [(anno: Int, voci: [Voce])], pieni: Set<Int>
+        }
+        let e = await Task.detached(priority: .userInitiated) { () -> Esito in
+            let intere = base.map { v -> Voce in
+                guard let p = pesi[v.id] else { return v }
+                var x = v; x.byte = p.byte; x.movimento = p.movimento
+                if p.ricevuta, v.tratti.isDisjoint(with: [.screenshot, .registrazioneSchermo]) { x.tratti.insert(.ricevuta) }
+                return x
+            }
+            let mappa = Dictionary(intere.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+            let vive = intere.filter { !$0.tratti.contains(.interna) }
+            func scelta(_ id: String) -> Scelta { scelte[id]?.scelta ?? .nessuna }
+            let inizio = oggi.addingTimeInterval(-30 * 86_400)
+            let recenti = vive.filter { scelta($0.id) == .nessuna && (aggiunta[$0.id] ?? .distantPast) > inizio }
+                .sorted { (aggiunta[$0.id]!, $0.id) > (aggiunta[$1.id]!, $1.id) }.map(\.id)
+            let proposte = sceltaGusti?.proposte(vive.filter { scelta($0.id) == .nessuna }, analisi) ?? []
+            return Esito(voci: vive, mappa: mappa, fasce: Raccolte.fasce(vive, scelte: scelta, analisi: analisi, calendario: cal),
+                         inventario: Inventario(voci: intere, analisi: analisi, simili: simili, copie: copie, proposte: proposte, scelta: scelta),
+                         recenti: recenti, byte: intere.reduce(0) { $0 + $1.peso }, pesate: intere.allSatisfy { $0.byte != nil },
+                         giorno: Raccolte.inQuestoGiorno(vive, oggi: oggi, calendario: cal), pieni: Raccolte.giorniPieni(vive, oggi: oggi, calendario: cal))
+        }.value
+        guard !Task.isCancelled else { return }
+        voci = e.voci; mappa = e.mappa; fasce = e.fasce; inventario = e.inventario; recenti = e.recenti
+        byteLibreria = e.byte; pesiPronti = e.pesate; giorno = e.giorno; giorniPieni = e.pieni
+        sincronizza()
+    }
+
+    private func sincronizza() {
+        if cestino != decisioni.cestino { cestino = decisioni.cestino }
+        if dopo != decisioni.dopo { dopo = decisioni.dopo }
+    }
+
+    func voce(_ id: String) -> Voce? { mappa[id] }
+    func analisi(_ id: String) -> Analisi? { archivio.analisi[id] }
+
+    // MARK: Scelte
+
+    func decidi(_ s: [(String, Scelta)]) {
+        decisioni.decidi(s)
+        Preferenze.condivise.totali.viste += s.count
+        sincronizza(); programmaRicalcolo()
+    }
+
+    func decidi(_ ids: [String], _ s: Scelta) { decidi(ids.map { ($0, s) }) }
+
+    @discardableResult func annulla() -> [String] {
+        let x = decisioni.annulla()
+        Preferenze.condivise.totali.viste -= min(x.count, Preferenze.condivise.totali.viste)
+        sincronizza(); programmaRicalcolo()
+        return x
+    }
+
+    /// Cambia una scelta dalle liste, senza toccare la storia dei gesti.
+    func correggi(_ ids: [String], _ s: Scelta) { decisioni.correggi(ids, s); sincronizza(); programmaRicalcolo() }
+
+    /// Rimette in gioco un mese già finito.
+    func riapri(_ ids: [String]) { decisioni.dimentica(Set(ids)); sincronizza(); programmaRicalcolo(dopo: .zero) }
+
+    // MARK: Serie di "In questo giorno"
+
+    private func vuoto(_ g: Date) -> Bool { let c = calendario.dateComponents([.month, .day], from: g); return !giorniPieni.contains(c.month! * 100 + c.day!) }
+    var serieAttuale: Int { Preferenze.condivise.serie.attuale(Date(), calendario, vuoto: vuoto) }
+    var giornoFatto: Bool { Preferenze.condivise.serie.fattoOggi(Date(), calendario) }
+    func completaGiorno() {
+        guard !giorno.isEmpty, !giornoFatto else { return }
+        var s = Preferenze.condivise.serie
+        s.completa(Date(), calendario, vuoto: vuoto)
+        Preferenze.condivise.serie = s
+        Task { await Promemoria.aggiorna(self) }
+    }
+
+    func ricominciaDaCapo() { decisioni.azzera(); gusti = nil; sincronizza(); programmaRicalcolo(dopo: .zero) }
+
+    func peso(_ ids: some Sequence<String>) -> (byte: Int64, esatto: Bool) {
+        ids.reduce(into: (Int64(0), true)) { r, id in if let v = mappa[id] { r.0 += v.peso; if v.byte == nil { r.1 = false } } }
+    }
+
+    func conta(_ ids: some Sequence<String>) -> (foto: Int, video: Int) {
+        ids.reduce(into: (0, 0)) { r, id in if mappa[id]?.video == true { r.1 += 1 } else { r.0 += 1 } }
+    }
+
+    // MARK: Eliminazione
+
+    struct Pulizia: Equatable, Identifiable { let id = UUID(); var foto: Int, video: Int, byte: Int64, esatto: Bool }
+
+    /// Elimina dopo la conferma di iOS. Restituisce nil se nel messaggio di sistema si sceglie di non farlo.
+    func elimina(_ ids: [String]) async throws -> Pulizia? {
+        let insieme = Set(ids)
+        let da = ids.compactMap { asset[$0] }
+        guard !da.isEmpty else { return nil }
+        var eredita: [(da: PHAsset, a: PHAsset)] = []
+        for g in gruppi + copie where g.stessaImmagine {
+            guard let resta = ([g.migliore] + g.voci).first(where: { !insieme.contains($0) && asset[$0] != nil }) else { continue }
+            for x in g.voci where insieme.contains(x) { if let p = asset[x], let q = asset[resta] { eredita.append((p, q)) } }
+        }
+        let (byte, esatto) = peso(ids), n = conta(ids)
+        do { try await Archivista.elimina(da, eredita: eredita) } catch let e as PHPhotosError where e.code == .userCancelled { return nil }
+        imparaDa(insieme)
+        decisioni.dimentica(insieme); archivio.dimentica(insieme)
+        for id in ids { asset[id] = nil; mappa[id] = nil }
+        tutte.removeAll { insieme.contains($0.id) }; voci.removeAll { insieme.contains($0.id) }
+        var t = Preferenze.condivise.totali
+        t.foto += n.foto; t.video += n.video; t.byte += byte
+        Preferenze.condivise.totali = t
+        sincronizza(); programmaRicalcolo(dopo: .zero)
+        return Pulizia(foto: n.foto, video: n.video, byte: byte, esatto: esatto)
+    }
+
+    // MARK: Quello che impara
+
+    /// Le foto eliminate non esistono più: si conserva solo ciò che serve per imparare.
+    @ObservationIgnored private lazy var memoria = MemoriaGusti()
+
+    private func imparaDa(_ eliminate: Set<String>) {
+        let scarti = Set(gruppi.flatMap { g in g.voci.filter { $0 != g.migliore } })
+        memoria.aggiungi(eliminate.compactMap { id in
+            guard let v = mappa[id], let a = archivio.analisi[id] else { return nil }
+            return .init(voce: v, analisi: a, eliminata: true, quando: Date(), scarto: scarti.contains(id))
+        })
+    }
+
+    func imparaGusti() async {
+        let tenute = decisioni.scelte.filter { $0.value.scelta == .tieni || $0.value.scelta == .elimina }
+        let scarti = Set(gruppi.flatMap { g in g.voci.filter { $0 != g.migliore } })
+        let esempi = memoria.esempi + tenute.compactMap { id, d -> Gusti.Esempio? in
+            mappa[id].map { .init(voce: $0, analisi: archivio.analisi[id], eliminata: d.scelta == .elimina, quando: d.quando, scarto: scarti.contains(id)) }
+        }
+        gusti = await Task.detached(priority: .utility) { Gusti(esempi) }.value
+        programmaRicalcolo()
+    }
+
+    // MARK: Risultati della scansione
+
+    func ricevi(pesi: [(String, Peso)]) { archivio.salvaPesi(pesi); programmaRicalcolo(dopo: .milliseconds(700)) }
+    func ricevi(analisi: [(String, Analisi)]) { archivio.salva(analisi); programmaRicalcolo(dopo: .milliseconds(700)) }
+    func ricevi(gruppi g: [Gruppo]) { gruppi = g; programmaRicalcolo() }
+    func ricevi(copie c: [Gruppo]) { copie = c; programmaRicalcolo() }
+    func ricevi(quota: Double?) { quotaLocale = quota }
+    func rifaiGruppi() { lavoro.avvia() }
+}
+
+extension Libreria: PHPhotoLibraryChangeObserver {
+    nonisolated func photoLibraryDidChange(_ changeInstance: PHChange) {
+        Task { @MainActor in
+            // Durante un'importazione arrivano molti avvisi di fila: si rilegge una volta sola.
+            rilettura?.cancel()
+            rilettura = Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(600))
+                guard !Task.isCancelled else { return }
+                await self?.rileggi()
+            }
+        }
+    }
+}
+
+/// Caratteristiche delle foto già eliminate (non le immagini), per ricordare che cosa scarti di solito.
+final class MemoriaGusti {
+    private(set) var esempi: [Gusti.Esempio] = []
+    private let registro = Registro(url: URL.applicationSupportDirectory.appendingPathComponent("Largo/gusti.lrg"))
+
+    init() {
+        for r in registro.leggi() {
+            var l = Lettore(r)
+            guard let tratti = l.intero(UInt32.self), let quando = l.double(), let data = l.double(), let durata = l.double(), let byte = l.intero(Int64.self), let bit = l.intero(UInt8.self) else { continue }
+            let v = Voce(id: "", data: data == 0 ? nil : Date(timeIntervalSince1970: data), tratti: .init(rawValue: tratti), durata: durata, latitudine: bit & 1 != 0 ? 0 : nil, byte: byte)
+            esempi.append(.init(voce: v, analisi: Analisi.leggi(&l), eliminata: true, quando: Date(timeIntervalSince1970: quando), scarto: bit & 2 != 0))
+        }
+        if esempi.count > 6_000 { esempi.removeFirst(esempi.count - 3_000); try? registro.riscrivi(esempi.map(riga)) }
+    }
+
+    func aggiungi(_ n: [Gusti.Esempio]) { esempi += n; try? registro.aggiungi(n.map(riga)) }
+
+    private func riga(_ e: Gusti.Esempio) -> Data {
+        var s = Scrittore()
+        s.intero(e.voce.tratti.rawValue); s.reale(e.quando.timeIntervalSince1970); s.reale(e.voce.data?.timeIntervalSince1970 ?? 0)
+        s.reale(e.voce.durata); s.intero(e.voce.peso); s.intero(UInt8((e.voce.latitudine == nil ? 0 : 1) | (e.scarto ? 2 : 0)))
+        e.analisi?.accoda(a: &s)
+        return s.dati
+    }
+}

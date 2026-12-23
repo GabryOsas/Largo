@@ -1,0 +1,159 @@
+import SwiftUI
+import Nucleo
+
+/// Una sessione di swipe: le carte da decidere, dove sei arrivato e che cosa hai scelto.
+@MainActor @Observable final class Mazzo: Identifiable {
+    enum Origine: Hashable { case giorno, recenti, caso, mese(Mese), album(String, String), dopo, categoria(Categoria), luogo(String, [String]) }
+
+    enum Carta: Identifiable, Equatable {
+        case singola(String), gruppo(Gruppo)
+        var id: String { switch self { case let .singola(x): x; case let .gruppo(g): "g" + g.id } }
+        var voci: [String] { switch self { case let .singola(x): [x]; case let .gruppo(g): g.voci } }
+    }
+
+    enum Verso { case sinistra, destra, su }
+
+    let id = UUID()
+    let origine: Origine
+    let titolo: String
+    private(set) var carte: [Carta] = []
+    private(set) var indice = 0
+    /// Da che parte è uscita ogni carta: annullando rientra da lì.
+    private(set) var uscite: [String: Verso] = [:]
+    /// Foto già decise prima di aprire il mazzo, per un contatore onesto.
+    private(set) var giaFatte = 0
+    private(set) var pronto = false
+    private(set) var viste: [String] = []
+    private unowned let libreria: Libreria
+
+    init(_ o: Origine, _ l: Libreria) {
+        origine = o; libreria = l
+        titolo = switch o {
+        case .giorno: "In questo giorno"
+        case .recenti: "Recenti"
+        case .caso: "A caso"
+        case let .mese(m): "\(Formati.mese(m.mese)) \(m.anno)"
+        case let .album(_, t): t
+        case .dopo: "Da decidere"
+        case let .categoria(c): c.titolo
+        case let .luogo(t, _): t
+        }
+        l.decisioni.chiudiPassi()
+        if case let .album(id, _) = o { Task { componi(await l.voci(album: id)) } } else { componi(ids()) }
+    }
+
+    /// Identifica la fascia da cui si apre, per l'animazione.
+    var sorgente: String {
+        switch origine { case .giorno: "giorno"; case .recenti: "recenti"; case .caso: "caso"; case let .mese(m): m.id; case let .album(id, _): id; case .dopo: "dopo"; case let .categoria(c): c.id; case let .luogo(t, _): t }
+    }
+
+    private func ids() -> [String] {
+        switch origine {
+        case .giorno: libreria.giorno.flatMap { $0.voci.map(\.id) }
+        case .recenti: libreria.recenti
+        case .caso: Raccolte.aCaso(libreria.voci, quante: 30, scelte: libreria.decisioni.scelta, calendario: libreria.calendario, seme: UInt64.random(in: 1 ... .max))
+        case let .mese(m): (libreria.fasce.first { $0.mese == m }?.voci ?? []).inOrdine(Preferenze.condivise.primaLeVecchie)
+        case .album: []
+        case .dopo: libreria.dopo
+        case let .categoria(c): libreria.inventario[c].voci
+        case let .luogo(_, v): v
+        }
+    }
+
+    private func componi(_ tutte: [String]) {
+        let d = libreria.decisioni
+        let aperte = tutte.filter { let s = d.scelta($0); return s == .nessuna || s == .dopo }
+        giaFatte = tutte.count - aperte.count
+        if Preferenze.condivise.raggruppaSimili, origine != .dopo {
+            let presenti = Set(aperte)
+            var casa: [String: Gruppo] = [:]
+            for g in libreria.inventario.copie + libreria.inventario.simili {
+                let v = g.voci.filter { presenti.contains($0) && casa[$0] == nil }
+                guard v.count > 1 else { continue }
+                let k = v.count == g.voci.count ? g : Gruppo(voci: v, migliore: v.contains(g.migliore) ? g.migliore : v[0], motivi: v.contains(g.migliore) ? g.motivi : [], stessaImmagine: g.stessaImmagine)
+                for x in v { casa[x] = k }
+            }
+            var usati = Set<String>()
+            carte = aperte.compactMap { id in
+                guard let g = casa[id] else { return .singola(id) }
+                return usati.insert(g.id).inserted ? .gruppo(g) : nil
+            }
+        } else { carte = aperte.map { .singola($0) } }
+        pronto = true
+        if carte.isEmpty, origine == .giorno { libreria.completaGiorno() }
+    }
+
+    var carta: Carta? { carte.indices.contains(indice) ? carte[indice] : nil }
+    var finito: Bool { pronto && indice >= carte.count }
+    var decise: Int { giaFatte + carte.prefix(indice).reduce(0) { $0 + $1.voci.count } }
+    var totale: Int { giaFatte + carte.reduce(0) { $0 + $1.voci.count } }
+    /// Le carte da tenere sullo schermo: due già uscite, quella attuale e le due successive.
+    var finestra: [(posizione: Int, carta: Carta)] {
+        guard !carte.isEmpty else { return [] }
+        return (max(0, indice - 2)..<min(carte.count, indice + 3)).map { ($0 - indice, carte[$0]) }
+    }
+
+    func decidi(_ s: Scelta) {
+        guard let c = carta else { return }
+        chiudi(c, c.voci.map { ($0, s) }, s == .elimina ? .sinistra : s == .tieni ? .destra : .su)
+    }
+
+    /// In un gruppo: resta questa, le altre vanno fra quelle da eliminare. Le preferite non si toccano.
+    func tieniSolo(_ id: String) {
+        guard case let .gruppo(g)? = carta else { return }
+        chiudi(.gruppo(g), g.voci.map { ($0, $0 == id || libreria.voce($0)?.preferita == true ? .tieni : .elimina) }, .destra)
+    }
+
+    private func chiudi(_ c: Carta, _ s: [(String, Scelta)], _ v: Verso) {
+        libreria.decidi(s)
+        uscite[c.id] = v
+        viste += c.voci
+        indice += 1
+        if finito, origine == .giorno { libreria.completaGiorno() }
+    }
+
+    var annullabile: Bool { indice > 0 }
+
+    func annulla() {
+        guard annullabile else { return }
+        libreria.annulla()
+        indice -= 1
+        let c = carte[indice]
+        viste.removeLast(min(c.voci.count, viste.count))
+        uscite[c.id] = nil
+    }
+
+    /// Altre foto a caso senza chiudere.
+    func continua() { guard origine == .caso else { return }; indice = 0; uscite = [:]; viste = []; libreria.decisioni.chiudiPassi(); componi(ids()) }
+
+    /// Toglie dal mazzo ciò che è stato eliminato nel frattempo.
+    func aggiorna() {
+        func viva(_ c: Carta) -> Carta? {
+            switch c {
+            case let .singola(id): return libreria.asset[id] == nil ? nil : c
+            case let .gruppo(g):
+                let v = g.voci.filter { libreria.asset[$0] != nil }
+                if v.count == g.voci.count { return c }
+                return v.isEmpty ? nil : v.count == 1 ? .singola(v[0]) : .gruppo(Gruppo(voci: v, migliore: v.contains(g.migliore) ? g.migliore : v[0], motivi: [], stessaImmagine: g.stessaImmagine))
+            }
+        }
+        let prima = carte.prefix(indice).compactMap(viva), dopo = carte.dropFirst(indice).compactMap(viva)
+        guard prima.count + dopo.count != carte.count || prima + dopo != carte else { return }
+        carte = prima + dopo; indice = prima.count
+        viste.removeAll { libreria.asset[$0] == nil }
+    }
+}
+
+extension Array where Element == String {
+    func inOrdine(_ primaLeVecchie: Bool) -> [String] { primaLeVecchie ? self : Array(reversed()) }
+}
+
+extension Categoria {
+    var titolo: String {
+        switch self {
+        case .copie: "Copie identiche"; case .simili: "Scatti simili"; case .video: "Video pesanti"; case .screenshot: "Screenshot"
+        case .registrazioni: "Registrazioni schermo"; case .difettose: "Venute male"; case .ricevute: "Da chat e web"; case .servizio: "Scontrini e documenti"
+        case .live: "Live Photo"; case .proposte: "Secondo le tue scelte"
+        }
+    }
+}

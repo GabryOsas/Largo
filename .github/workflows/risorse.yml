@@ -1,0 +1,27 @@
+# Prepara modelli e musiche una volta sola e li mette nella release "risorse". Gira su Linux.
+name: Risorse
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  prepara:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      matrix: { parte: [dettaglio, colore, musiche] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - if: matrix.parte == 'dettaglio'
+        run: pip install -q torch==2.7.0 --index-url https://download.pytorch.org/whl/cpu
+      - if: matrix.parte != 'musiche'
+        run: pip install -q coremltools==9.0 "numpy<2.4" scikit-learn
+      - if: matrix.parte == 'musiche'
+        run: sudo apt-get install -y -qq ffmpeg >/dev/null
+      - run: python strumenti/risorse.py ${{ matrix.parte }} && du -ah risorse | sort -h | tail -12
+      - run: cd risorse && zip -qry ../${{ matrix.parte }}.zip .
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release create risorse --title "Modelli e musiche" --notes "Preparati da strumenti/risorse.py" 2>/dev/null || true
+          gh release upload risorse ${{ matrix.parte }}.zip --clobber

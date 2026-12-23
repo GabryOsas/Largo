@@ -1,0 +1,275 @@
+import SwiftUI
+import Nucleo
+
+struct SchermataMazzo: View {
+    @State var mazzo: Mazzo
+    @Environment(Libreria.self) private var libreria
+    @Environment(Preferenze.self) private var prefs
+    @Environment(\.dismiss) private var chiudi
+    @Environment(\.accessibilityReduceMotion) private var fermo
+    @State private var trascina = CGSize.zero
+    @State private var presaInAlto = true
+    @State private var oltre: Mazzo.Verso?
+    @State private var scelta: String?
+    @State private var info: Voluta?
+    @State private var cestino = false
+    @State private var condividi: Condiviso?
+    @State private var attesa: Task<Void, Never>?
+
+    var body: some View {
+        ZStack {
+            Fondale(id: mostrata)
+            if mazzo.finito {
+                FineMazzo(mazzo: mazzo) { chiudi() }.transition(.opacity)
+            } else {
+                VStack(spacing: 0) {
+                    testa.padding(.horizontal, 16).padding(.top, 4)
+                    carte.padding(.vertical, 14)
+                    comandi.padding(.horizontal, 16).padding(.bottom, 8)
+                }
+            }
+        }
+        .animation(.quieta, value: mazzo.finito)
+        .environment(\.colorScheme, .dark)
+        .statusBarHidden(false)
+        .onAppear { Vibra.prepara(); prepara() }
+        .onChange(of: mazzo.indice) { prepara() }
+        .onChange(of: mazzo.pronto) { prepara() }
+        .onChange(of: libreria.edizione) { mazzo.aggiorna() }
+        .onDisappear { attesa?.cancel() }
+        .sheet(item: $info) { Informazioni(id: $0.id).presentationDetents([.medium, .large]) }
+        .sheet(isPresented: $cestino, onDismiss: { mazzo.aggiorna() }) { Riepilogo() }
+        .sheet(item: $condividi) { Condivisione(elementi: $0.elementi).presentationDetents([.medium, .large]) }
+    }
+
+    /// La foto in primo piano: nei gruppi è quella scelta nella striscia.
+    private var mostrata: String? {
+        switch mazzo.carta { case let .singola(id)?: id; case let .gruppo(g)?: scelta ?? g.migliore; case nil: nil }
+    }
+
+    private func prepara() {
+        scelta = nil
+        // Le prossime foto si caricano prima che servano.
+        let prossime = mazzo.carte.dropFirst(mazzo.indice + 1).prefix(6).flatMap { $0.voci.prefix(1) }.compactMap { libreria.asset[$0] }
+        Immagini.gestore.startCachingImages(for: Array(prossime), targetSize: CGSize(width: 1200, height: 1200), contentMode: .aspectFit, options: Immagini.opzioni())
+        attesa?.cancel()
+        guard prefs.avanzamento > 0, case .singola? = mazzo.carta else { return }
+        attesa = Task {
+            try? await Task.sleep(for: .seconds(prefs.avanzamento))
+            guard !Task.isCancelled, trascina == .zero, info == nil, !cestino, condividi == nil else { return }
+            esegui(.tieni)
+        }
+    }
+
+    // MARK: Testa
+
+    private var testa: some View {
+        HStack(spacing: 12) {
+            Button { chiudi() } label: { Image(systemName: "chevron.down").frame(width: 24, height: 24) }
+                .accessibilityLabel("Chiudi").accessibilityIdentifier("chiudi")
+            Spacer(minLength: 0)
+            Button { info = mostrata.map(Voluta.init) } label: {
+                VStack(spacing: 1) {
+                    HStack(spacing: 5) {
+                        Text(mostrata.flatMap { libreria.voce($0)?.data }?.giornoCompleto ?? mazzo.titolo).font(.subheadline.weight(.semibold))
+                        Image(systemName: "info.circle").font(.footnote).foregroundStyle(.white.opacity(0.7))
+                    }
+                    Text("\(Formati.numero(min(mazzo.decise + 1, mazzo.totale))) di \(Formati.numero(mazzo.totale))").font(.caption).foregroundStyle(.white.opacity(0.7)).monospacedDigit().contentTransition(.numericText())
+                }.contentShape(.rect)
+            }
+            .buttonStyle(.plain).accessibilityHint("Mostra le informazioni").accessibilityIdentifier("contatore")
+            Spacer(minLength: 0)
+            Button { cestino = true } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: "trash")
+                    if !libreria.cestino.isEmpty { Text(Formati.numero(libreria.cestino.count)).monospacedDigit().contentTransition(.numericText()) }
+                }.font(.subheadline.weight(.semibold)).frame(minWidth: 24, minHeight: 24)
+            }
+            .disabled(libreria.cestino.isEmpty)
+            .accessibilityLabel("Da eliminare: \(libreria.cestino.count)").accessibilityIdentifier("apri-cestino")
+        }
+        .buttonStyle(.glass).buttonBorderShape(.capsule).foregroundStyle(.white)
+        .animation(.quieta, value: libreria.cestino.count)
+    }
+
+    // MARK: Carte
+
+    private var carte: some View {
+        GeometryReader { g in
+            ZStack {
+                ForEach(mazzo.finestra, id: \.carta.id) { p, c in
+                    CartaVista(carta: c, attiva: p == 0, scelta: p == 0 ? $scelta : .constant(nil), spinta: p == 0 ? trascina : .zero, soglia: soglia(g.size))
+                        .scaleEffect(p > 0 ? 0.94 : 1)
+                        .brightness(p > 0 ? -0.18 : 0)
+                        .opacity(p > 1 ? 0 : 1)
+                        .rotationEffect(p == 0 ? inclinazione(trascina, g.size) : p < 0 ? inclinazione(uscita(c, g.size), g.size) : .zero)
+                        .offset(p == 0 ? trascina : p < 0 ? uscita(c, g.size) : .zero)
+                        .zIndex(Double(-p))
+                        .allowsHitTesting(p == 0)
+                        .accessibilityHidden(p != 0)
+                }
+            }
+            .frame(width: g.size.width, height: g.size.height)
+            .contentShape(.rect)
+            .gesture(gesto(g.size))
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private func soglia(_ s: CGSize) -> CGFloat { s.width * 0.28 }
+
+    private func inclinazione(_ t: CGSize, _ s: CGSize) -> Angle {
+        fermo ? .zero : .degrees(Double(t.width / max(1, s.width)) * 11 * (presaInAlto ? 1 : -1))
+    }
+
+    private func uscita(_ c: Mazzo.Carta, _ s: CGSize) -> CGSize {
+        switch mazzo.uscite[c.id] {
+        case .sinistra: CGSize(width: -s.width * 1.55, height: 30)
+        case .su: CGSize(width: 0, height: -s.height * 1.4)
+        case .destra, nil: CGSize(width: s.width * 1.55, height: 30)
+        }
+    }
+
+    private func gesto(_ s: CGSize) -> some Gesture {
+        DragGesture(minimumDistance: 8)
+            .onChanged { v in
+                if trascina == .zero { presaInAlto = v.startLocation.y < s.height * 0.6; attesa?.cancel() }
+                trascina = v.translation
+                let o = verso(v.translation, v.translation, s)
+                if o != oltre { oltre = o; if o != nil { Vibra.soglia() } }
+            }
+            .onEnded { v in
+                oltre = nil
+                guard let o = verso(v.translation, v.predictedEndTranslation, s) else { withAnimation(.gesto) { trascina = .zero }; return }
+                esegui(o == .sinistra ? .elimina : o == .destra ? .tieni : .dopo)
+            }
+    }
+
+    /// Conta dove la foto andrebbe a finire, non solo dove è: basta un colpetto deciso.
+    private func verso(_ t: CGSize, _ previsto: CGSize, _ s: CGSize) -> Mazzo.Verso? {
+        if t.height < -40, abs(previsto.height) > abs(previsto.width) * 1.3, previsto.height < -s.height * 0.26 { return .su }
+        guard abs(t.width) > 24, t.width * previsto.width > 0, abs(previsto.width) > soglia(s) else { return nil }
+        return previsto.width < 0 ? .sinistra : .destra
+    }
+
+    private func esegui(_ s: Scelta) {
+        guard mazzo.carta != nil else { return }
+        s == .elimina ? Vibra.elimina() : Vibra.tieni()
+        withAnimation(fermo ? .quieta : .gesto) { mazzo.decidi(s); trascina = .zero }
+    }
+
+    // MARK: Comandi
+
+    private var comandi: some View {
+        let spinta = trascina.width / 110
+        return GlassEffectContainer(spacing: 10) {
+            HStack(spacing: 0) {
+                tondo("trash", "Elimina", 66, colore: .red, forza: max(0, -spinta)) { esegui(.elimina) }.accessibilityIdentifier("elimina")
+                Spacer(minLength: 6)
+                piccolo("arrow.uturn.backward", "Annulla") { Vibra.tieni(); withAnimation(fermo ? .quieta : .gesto) { mazzo.annulla() } }
+                    .disabled(!mazzo.annullabile).opacity(mazzo.annullabile ? 1 : 0.45).accessibilityIdentifier("annulla")
+                Spacer(minLength: 6)
+                if case let .gruppo(g)? = mazzo.carta {
+                    Button {
+                        Vibra.elimina()
+                        withAnimation(fermo ? .quieta : .gesto) { mazzo.tieniSolo(scelta ?? g.migliore) }
+                    } label: { Text("Tieni solo questa").font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 6).frame(height: 38) }
+                        .buttonStyle(.glassProminent).tint(.white).foregroundStyle(.black).accessibilityIdentifier("tieni-solo")
+                } else {
+                    piccolo("bookmark", "Decidi dopo") { esegui(.dopo) }.accessibilityIdentifier("dopo")
+                    Spacer(minLength: 6)
+                    altro
+                }
+                Spacer(minLength: 6)
+                tondo("checkmark", "Tieni", 66, colore: .green, forza: max(0, spinta)) { esegui(.tieni) }.accessibilityIdentifier("tieni")
+            }
+        }
+    }
+
+    private func tondo(_ simbolo: String, _ nome: String, _ lato: CGFloat, colore: Color, forza: CGFloat, _ azione: @escaping () -> Void) -> some View {
+        let f = Double(min(1, forza))
+        return Button(action: azione) {
+            Image(systemName: simbolo).font(.system(size: 25, weight: .semibold)).foregroundStyle(f > 0.5 ? .white : colore)
+                .frame(width: lato, height: lato).contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.regular.tint(colore.opacity(f * 0.95)).interactive(), in: .circle)
+        .scaleEffect(1 + f * 0.1)
+        .accessibilityLabel(nome)
+    }
+
+    private func piccolo(_ simbolo: String, _ nome: String, _ azione: @escaping () -> Void) -> some View {
+        Button(action: azione) { Image(systemName: simbolo).font(.system(size: 18, weight: .medium)).foregroundStyle(.white).frame(width: 50, height: 50).contentShape(.circle) }
+            .buttonStyle(.plain).glassEffect(.regular.interactive(), in: .circle).accessibilityLabel(nome)
+    }
+
+    private var altro: some View {
+        Menu {
+            if let id = mostrata, let v = libreria.voce(id) {
+                Button("Condividi", systemImage: "square.and.arrow.up") { Task { condividi = await Condiviso.prepara(id, libreria) } }
+                Button(v.preferita ? "Togli dai preferiti" : "Aggiungi ai preferiti", systemImage: v.preferita ? "heart.slash" : "heart") {
+                    if let a = libreria.asset[id] { Task { try? await Archivista.preferita(a, !v.preferita) } }
+                }
+                Button("Informazioni", systemImage: "info.circle") { info = Voluta(id: id) }
+            }
+        } label: { Image(systemName: "ellipsis").font(.system(size: 18, weight: .medium)).foregroundStyle(.white).frame(width: 50, height: 50).contentShape(.circle) }
+            .buttonStyle(.plain).glassEffect(.regular.interactive(), in: .circle).accessibilityLabel("Altro")
+    }
+}
+
+/// Una foto da mostrare in un foglio.
+struct Voluta: Identifiable, Hashable { let id: String }
+
+/// I colori della foto, sfocati e scuri: la stanza prende la luce dell'immagine.
+private struct Fondale: View {
+    var id: String?
+    var body: some View {
+        ZStack {
+            Color.black
+            if let id {
+                Foto(id: id, scala: 0.08).blur(radius: 50, opaque: true).opacity(0.42).id(id).transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.45), value: id)
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: Fine
+
+private struct FineMazzo: View {
+    var mazzo: Mazzo
+    var chiudi: () -> Void
+    @Environment(Libreria.self) private var libreria
+
+    var body: some View {
+        let daEliminare = mazzo.viste.filter { libreria.decisioni.scelta($0) == .elimina }
+        if mazzo.viste.isEmpty {
+            VStack(spacing: 14) {
+                Text(mazzo.origine == .dopo ? "Niente in sospeso" : "Già tutto visto").font(.largo(.title))
+                Text(mazzo.origine == .giorno ? "Domani ci saranno altri ricordi." : "Qui non restano foto da decidere.").foregroundStyle(.white.opacity(0.7))
+                Button("Chiudi", action: chiudi).buttonStyle(.glass).controlSize(.large).padding(.top, 10)
+            }.foregroundStyle(.white).multilineTextAlignment(.center).padding(32)
+        } else if daEliminare.isEmpty {
+            VStack(spacing: 14) {
+                Text(mazzo.titolo).font(.title3.weight(.semibold)).foregroundStyle(.white.opacity(0.7))
+                Text(mazzo.origine == .giorno && libreria.serieAttuale > 1 ? "\(libreria.serieAttuale) giorni di fila" : "Finito").font(.largo(40, .heavy))
+                Text(testoTenute).foregroundStyle(.white.opacity(0.7))
+                HStack(spacing: 12) {
+                    Button("Annulla l'ultima") { withAnimation(.gesto) { mazzo.annulla() } }.buttonStyle(.glass)
+                    if mazzo.origine == .caso { Button("Altre 30") { withAnimation(.quieta) { mazzo.continua() } }.buttonStyle(.glass) }
+                    Button("Chiudi", action: chiudi).buttonStyle(.glassProminent).tint(.white).foregroundStyle(.black).accessibilityIdentifier("fine-chiudi")
+                }.controlSize(.large).padding(.top, 14)
+            }.foregroundStyle(.white).multilineTextAlignment(.center).padding(24)
+        } else {
+            Riepilogo(sessione: mazzo.viste, titolo: mazzo.titolo, indietro: { withAnimation(.gesto) { mazzo.annulla() } }, chiudi: chiudi)
+        }
+    }
+
+    private var testoTenute: String {
+        let t = mazzo.viste.filter { libreria.decisioni.scelta($0) == .tieni }, d = mazzo.viste.count - t.count
+        let n = libreria.conta(t)
+        return "Tenute \(Formati.elementi(foto: n.foto, video: n.video))" + (d > 0 ? ", \(Formati.numero(d)) da decidere" : "")
+    }
+}

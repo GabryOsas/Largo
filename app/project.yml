@@ -1,0 +1,95 @@
+# XcodeGen crea da qui il progetto Xcode; GitHub compila un .ipa non firmato, che si firma sul PC con l'Apple ID gratuito.
+name: Largo
+options:
+  bundleIdPrefix: com.gabryosas
+  deploymentTarget:
+    iOS: "27.0"
+  createIntermediateGroups: true
+  developmentLanguage: it
+packages:
+  Nucleo:
+    path: ../nucleo
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+    DEVELOPMENT_LANGUAGE: it
+targets:
+  Largo:
+    type: application
+    platform: iOS
+    sources:
+      - Largo
+      - path: Comune
+    dependencies:
+      - package: Nucleo
+      - target: LargoWidget
+    info:
+      path: Largo/Info.plist
+      properties:
+        CFBundleDisplayName: Largo
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [it]
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        CADisableMinimumFrameDurationOnPhone: true
+        NSPhotoLibraryUsageDescription: "Largo mostra le tue foto per farti scegliere quali tenere ed eliminare. Restano sempre sul tuo iPhone."
+        NSContactsUsageDescription: "Largo cerca i contatti ripetuti e li unisce quando glielo dici tu."
+        LSApplicationQueriesSchemes: [whatsapp, tg, instagram, tiktok, snssdk1233, spotify, youtube, nflx, fb, snapchat, discord, googlechrome, music, photos-redirect]
+        CFBundleURLTypes:
+          - CFBundleURLName: com.gabryosas.largo
+            CFBundleURLSchemes: [largo]
+    entitlements:
+      path: Largo/Largo.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.gabryosas.largo]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.gabryosas.largo
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+  LargoWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widget
+      - path: Comune
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Largo
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widget/LargoWidget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.gabryosas.largo]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.gabryosas.largo.widget
+        SKIP_INSTALL: "YES"
+  ProveUI:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [ProveUI]
+    dependencies:
+      - target: Largo
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.gabryosas.largo.prove
+        GENERATE_INFOPLIST_FILE: "YES"
+schemes:
+  Largo:
+    build:
+      targets: { Largo: all, ProveUI: [test] }
+    run: { config: Release }
+    test:
+      config: Debug
+      targets: [ProveUI]

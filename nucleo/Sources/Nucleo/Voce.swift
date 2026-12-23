@@ -20,6 +20,8 @@ public struct Voce: Identifiable, Hashable, Sendable {
         /// Salvata da una chat o dal web: niente dati della fotocamera nel nome del file.
         public static let ricevuta = Tratti(rawValue: 1 << 12)
         public static let timelapse = Tratti(rawValue: 1 << 13)
+        /// Scatto interno di una raffica: non compare da solo, ma solo nel suo gruppo.
+        public static let interna = Tratti(rawValue: 1 << 14)
     }
 
     public var id: String
@@ -33,6 +35,8 @@ public struct Voce: Identifiable, Hashable, Sendable {
     public var raffica: String?
     /// Peso misurato, se lo si conosce già.
     public var byte: Int64?
+    /// Quota occupata dal filmato di una Live Photo.
+    public var movimento: Int64 = 0
 
     public init(id: String, data: Date? = nil, tratti: Tratti = [], larghezza: Int = 4032, altezza: Int = 3024, durata: Double = 0,
                 latitudine: Double? = nil, longitudine: Double? = nil, raffica: String? = nil, byte: Int64? = nil) {

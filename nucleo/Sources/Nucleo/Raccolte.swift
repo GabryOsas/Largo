@@ -70,6 +70,16 @@ public enum Raccolte {
         return anni.sorted { $0.key > $1.key }.map { ($0.key, $0.value.sorted { ($0.data!, $0.id) < ($1.data!, $1.id) }) }
     }
 
+    /// Giorni dell'anno (mese * 100 + giorno) in cui c'è almeno una foto di un anno passato.
+    public static func giorniPieni(_ voci: [Voce], oggi: Date, calendario: Calendar) -> Set<Int> {
+        let anno = calendario.component(.year, from: oggi)
+        return Set(voci.compactMap { v -> Int? in
+            guard let d = v.data else { return nil }
+            let c = calendario.dateComponents([.year, .month, .day], from: d)
+            return c.year! < anno ? c.month! * 100 + c.day! : nil
+        })
+    }
+
     /// Pesca foto mai decise da periodi diversi: prima si sorteggia il mese, poi la foto.
     /// Un sorteggio semplice mostrerebbe quasi solo i mesi con più scatti.
     public static func aCaso(_ voci: [Voce], quante: Int, scelte: (String) -> Scelta, calendario: Calendar, seme: UInt64) -> [String] {

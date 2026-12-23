@@ -47,6 +47,13 @@ public final class ArchivioDecisioni {
 
     public func decidi(_ id: String, _ s: Scelta, quando: Date = Date()) { decidi([(id, s)], quando: quando) }
 
+    /// Cambia idea fuori dal mazzo, senza creare un gesto da annullare: "annulla" resta legato alle carte.
+    public func correggi(_ ids: [String], _ s: Scelta, quando: Date = Date()) {
+        guard !ids.isEmpty else { return }
+        for id in ids { applica(id, s == .nessuna ? nil : Decisione(s, quando)) }
+        scrivi(ids)
+    }
+
     /// Torna indietro di un gesto e restituisce gli elementi toccati.
     @discardableResult public func annulla() -> [String] {
         guard let passo = passi.popLast() else { return [] }

@@ -302,9 +302,11 @@ import Testing
     }
 
     @Test func buiaVuotaEFirma() {
-        let nera = Pixel.misura([UInt8](repeating: 2, count: 100 * 100), larghezza: 100, altezza: 100)!
-        var a = Analisi(modifica: Date()); a.nitidezza = nera.nitidezza; a.luce = nera.luce; a.neri = nera.neri; a.contrasto = nera.contrasto
-        #expect(a.difetto == .vuota)
+        for (livello, atteso) in [(UInt8(2), Analisi.Difetto.buia), (128, .vuota), (254, .bruciata)] {
+            let m = Pixel.misura([UInt8](repeating: livello, count: 100 * 100), larghezza: 100, altezza: 100)!
+            var a = Analisi(modifica: Date()); a.nitidezza = m.nitidezza; a.luce = m.luce; a.neri = m.neri; a.bianchi = m.bianchi; a.contrasto = m.contrasto
+            #expect(a.difetto == atteso, "livello \(livello)")
+        }
         let y = scena(240, 180)
         let z = y.map { UInt8(max(0, min(255, Int($0) + 4))) }
         #expect((Pixel.misura(y, larghezza: 240, altezza: 180)!.firma ^ Pixel.misura(z, larghezza: 240, altezza: 180)!.firma).nonzeroBitCount <= 2)

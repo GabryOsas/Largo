@@ -47,6 +47,7 @@ wait $x || true; kill $g $b 2>/dev/null || true
 # Basta una prova fallita o mancante: "with 0 failures" compare anche dopo un riavvio e non dimostra niente.
 if grep -qE "failed \(|error:|Restarting" schermate/prove.txt || ! grep -q "passed (" schermate/prove.txt; then esito=1; fi
 echo "prove finite dopo $SECONDS s"
+for f in schermate/blocco-*.txt; do [ -f "$f" ] || continue; echo "== $f: il filo dell'interfaccia"; grep -A 45 "com.apple.main-thread" "$f" | cut -c1-190 | head -46 || true; done
 xcrun xcresulttool export attachments --path prove.xcresult --output-path schermate >/dev/null || true
 cp ~/Library/Logs/DiagnosticReports/Largo*.ips schermate/ 2>/dev/null || true
 (cd schermate && ls | wc -l)

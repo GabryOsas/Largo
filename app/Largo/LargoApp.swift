@@ -34,7 +34,7 @@ import Nucleo
     var obiettivo = false
     /// Il traguardo scelto: il mazzo si apre quando il foglio si è chiuso.
     var traguardo: Traguardo?
-    enum Traguardo: Equatable { case byte(Int64), tutto }
+    enum Traguardo: Hashable { case byte(Int64), tutto }
 }
 
 private struct Radice: View {

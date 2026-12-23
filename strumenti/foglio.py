@@ -1,5 +1,6 @@
 """Scarica le schermate di una prova e le mette in un foglio solo: python strumenti/foglio.py <id> <cartella> [colonne] [filtro]"""
 import json, pathlib, shutil, subprocess, sys
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 from PIL import Image, ImageDraw
 ident, casa = sys.argv[1], pathlib.Path(sys.argv[2]); col = int(sys.argv[3]) if len(sys.argv) > 3 else 5; filtro = sys.argv[4].split(",") if len(sys.argv) > 4 else [""]
 d = casa / ident

@@ -189,12 +189,13 @@ private struct Mezza: View {
     var titolo: String, sotto: String
     var copertina: String?
     var azione: () -> Void
+    @Environment(\.dynamicTypeSize) private var corpo
     var body: some View {
         Button(action: azione) {
-            Foto(id: copertina).frame(height: 136).overlay { Velo(forza: 0.65) }
+            Foto(id: copertina).frame(height: corpo.isAccessibilitySize ? 170 : 136).overlay { Velo(forza: 0.65) }
                 .overlay(alignment: .bottomLeading) {
                     VStack(alignment: .leading, spacing: 1) { Text(titolo).font(.largo(.title3, .heavy)); Text(sotto).font(.footnote) }
-                        .sopraFoto().lineLimit(1).minimumScaleFactor(0.7).padding(.leading, Misure.margine).padding(.trailing, 8).padding(.bottom, 13)
+                        .sopraFoto().lineLimit(corpo.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.7).padding(.leading, Misure.margine).padding(.trailing, 8).padding(.bottom, 13)
                 }.contentShape(.rect).accessibilityElement(children: .combine)
         }.buttonStyle(Premuta())
     }

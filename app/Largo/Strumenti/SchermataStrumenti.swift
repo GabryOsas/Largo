@@ -22,15 +22,15 @@ struct SchermataStrumenti: View {
                     if Modelli.presente(.dettaglio) {
                         fascia(.migliora, "Migliora", "Più dettaglio alle foto piccole o sfocate", 132) {
                             // Metà com'era e metà com'è: il testo non serve.
-                            Foto(id: ritratti.first).overlay { Foto(id: ritratti.first, scala: 0.05).mask(alignment: .leading) { GeometryReader { g in Rectangle().frame(width: g.size.width / 2) } } }
+                            Foto(id: figure.first).overlay { Foto(id: figure.first, scala: 0.05).mask(alignment: .leading) { GeometryReader { g in Rectangle().frame(width: g.size.width / 2) } } }
                         }
                     }
                     if Modelli.presente(.colore) {
                         fascia(.colora, "Colora", "Ridà colore al bianco e nero", 132) {
-                            Foto(id: belle.dropFirst(3).first ?? belle.first).overlay { Foto(id: belle.dropFirst(3).first ?? belle.first).saturation(0).mask(alignment: .leading) { GeometryReader { g in Rectangle().frame(width: g.size.width / 2) } } }
+                            Foto(id: colorata).overlay { Foto(id: colorata).saturation(0).mask(alignment: .leading) { GeometryReader { g in Rectangle().frame(width: g.size.width / 2) } } }
                         }
                     }
-                    fascia(.sfondo, "Togli lo sfondo", "Ritaglia persone, animali e oggetti", 132) { Foto(id: ritratti.dropFirst().first ?? ritratti.first ?? belle.first) }
+                    fascia(.sfondo, "Togli lo sfondo", "Ritaglia persone, animali e oggetti", 132) { Foto(id: figure.dropFirst().first ?? figure.first) }
                 }.padding(.vertical, 8)
             }
             .navigationTitle("Strumenti").toolbarTitleDisplayMode(.inlineLarge)
@@ -60,9 +60,12 @@ struct SchermataStrumenti: View {
 
     private var video: [String] { libreria.voci.lazy.filter(\.video).prefix(8).map(\.id) }
     private var belle: [String] { libreria.fasce.prefix(12).compactMap(\.copertina) }
+    /// Prima chi ha un volto, poi le copertine, senza ripetere la stessa foto in due fasce.
+    private var figure: [String] { ritratti + belle.filter { !ritratti.contains($0) } }
+    private var colorata: String? { let usate = figure.prefix(2); let libere = belle.filter { !usate.contains($0) }; return libere.dropFirst(2).first ?? libere.first ?? belle.first }
     private var ritratti: [String] {
         let v = libreria.voci.lazy.filter { !$0.video && $0.tratti.isDisjoint(with: [.screenshot, .ricevuta]) && (libreria.analisi($0.id)?.qualitaVolti ?? 0) > 0.4 }.prefix(2).map(\.id)
-        return v.isEmpty ? belle : Array(v)
+        return Array(v)
     }
 
     private func fascia(_ a: Attrezzo, _ t: String, _ s: String, _ h: CGFloat, @ViewBuilder _ foto: () -> some View) -> some View {

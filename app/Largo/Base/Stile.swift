@@ -81,9 +81,10 @@ struct PulsanteGrande: View {
 struct PulsanteSecondario: View {
     var testo: String
     var azione: () -> Void
+    @Environment(\.isEnabled) private var attivo
     init(_ testo: String, azione: @escaping () -> Void) { self.testo = testo; self.azione = azione }
     var body: some View {
-        Button(action: azione) { Text(testo).font(.headline).foregroundStyle(.primary).frame(maxWidth: .infinity, minHeight: 34).lineLimit(1).minimumScaleFactor(0.7) }
+        Button(action: azione) { Text(testo).font(.headline).foregroundStyle(attivo ? .primary : .tertiary).frame(maxWidth: .infinity, minHeight: 34).lineLimit(1).minimumScaleFactor(0.7) }
             .buttonStyle(.glass).buttonBorderShape(.capsule).controlSize(.large)
     }
 }

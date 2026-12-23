@@ -176,8 +176,8 @@ import XCTest
     func testRicordi() {
         apri(); scheda("Ricordi"); pausa(2.5); scatta("50-ricordi"); app.swipeUp(); pausa(1); scatta("51-ricordi-2"); app.swipeDown()
         tocca("mappa"); pausa(5); scatta("52-mappa"); let l = app.descendants(matching: .any)["luogo"].firstMatch
-        XCTAssertTrue(l.waitForExistence(timeout: 10), "sulla mappa non c'è nessun luogo"); let visti = app.descendants(matching: .any).matching(identifier: "luogo").allElementsBoundByIndex.filter(\.isHittable)
-        XCTAssertGreaterThanOrEqual(visti.count, 3, "la mappa è inquadrata male"); visti.first?.tap()
+        XCTAssertTrue(l.waitForExistence(timeout: 10), "sulla mappa non c'è nessun luogo"); let bordi = app.frame.insetBy(dx: 4, dy: 60), visti = app.buttons.matching(identifier: "luogo").allElementsBoundByIndex.filter { bordi.contains($0.frame) }
+        XCTAssertGreaterThanOrEqual(visti.count, 4, "la mappa taglia i luoghi ai bordi"); visti.first?.tap()
         XCTAssertTrue(app.buttons["luogo-scorri"].waitForExistence(timeout: 6), "toccando un luogo non si apre"); pausa(2); scatta("53-luogo"); indietro()
         let a = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'anno-'")).firstMatch; app.swipeUp(); a.tap(); pausa(3); scatta("54-anno")
         for k in 1...6 { app.swipeLeft(); pausa(1.2); scatta("54-anno-\(k)") }
@@ -195,8 +195,11 @@ import XCTest
         cerca("strumento-\(s)"); pausa(3)
         // Solo le miniature del selettore: gli altri simboli sono i suoi menu.
         let tutte = app.images.matching(identifier: "PXGGridLayout-Info")
-        let f = DateFormatter(); f.locale = Locale(identifier: "it_IT"); f.dateFormat = "d MMMM"
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US"); f.dateFormat = "MMMM d,"
         let g = giorniFa.map { tutte.matching(NSPredicate(format: "label CONTAINS[c] %@", f.string(from: Calendar.current.date(byAdding: .day, value: -$0, to: Date())!))).firstMatch } ?? tutte.firstMatch
+        // Il selettore è di Apple: scrive le date in inglese e mostra solo le foto a schermo, le altre stanno più su.
+        XCTAssertTrue(tutte.firstMatch.waitForExistence(timeout: 12), "il selettore è vuoto")
+        for _ in 0..<8 where !(g.exists && g.isHittable) { app.swipeDown(velocity: .slow); pausa(0.6) }
         XCTAssertTrue(g.waitForExistence(timeout: 12), "il selettore non mostra foto: " + app.images.allElementsBoundByIndex.prefix(12).map { "\($0.identifier)|\($0.label)" }.joined(separator: "; ")); g.tap(); pausa(1.5)
     }
 

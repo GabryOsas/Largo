@@ -82,18 +82,19 @@ private struct FondoMappa: View {
 enum Inquadratura {
     /// La zona che contiene i luoghi, con un po' d'aria. Con viaggi in continenti diversi lo schermo non basta e il centro finirebbe nell'oceano:
     /// si parte da dove hai fotografato di più, con quello che c'è intorno.
-    static func tutti(_ l: [Luogo]) -> MapCameraPosition { zona(l).map { .region($0) } ?? .automatic }
+    static func tutti(_ l: [Luogo]) -> MapCameraPosition { zona(vicini(l)).map { .region($0) } ?? .automatic }
 
-    static func zona(_ l: [Luogo]) -> MKCoordinateRegion? {
-        guard let casa = l.max(by: { ($0.voci.count, $0.id) < ($1.voci.count, $1.id) }) else { return nil }
-        func zona(_ x: [Luogo]) -> MKCoordinateRegion {
-            let la = x.map(\.latitudine), lo = x.map(\.longitudine)
-            let (a, b, c, d) = (la.min()!, la.max()!, lo.min()!, lo.max()!)
-            return MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: (a + b) / 2, longitude: (c + d) / 2), span: MKCoordinateSpan(latitudeDelta: max(0.05, (b - a) * 1.6), longitudeDelta: max(0.05, (d - c) * 1.6)))
-        }
-        let intera = zona(l)
-        if intera.span.longitudeDelta < 70, intera.span.latitudeDelta < 80 { return intera }
-        return zona(l.filter { abs($0.longitudine - casa.longitudine) < 20 && abs($0.latitudine - casa.latitudine) < 15 })
+    static func vicini(_ l: [Luogo]) -> [Luogo] {
+        guard let casa = l.max(by: { ($0.voci.count, $0.id) < ($1.voci.count, $1.id) }), let intera = zona(l) else { return l }
+        if intera.span.longitudeDelta < 70, intera.span.latitudeDelta < 80 { return l }
+        return l.filter { abs($0.longitudine - casa.longitudine) < 20 && abs($0.latitudine - casa.latitudine) < 15 }
+    }
+
+    static func zona(_ x: [Luogo]) -> MKCoordinateRegion? {
+        guard !x.isEmpty else { return nil }
+        let la = x.map(\.latitudine), lo = x.map(\.longitudine)
+        let (a, b, c, d) = (la.min()!, la.max()!, lo.min()!, lo.max()!)
+        return MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: (a + b) / 2, longitude: (c + d) / 2), span: MKCoordinateSpan(latitudeDelta: max(0.05, (b - a) * 1.6), longitudeDelta: max(0.05, (d - c) * 1.6)))
     }
 }
 
@@ -106,12 +107,29 @@ struct SchermataMappa: View {
     @State private var gradi = 2.0
     @State private var posizione = MapCameraPosition.automatic
     @State private var inquadrata = false
-    /// La zona chiesta all'apertura. Su uno schermo alto MapKit ne mostra meno di quella richiesta e taglia le foto ai lati: si allarga finché ci sta.
-    @State private var mira: MKCoordinateRegion?
-    @State private var tentativi = 0
-    @State private var larghezza = 1.0
+    @State private var riquadro = CGRect.zero
 
-    var body: some View {
+    var body: some View { MapReader { cartina($0) } }
+
+    /// Su uno schermo alto MapKit mostra meno della zona richiesta e taglia le foto ai lati. Si guarda dove finiscono davvero e si allarga finché ci stanno.
+    private func inquadra(_ l: [Luogo], _ m: MapProxy) async {
+        let vicini = Inquadratura.vicini(l)
+        guard var z = Inquadratura.zona(vicini) else { return }
+        posizione = .region(z)
+        for _ in 0..<6 {
+            try? await Task.sleep(for: .milliseconds(200))
+            guard !posizione.positionedByUser, scelto == nil, riquadro.width > 120, riquadro.height > 160 else { return }
+            let fuori = vicini.map { v -> Double in
+                guard let p = m.convert(CLLocationCoordinate2D(latitude: v.latitudine, longitude: v.longitudine), to: .global) else { return 1.4 }
+                return max(abs(p.x - riquadro.midX) / (riquadro.width / 2 - 40), abs(p.y - riquadro.midY) / (riquadro.height / 2 - 50))
+            }.max() ?? 1
+            guard fuori > 1.01 else { return }
+            z.span = MKCoordinateSpan(latitudeDelta: min(120, z.span.latitudeDelta * fuori * 1.02), longitudeDelta: min(250, z.span.longitudeDelta * fuori * 1.02))
+            posizione = .region(z)
+        }
+    }
+
+    private func cartina(_ m: MapProxy) -> some View {
         Map(position: $posizione) {
             ForEach(luoghi) { l in
                 Annotation("", coordinate: CLLocationCoordinate2D(latitude: l.latitudine, longitude: l.longitudine)) {
@@ -125,20 +143,15 @@ struct SchermataMappa: View {
                 }
             }
         }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { riquadro = $0 }
         .onMapCameraChange(frequency: .onEnd) { c in
             let g = max(0.0004, c.region.span.longitudeDelta / 6)
             if abs(g / gradi - 1) > 0.15 { gradi = g }
-            guard let m = mira else { return }
-            let manca = max(m.span.longitudeDelta / max(c.region.span.longitudeDelta, 0.0001), m.span.latitudeDelta / max(c.region.span.latitudeDelta, 0.0001))
-            guard manca > 1.05, tentativi < 3, !posizione.positionedByUser else { mira = nil; return }
-            tentativi += 1; larghezza *= manca * 1.02
-            let k = larghezza
-            posizione = .region(MKCoordinateRegion(center: m.center, span: MKCoordinateSpan(latitudeDelta: min(120, m.span.latitudeDelta * k), longitudeDelta: min(250, m.span.longitudeDelta * k))))
         }
         .task(id: "\(libreria.edizione)-\(gradi)") {
             let v = libreria.voci, a = libreria.archivio.analisi, g = gradi
             let n = await Task.detached(priority: .userInitiated) { Luoghi.raggruppa(v, gradi: g, analisi: a) }.value
-            if !Task.isCancelled, !inquadrata, !n.isEmpty { inquadrata = true; mira = Inquadratura.zona(n); posizione = Inquadratura.tutti(n) }
+            if !Task.isCancelled, !inquadrata, !n.isEmpty { inquadrata = true; Task { await inquadra(n, m) } }
             if !Task.isCancelled { withAnimation(.quieta) { luoghi = Array(n.prefix(120)); if let s = scelto, !n.contains(where: { $0.id == s.id }) { scelto = nil } } }
         }
         .safeAreaInset(edge: .bottom) {

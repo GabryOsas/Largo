@@ -190,29 +190,34 @@ import XCTest
         app.buttons["salva-film"].tap(); XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 20)); scatta("62-film-salvato")
     }
 
-    /// Apre uno strumento e sceglie la foto scattata quel giorno: la prima del selettore era una schermata di testo, inutile per giudicare.
-    private func strumento(_ s: String, giorniFa: Int? = nil) {
+    /// Apre uno strumento e sceglie una foto scattata uno di quei giorni. Il selettore è di Apple: scrive le date in inglese e mostra solo le foto a schermo.
+    private func strumento(_ s: String, giorniFa: [Int] = []) {
         cerca("strumento-\(s)"); pausa(3)
-        // Solo le miniature del selettore: gli altri simboli sono i suoi menu.
         let tutte = app.images.matching(identifier: "PXGGridLayout-Info")
+        XCTAssertTrue(tutte.firstMatch.waitForExistence(timeout: 12), "il selettore è vuoto"); scatta("69-selettore-\(s)")
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US"); f.dateFormat = "MMMM d,"
-        let g = giorniFa.map { tutte.matching(NSPredicate(format: "label CONTAINS[c] %@", f.string(from: Calendar.current.date(byAdding: .day, value: -$0, to: Date())!))).firstMatch } ?? tutte.firstMatch
-        // Il selettore è di Apple: scrive le date in inglese e mostra solo le foto a schermo, le altre stanno più su.
-        XCTAssertTrue(tutte.firstMatch.waitForExistence(timeout: 12), "il selettore è vuoto")
-        for _ in 0..<8 where !(g.exists && g.isHittable) { app.swipeDown(velocity: .slow); pausa(0.6) }
-        XCTAssertTrue(g.waitForExistence(timeout: 12), "il selettore non mostra foto: " + app.images.allElementsBoundByIndex.prefix(12).map { "\($0.identifier)|\($0.label)" }.joined(separator: "; ")); g.tap(); pausa(1.5)
+        func data(_ g: Int) -> String { f.string(from: Calendar.current.date(byAdding: .day, value: -g, to: Date())!) }
+        // Le schermate di testo finte sono di questi giorni: non servono per giudicare.
+        let finte = [2, 7, 12, 17, 22].map(data)
+        for k in 0..<7 {
+            let viste = tutte.allElementsBoundByIndex.filter(\.isHittable)
+            let giusta = viste.first { v in giorniFa.contains { v.label.contains(data($0)) } } ?? (giorniFa.isEmpty || k == 6 ? viste.first { v in !finte.contains { v.label.contains($0) } } : nil)
+            if let g = giusta { print("SCELTA \(s): \(g.label)"); g.tap(); pausa(1.5); return }
+            k < 3 ? app.swipeDown(velocity: .slow) : app.swipeUp(velocity: .slow); pausa(0.8)
+        }
+        XCTFail("nessuna foto adatta: " + tutte.allElementsBoundByIndex.map(\.label).joined(separator: "; "))
     }
 
     func testStrumenti() {
         apri(); scheda("Strumenti"); pausa(1.5); scatta("70-strumenti")
-        strumento("migliora", giorniFa: 14); XCTAssertTrue(attivo("salva-copia", 100), "Migliora non finisce"); pausa(0.8); scatta("71-migliora")
+        strumento("migliora", giorniFa: [14, 10, 6]); XCTAssertTrue(attivo("salva-copia", 100), "Migliora non finisce"); pausa(0.8); scatta("71-migliora")
         // La modifica dell'originale passa dalla conferma di iOS.
         app.buttons["Modifica l'originale"].tap(); conferma(); XCTAssertTrue(app.alerts["Originale modificato"].waitForExistence(timeout: 20), "la modifica non riesce"); app.alerts.buttons.firstMatch.tap(); pausa(1)
-        strumento("colora", giorniFa: 9); XCTAssertTrue(attivo("salva-copia", 100), "Colora non finisce"); pausa(0.8); scatta("72-colora"); app.buttons["salva-copia"].tap(); XCTAssertTrue(app.alerts["Copia salvata in Foto"].waitForExistence(timeout: 15)); app.alerts.buttons.firstMatch.tap(); pausa(1)
+        strumento("colora", giorniFa: [9]); XCTAssertTrue(attivo("salva-copia", 100), "Colora non finisce"); pausa(0.8); scatta("72-colora"); app.buttons["salva-copia"].tap(); XCTAssertTrue(app.alerts["Copia salvata in Foto"].waitForExistence(timeout: 15)); app.alerts.buttons.firstMatch.tap(); pausa(1)
     }
 
     func testSfondo() {
-        apri(); scheda("Strumenti"); strumento("sfondo", giorniFa: 14)
+        apri(); scheda("Strumenti"); strumento("sfondo", giorniFa: [14, 10, 6])
         let ok = app.descendants(matching: .any)["ritaglio"].firstMatch.waitForExistence(timeout: 60); scatta("73-sfondo")
         XCTAssertTrue(ok, "nessun ritaglio: " + (app.alerts.firstMatch.exists ? app.alerts.firstMatch.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " ") : "nessun messaggio"))
         app.segmentedControls.buttons["Sfocato"].tap(); pausa(0.8); scatta("76-sfondo-sfocato")

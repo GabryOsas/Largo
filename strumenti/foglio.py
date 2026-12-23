@@ -9,7 +9,9 @@ if (d / "manifest.json").exists():
         for a in t["attachments"]:
             f = d / a["exportedFileName"]
             if f.exists() and f.suffix == ".png": shutil.move(f, d / (a["suggestedHumanReadableName"].split("_")[0] + ".png"))
-if (d / "prove.txt").exists(): print((d / "prove.txt").read_text(encoding="utf8")[-2500:])
+if (d / "prove.txt").exists():
+    r = (d / "prove.txt").read_text(encoding="utf8").splitlines(); si = [x for x in r if "' passed (" in x]; no = [x for x in r if "' failed (" in x]
+    print(f"PROVE: {len(si)} passate, {len(no)} fallite"); print("\n".join(x[:500] for x in r if "' failed (" in x or "error:" in x or "Crash" in x))
 f = [p for p in sorted(d.glob("*.png")) if any(p.stem.startswith(x) for x in filtro)]
 print([p.stem for p in f], [p.name for p in d.glob("*.ips")])
 if f:

@@ -52,6 +52,10 @@ struct Album: Identifiable, Hashable {
     /// Quanto è probabile che tu elimini ogni foto, secondo le tue scelte passate.
     @ObservationIgnored private var previsioni: [String: Double] = [:]
     @ObservationIgnored private var ricalcolo: Task<Void, Never>?
+    @ObservationIgnored private var inAttesa = false
+    /// Numero dell'ultimo ricalcolo partito e di quello mostrato: uno vecchio finito tardi non copre uno nuovo.
+    @ObservationIgnored private var partito = 0
+    @ObservationIgnored private var mostrato = 0
     @ObservationIgnored private var rilettura: Task<Void, Never>?
     @ObservationIgnored private var osservo = false
     @ObservationIgnored private lazy var lavoro = Scansione(self)
@@ -145,16 +149,21 @@ struct Album: Identifiable, Hashable {
     // MARK: Calcoli
 
     /// Rifà fasce, categorie e totali. Le richieste ravvicinate diventano una sola.
-    func programmaRicalcolo(dopo attesa: Duration = .milliseconds(200)) {
-        ricalcolo?.cancel()
+    /// L'analisi manda risultati di continuo e passa `calma`: se un ricalcolo è già in programma non lo rimanda, altrimenti non arriverebbe mai.
+    func programmaRicalcolo(dopo attesa: Duration = .milliseconds(200), calma: Bool = false) {
+        if calma, inAttesa { return }
+        ricalcolo?.cancel(); inAttesa = true
         ricalcolo = Task { [weak self] in
             try? await Task.sleep(for: attesa)
             guard !Task.isCancelled else { return }
+            self?.inAttesa = false
             await self?.ricalcola()
         }
     }
 
     private func ricalcola() async {
+        partito += 1
+        let numero = partito
         let pesi = archivio.pesi, analisi = archivio.analisi, scelte = decisioni.scelte, cal = calendario
         let base = tutte, simili = gruppi, copie = copie, aggiunta = aggiunta, soglia = gusti?.soglia ?? 2, previsioni = previsioni, contenuti = archivio.contenuti
         let oggi = Date()
@@ -183,7 +192,8 @@ struct Album: Identifiable, Hashable {
                          giorno: Raccolte.inQuestoGiorno(vive, oggi: oggi, calendario: cal), pieni: Raccolte.giorniPieni(vive, oggi: oggi, calendario: cal),
                          piano: piano, argomenti: Ricerca.argomenti(vive.filter { scelta($0.id) != .elimina }, analisi: analisi, contenuti: contenuti))
         }.value
-        guard !Task.isCancelled else { return }
+        guard numero > mostrato else { return }
+        mostrato = numero
         voci = e.voci; mappa = e.mappa; fasce = e.fasce; inventario = e.inventario; recenti = e.recenti
         byteLibreria = e.byte; pesiPronti = e.pesate; giorno = e.giorno; giorniPieni = e.pieni; piano = e.piano; argomenti = e.argomenti
         sincronizza()
@@ -307,9 +317,9 @@ struct Album: Identifiable, Hashable {
 
     // MARK: Risultati della scansione
 
-    func ricevi(pesi: [(String, Peso)]) { archivio.salvaPesi(pesi); programmaRicalcolo(dopo: .milliseconds(700)) }
-    func ricevi(analisi: [(String, Analisi)]) { archivio.salva(analisi); programmaRicalcolo(dopo: .milliseconds(700)) }
-    func ricevi(contenuti: [(String, Nucleo.Contenuto)]) { archivio.salva(contenuti: contenuti); programmaRicalcolo(dopo: .milliseconds(1_200)) }
+    func ricevi(pesi: [(String, Peso)]) { archivio.salvaPesi(pesi); programmaRicalcolo(dopo: .milliseconds(700), calma: true) }
+    func ricevi(analisi: [(String, Analisi)]) { archivio.salva(analisi); programmaRicalcolo(dopo: .milliseconds(1_200), calma: true) }
+    func ricevi(contenuti: [(String, Nucleo.Contenuto)]) { archivio.salva(contenuti: contenuti); programmaRicalcolo(dopo: .milliseconds(2_500), calma: true) }
     func ricevi(gruppi g: [Gruppo]) { gruppi = g; programmaRicalcolo() }
     func ricevi(copie c: [Gruppo]) { copie = c; programmaRicalcolo() }
     func ricevi(quota: Double?) { quotaLocale = quota }

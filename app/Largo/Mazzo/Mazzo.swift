@@ -28,7 +28,8 @@ import Nucleo
     private(set) var liberati: Int64 = 0
     private var piano = Piano()
     private var passi: [String: Piano.Passo] = [:]
-    private var storia: [(piano: Piano, liberati: Int64)] = []
+    /// Per ogni carta decisa, com'era il piano prima e quanto ha liberato: serve per annullare.
+    private var storia: [String: (piano: Piano, via: Int64)] = [:]
     private unowned let libreria: Libreria
 
     init(_ o: Origine, _ l: Libreria) {
@@ -110,10 +111,10 @@ import Nucleo
 
     /// Conta quanto si è liberato e rimette in ordine quello che manca. La carta che si sta già scoprendo resta dov'è.
     private func aggiornaPiano(_ c: Carta, _ s: [(String, Scelta)]) {
-        guard let p = passi[c.voci[0]] else { return }
-        storia.append((piano, liberati))
         let via = s.reduce(Int64(0)) { $0 + ($1.1 == .elimina ? libreria.voce($1.0)?.peso ?? 0 : 0) }
+        storia[c.id] = (piano, via)
         liberati += via
+        guard let p = passi[c.voci[0]] else { return }
         piano.registra(p, quota: Double(via) / Double(max(1, p.byte)))
         guard indice + 1 < carte.count else { return }
         let resto = carte.dropFirst(indice + 1).compactMap { passi[$0.voci[0]] }
@@ -154,7 +155,7 @@ import Nucleo
         libreria.annulla()
         indice -= 1
         let c = carte[indice]
-        if let x = storia.popLast() { piano = x.piano; liberati = x.liberati }
+        if let x = storia.removeValue(forKey: c.id) { piano = x.piano; liberati -= x.via }
         viste.removeLast(min(c.voci.count, viste.count))
         uscite[c.id] = nil
     }

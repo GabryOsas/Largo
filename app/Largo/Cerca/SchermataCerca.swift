@@ -18,7 +18,7 @@ struct SchermataCerca: View {
         NavigationStack {
             Group {
                 if testo.trimmingCharacters(in: .whitespaces).isEmpty { sfoglia } else if let trovate {
-                    let vive = trovate.filter { libreria.voce($0) != nil }
+                    let via = Set(libreria.cestino), vive = trovate.filter { libreria.voce($0) != nil && !via.contains($0) }
                     if vive.isEmpty { ContentUnavailableView("Nessun risultato", systemImage: "magnifyingglass", description: Text(attesa ?? "Prova con una parola più semplice, un mese o un luogo.")) } else {
                         GrigliaScelta(sezioni: [Sezione(voci: vive)]) { testa(vive) }
                     }

@@ -78,11 +78,18 @@ private struct FondoMappa: View {
 }
 
 enum Inquadratura {
-    /// La zona che contiene tutti i luoghi, con un po' d'aria. Quella automatica si decide prima che le foto siano pronte.
+    /// La zona che contiene i luoghi, con un po' d'aria. Con viaggi in continenti diversi lo schermo non basta e il centro finirebbe nell'oceano:
+    /// si parte da dove hai fotografato di più, con quello che c'è intorno.
     static func tutti(_ l: [Luogo]) -> MapCameraPosition {
-        guard let la = l.map(\.latitudine).min(), let lb = l.map(\.latitudine).max(), let ga = l.map(\.longitudine).min(), let gb = l.map(\.longitudine).max() else { return .automatic }
-        return .region(MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: (la + lb) / 2, longitude: (ga + gb) / 2),
-                                          span: MKCoordinateSpan(latitudeDelta: min(150, max(0.02, (lb - la) * 1.5)), longitudeDelta: min(340, max(0.02, (gb - ga) * 1.4)))))
+        guard let casa = l.max(by: { ($0.voci.count, $0.id) < ($1.voci.count, $1.id) }) else { return .automatic }
+        func zona(_ x: [Luogo]) -> MKCoordinateRegion {
+            let la = x.map(\.latitudine), lo = x.map(\.longitudine)
+            let (a, b, c, d) = (la.min()!, la.max()!, lo.min()!, lo.max()!)
+            return MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: (a + b) / 2, longitude: (c + d) / 2), span: MKCoordinateSpan(latitudeDelta: max(0.05, (b - a) * 1.6), longitudeDelta: max(0.05, (d - c) * 1.6)))
+        }
+        let intera = zona(l)
+        if intera.span.longitudeDelta < 70, intera.span.latitudeDelta < 80 { return .region(intera) }
+        return .region(zona(l.filter { abs($0.longitudine - casa.longitudine) < 20 && abs($0.latitudine - casa.latitudine) < 15 }))
     }
 }
 

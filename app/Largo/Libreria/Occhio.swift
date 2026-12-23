@@ -157,7 +157,7 @@ enum Occhio {
     }
 
     /// Nel simulatore non c'è il motore neurale: si passa dal processore.
-    private static func prepara(_ r: inout some VisionRequest) {
+    static func prepara(_ r: inout some VisionRequest) {
         #if targetEnvironment(simulator)
         for d in MLComputeDevice.allComputeDevices { if case .cpu = d { r.setComputeDevice(d, for: .main) } }
         #endif

@@ -136,7 +136,7 @@ struct SchermataSfondo: View {
                                 case .nero: Color.black
                                 case .sfocato: Image(uiImage: intera).resizable().blur(radius: 18, opaque: true)
                                 }
-                                Image(uiImage: ritaglio).resizable()
+                                Image(uiImage: ritaglio).resizable().accessibilityLabel("Soggetto ritagliato").accessibilityIdentifier("ritaglio")
                             }.frame(width: w, height: h).clipped()
                                 .contentShape(.rect)
                                 .onTapGesture { p in tocca(CGPoint(x: p.x / w, y: 1 - p.y / h)) }
@@ -166,10 +166,13 @@ struct SchermataSfondo: View {
             let i = try await Immagini.intera(a)
             guard let c = Archivista.diritta(i) else { throw Guaio("Non riesco a leggere questa foto.") }
             intera = UIImage(cgImage: c)
-            guard let m = try await GenerateForegroundInstanceMaskRequest().perform(on: c, orientation: nil), !m.allInstances.isEmpty else { throw Guaio("In questa foto non trovo un soggetto da ritagliare.") }
+            var ricerca = GenerateForegroundInstanceMaskRequest(); Occhio.prepara(&ricerca)
+            let trovata: InstanceMaskObservation?
+            do { trovata = try await ricerca.perform(on: c, orientation: nil) } catch is CancellationError { throw CancellationError() } catch { throw Guaio("Il ritaglio non è riuscito su questa foto. Riprova o scegline un'altra.") }
+            guard let m = trovata, !m.allInstances.isEmpty else { throw Guaio("In questa foto non trovo un soggetto da ritagliare.") }
             maschera = m; scelti = m.allInstances
             try rifai()
-        } catch { guaio = error.localizedDescription }
+        } catch { if !(error is CancellationError), !Task.isCancelled { guaio = error.localizedDescription } }
     }
 
     private func tocca(_ p: CGPoint) {

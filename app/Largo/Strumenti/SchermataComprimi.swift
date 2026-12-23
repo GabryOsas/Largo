@@ -149,13 +149,16 @@ struct Confronto: View {
                     .glassEffect(.regular.interactive(), in: .circle).offset(x: w * (taglio - 0.5))
                     .gesture(DragGesture(coordinateSpace: .named("confronto")).onChanged { v in taglio = min(0.98, max(0.02, (v.location.x - (g.size.width - w) / 2) / w)) })
                     .accessibilityElement().accessibilityLabel("Confronto").accessibilityValue("\(Int(taglio * 100)) per cento").accessibilityAdjustableAction { taglio = min(0.98, max(0.02, taglio + ($0 == .increment ? 0.1 : -0.1))) }
-                HStack { Text(etichette.0).opacity(taglio > 0.2 ? 1 : 0); Spacer(); Text(etichette.1).opacity(taglio < 0.8 ? 1 : 0) }
-                    .font(.footnote.weight(.semibold)).sopraFoto().padding(14).frame(width: w, height: h, alignment: .bottom)
+                HStack { targa(etichette.0).opacity(taglio > 0.2 ? 1 : 0); Spacer(); targa(etichette.1).opacity(taglio < 0.8 ? 1 : 0) }
+                    .padding(12).frame(width: w, height: h, alignment: .bottom)
             }
             .frame(width: g.size.width, height: g.size.height).clipped()
             .contentShape(.rect)
             .gesture(MagnifyGesture().updating($zoom) { v, s, _ in s = max(1, min(6, v.magnification)) })
             .coordinateSpace(.named("confronto"))
-        }
+        }.accessibilityElement(children: .contain).accessibilityIdentifier("confronto")
     }
+
+    /// Il fondo scuro serve: su una foto chiara il testo bianco sparisce anche con l'ombra.
+    private func targa(_ t: String) -> some View { Text(t).font(.footnote.weight(.semibold)).foregroundStyle(.white).padding(.horizontal, 7).padding(.vertical, 3).background(.black.opacity(0.5), in: .rect(cornerRadius: 6)) }
 }

@@ -169,14 +169,15 @@ import XCTest
     func testVideo() {
         apri(); scheda("Spazio"); XCTAssertTrue(app.buttons["categoria-video"].waitForExistence(timeout: 120)); cerca("categoria-video"); pausa(1.2)
         app.buttons["scorri-categoria"].tap(); pausa(3); scatta("41-video-mazzo"); app.buttons["chiudi"].tap(); pausa(1)
-        app.buttons["casella"].firstMatch.tap(); pausa(0.4); scatta("42-video-griglia"); app.buttons["comprimi"].tap(); pausa(12); scatta("43-comprimi")
+        app.buttons["casella"].firstMatch.tap(); pausa(0.4); scatta("42-video-griglia"); app.buttons["comprimi"].tap(); XCTAssertTrue(app.descendants(matching: .any)["confronto"].firstMatch.waitForExistence(timeout: 60), "manca l'anteprima della compressione"); pausa(0.5); scatta("43-comprimi")
         app.buttons["avvia-comprimi"].tap(); XCTAssertTrue(sistema.alerts.firstMatch.waitForExistence(timeout: 90), "la compressione non arriva in fondo"); conferma(); pausa(2.5); scatta("44-compresso")
     }
 
     func testRicordi() {
         apri(); scheda("Ricordi"); pausa(2.5); scatta("50-ricordi"); app.swipeUp(); pausa(1); scatta("51-ricordi-2"); app.swipeDown()
         tocca("mappa"); pausa(5); scatta("52-mappa"); let l = app.descendants(matching: .any)["luogo"].firstMatch
-        XCTAssertTrue(l.waitForExistence(timeout: 10) && l.isHittable, "sulla mappa non si vede nessun luogo"); l.tap()
+        XCTAssertTrue(l.waitForExistence(timeout: 10), "sulla mappa non c'è nessun luogo"); let visti = app.descendants(matching: .any).matching(identifier: "luogo").allElementsBoundByIndex.filter(\.isHittable)
+        XCTAssertGreaterThanOrEqual(visti.count, 3, "la mappa è inquadrata male"); visti.first?.tap()
         XCTAssertTrue(app.buttons["luogo-scorri"].waitForExistence(timeout: 6), "toccando un luogo non si apre"); pausa(2); scatta("53-luogo"); indietro()
         let a = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'anno-'")).firstMatch; app.swipeUp(); a.tap(); pausa(3); scatta("54-anno")
         for k in 1...6 { app.swipeLeft(); pausa(1.2); scatta("54-anno-\(k)") }
@@ -189,21 +190,33 @@ import XCTest
         app.buttons["salva-film"].tap(); XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 20)); scatta("62-film-salvato")
     }
 
-    private func strumento(_ s: String) {
+    /// Apre uno strumento e sceglie la foto scattata quel giorno: la prima del selettore era una schermata di testo, inutile per giudicare.
+    private func strumento(_ s: String, giorniFa: Int? = nil) {
         cerca("strumento-\(s)"); pausa(3)
         // Solo le miniature del selettore: gli altri simboli sono i suoi menu.
-        let g = app.images.matching(identifier: "PXGGridLayout-Info").firstMatch
+        let tutte = app.images.matching(identifier: "PXGGridLayout-Info")
+        let f = DateFormatter(); f.locale = Locale(identifier: "it_IT"); f.dateFormat = "d MMMM"
+        let g = giorniFa.map { tutte.matching(NSPredicate(format: "label CONTAINS[c] %@", f.string(from: Calendar.current.date(byAdding: .day, value: -$0, to: Date())!))).firstMatch } ?? tutte.firstMatch
         XCTAssertTrue(g.waitForExistence(timeout: 12), "il selettore non mostra foto: " + app.images.allElementsBoundByIndex.prefix(12).map { "\($0.identifier)|\($0.label)" }.joined(separator: "; ")); g.tap(); pausa(1.5)
     }
 
     func testStrumenti() {
         apri(); scheda("Strumenti"); pausa(1.5); scatta("70-strumenti")
-        strumento("migliora"); XCTAssertTrue(attivo("salva-copia", 100), "Migliora non finisce"); pausa(0.8); scatta("71-migliora"); app.buttons["Chiudi"].firstMatch.tap(); pausa(1)
-        strumento("colora"); XCTAssertTrue(attivo("salva-copia", 100), "Colora non finisce"); pausa(0.8); scatta("72-colora"); app.buttons["salva-copia"].tap(); XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 15)); app.alerts.buttons.firstMatch.tap(); pausa(1)
-        strumento("sfondo"); pausa(8); scatta("73-sfondo"); if app.alerts.firstMatch.exists { app.alerts.buttons.firstMatch.tap() } else { app.buttons["Chiudi"].firstMatch.tap() }; pausa(1)
+        strumento("migliora", giorniFa: 14); XCTAssertTrue(attivo("salva-copia", 100), "Migliora non finisce"); pausa(0.8); scatta("71-migliora")
+        // La modifica dell'originale passa dalla conferma di iOS.
+        app.buttons["Modifica l'originale"].tap(); conferma(); XCTAssertTrue(app.alerts["Originale modificato"].waitForExistence(timeout: 20), "la modifica non riesce"); app.alerts.buttons.firstMatch.tap(); pausa(1)
+        strumento("colora", giorniFa: 9); XCTAssertTrue(attivo("salva-copia", 100), "Colora non finisce"); pausa(0.8); scatta("72-colora"); app.buttons["salva-copia"].tap(); XCTAssertTrue(app.alerts["Copia salvata in Foto"].waitForExistence(timeout: 15)); app.alerts.buttons.firstMatch.tap(); pausa(1)
     }
 
-    func testTaglia() { apri(); scheda("Strumenti"); strumento("taglia"); pausa(4); scatta("74-taglia"); app.segmentedControls.buttons["Dividi"].tap(); pausa(0.8); scatta("75-dividi") }
+    func testSfondo() {
+        apri(); scheda("Strumenti"); strumento("sfondo", giorniFa: 14)
+        let ok = app.descendants(matching: .any)["ritaglio"].firstMatch.waitForExistence(timeout: 60); scatta("73-sfondo")
+        XCTAssertTrue(ok, "nessun ritaglio: " + (app.alerts.firstMatch.exists ? app.alerts.firstMatch.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " ") : "nessun messaggio"))
+        app.segmentedControls.buttons["Sfocato"].tap(); pausa(0.8); scatta("76-sfondo-sfocato")
+        app.buttons["Salva in Foto"].tap(); XCTAssertTrue(app.alerts["Salvata in Foto"].waitForExistence(timeout: 20), "il ritaglio non si salva"); app.alerts.buttons.firstMatch.tap()
+    }
+
+    func testTaglia() { apri(); scheda("Strumenti"); strumento("taglia"); pausa(4); scatta("74-taglia"); XCTAssertFalse(app.buttons["strumento-migliora"].isHittable, "sotto si vede la schermata Strumenti"); app.segmentedControls.buttons["Dividi"].tap(); pausa(0.8); scatta("75-dividi") }
 
     /// Luminosità media di una riga di sfondo in alto a sinistra, da 0 a 1.
     private func chiarore() -> Double {

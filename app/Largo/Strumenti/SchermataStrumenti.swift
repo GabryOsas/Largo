@@ -46,13 +46,15 @@ struct SchermataStrumenti: View {
         }
         .alert("Largo non può aprirla", isPresented: $fuori) { Button("OK") {} } message: { Text("Non è nella tua libreria: forse sta in un album condiviso, oppure Largo vede solo alcune foto.") }
         .fullScreenCover(item: $lavoro) { l in
-            switch l.attrezzo {
+            Group { switch l.attrezzo {
             case .comprimi: SchermataComprimi(ids: l.foto)
             case .taglia: SchermataTaglia(id: l.foto[0])
             case .migliora: SchermataRitocco(tipo: .migliora, id: l.foto[0])
             case .colora: SchermataRitocco(tipo: .colora, id: l.foto[0])
             case .sfondo: SchermataSfondo(id: l.foto[0])
-            }
+            } }
+            // Senza un fondo proprio, sotto si vedeva la schermata Strumenti.
+            .background(Color(.systemBackground).ignoresSafeArea()).presentationBackground(Color(.systemBackground))
         }
     }
 

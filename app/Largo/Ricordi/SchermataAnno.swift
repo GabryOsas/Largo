@@ -72,7 +72,7 @@ struct SchermataAnno: View {
                 }.foregroundStyle(.white).padding(.bottom, 40).tag(6)
             }
         }
-        .tabViewStyle(.page(indexDisplayMode: .always)).ignoresSafeArea(edges: .top)
+        .tabViewStyle(.page(indexDisplayMode: .always)).ignoresSafeArea()
     }
 
     private func cifra(_ t: String, _ c: CGFloat) -> some View { Text(t).font(.largo(c, .black)).lineLimit(1).minimumScaleFactor(0.4) }

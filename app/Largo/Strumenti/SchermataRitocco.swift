@@ -118,6 +118,7 @@ struct SchermataSfondo: View {
     @State private var maschera: InstanceMaskObservation?
     @State private var copia: URL?
     @State private var scelti = IndexSet()
+    @State private var ritaglia = false
     @State private var salva = false
     @State private var guaio: String?
     @State private var fatto: String?
@@ -149,7 +150,7 @@ struct SchermataSfondo: View {
                     HStack(spacing: 10) {
                         PulsanteGrande("Salva in Foto", lavora: salva) { registra() }
                         if let copia { ShareLink(item: copia) { Image(systemName: "square.and.arrow.up").font(.headline).frame(width: 34, height: 34) }.buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large) }
-                    }.disabled(ritaglio == nil)
+                    }.disabled(ritaglio == nil || ritaglia)
                 }.padding(.horizontal, Misure.margine).padding(.vertical, 14)
             }
             .navigationTitle("Togli lo sfondo").navigationBarTitleDisplayMode(.inline)
@@ -166,12 +167,11 @@ struct SchermataSfondo: View {
             let i = try await Immagini.intera(a)
             guard let c = Archivista.diritta(i) else { throw Guaio("Non riesco a leggere questa foto.") }
             intera = UIImage(cgImage: c)
-            var ricerca = GenerateForegroundInstanceMaskRequest(); Occhio.prepara(&ricerca)
             let trovata: InstanceMaskObservation?
-            do { trovata = try await ricerca.perform(on: c, orientation: nil) } catch is CancellationError { throw CancellationError() } catch { throw Guaio("Il ritaglio non è riuscito su questa foto. Riprova o scegline un'altra.") }
-            guard let m = trovata, !m.allInstances.isEmpty else { throw Guaio("In questa foto non trovo un soggetto da ritagliare.") }
+            do { trovata = try await Occhio.soggetti(c) } catch is CancellationError { throw CancellationError() } catch { throw Guaio("Il ritaglio non è riuscito su questa foto. Riprova o scegline un'altra.") }
+            guard let m = trovata else { throw Guaio("In questa foto non trovo un soggetto da ritagliare.") }
             maschera = m; scelti = m.allInstances
-            try rifai()
+            try await rifai()
         } catch { if !(error is CancellationError), !Task.isCancelled { guaio = error.localizedDescription } }
     }
 
@@ -182,14 +182,17 @@ struct SchermataSfondo: View {
         let nuovi = scelti.isSuperset(of: i) ? scelti.subtracting(i) : scelti.union(i)
         guard !nuovi.isEmpty else { return }
         Vibra.tieni(); scelti = nuovi
-        do { try rifai() } catch { guaio = error.localizedDescription }
+        Task { do { try await rifai() } catch { guaio = error.localizedDescription } }
     }
 
-    private func rifai() throws {
+    /// Fuori dal filo principale: su una foto da 48 megapixel il ritaglio bloccherebbe lo schermo.
+    private func rifai() async throws {
         guard let maschera, let c = intera?.cgImage else { return }
-        let b = try maschera.generateMaskedImage(for: scelti, imageFrom: ImageRequestHandler(c), croppedToInstancesExtent: false)
-        let i = CIImage(cvPixelBuffer: b)
-        guard let r = CIContext().createCGImage(i, from: i.extent) else { throw Guaio("Memoria insufficiente.") }
+        let chi = scelti
+        ritaglia = true; defer { if chi == scelti { ritaglia = false } }
+        let r = try await Task.detached(priority: .userInitiated) { try Occhio.ritaglia(maschera, chi, da: c) }.value
+        guard chi == scelti else { return }
+        guard let r else { throw Guaio("Memoria insufficiente.") }
         let nuovo = UIImage(cgImage: r)
         ritaglio = nuovo
         if let copia { try? FileManager.default.removeItem(at: copia) }

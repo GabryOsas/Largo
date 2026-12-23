@@ -157,6 +157,18 @@ enum Occhio {
     }
 
     /// Nel simulatore non c'è il motore neurale: si passa dal processore.
+    /// I soggetti in primo piano, separati uno dall'altro. Nessuno: nil.
+    static func soggetti(_ c: CGImage) async throws -> InstanceMaskObservation? {
+        var r = GenerateForegroundInstanceMaskRequest(); prepara(&r)
+        let m = try await r.perform(on: c, orientation: nil)
+        return (m?.allInstances.isEmpty ?? true) ? nil : m
+    }
+
+    static func ritaglia(_ m: InstanceMaskObservation, _ chi: IndexSet, da c: CGImage) throws -> CGImage? {
+        let i = CIImage(cvPixelBuffer: try m.generateMaskedImage(for: chi, imageFrom: ImageRequestHandler(c), croppedToInstancesExtent: false))
+        return CIContext().createCGImage(i, from: i.extent)
+    }
+
     static func prepara(_ r: inout some VisionRequest) {
         #if targetEnvironment(simulator)
         for d in MLComputeDevice.allComputeDevices { if case .cpu = d { r.setComputeDevice(d, for: .main) } }

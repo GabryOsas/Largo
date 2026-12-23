@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       campioni: { description: "Numero della prova da cui prendere le foto", type: string, required: true }
+      sfondo: { description: "Prova solo il ritaglio dei soggetti, su macOS", type: boolean, default: false }
       quali: { description: "Solo i file che corrispondono (espressione di grep)", type: string, default: "." }
 permissions:
   contents: read
@@ -21,10 +22,16 @@ jobs:
           mkdir -p lavoro esito && for f in nucleo/Sources/Nucleo/*.swift app/Largo/Libreria/Occhio.swift; do sed '/^import Nucleo$/d' "$f" > lavoro/$(basename "$f"); done
           cp strumenti/misura/main.swift lavoro/
           xcrun --sdk macosx swiftc -O -swift-version 5 -target arm64-apple-macos27.0 lavoro/*.swift -o misura-mac 2>&1 | grep error: || true
+          if [ "${{ inputs.sfondo }}" = true ]; then test -x misura-mac; exit; fi
           xcrun --sdk iphonesimulator swiftc -O -swift-version 5 -target arm64-apple-ios27.0-simulator lavoro/*.swift -o misura-sim 2>&1 | grep error: || true
           test -x misura-mac && test -x misura-sim
           gh release download risorse -p dettaglio.zip && unzip -q dettaglio.zip -d modello && xcrun coremlc compile "$(find modello -name '*.mlpackage' -maxdepth 3 | head -1)" modello
+      - if: inputs.sfondo
+        run: |
+          mkdir poche && ls campioni | grep -E '${{ inputs.quali }}' | while read -r f; do cp "campioni/$f" poche/; done
+          SFONDO=1 ./misura-mac poche esito/niente.json 2>&1 | tee esito/sfondo.txt
       - name: Misura su macOS e nel simulatore
+        if: ${{ !inputs.sfondo }}
         run: |
           U=$(xcrun simctl list devices available -j | python3 -c 'import json,re,sys; d=json.load(sys.stdin)["devices"]; print([x["udid"] for r in sorted(d) if "iOS" in r for x in d[r] if re.fullmatch(r"iPhone \d+ Pro", x["name"])][-1])')
           mkdir poche && ls campioni | grep -E '${{ inputs.quali }}' | while read -r f; do cp "campioni/$f" poche/; done; ls poche | wc -l

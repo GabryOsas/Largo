@@ -108,24 +108,30 @@ struct SchermataMappa: View {
     @State private var posizione = MapCameraPosition.automatic
     @State private var inquadrata = false
     @State private var riquadro = CGRect.zero
+    @State private var registro = ""
 
     var body: some View { MapReader { cartina($0) } }
 
-    /// Su uno schermo alto MapKit mostra meno della zona richiesta e taglia le foto ai lati. Si guarda dove finiscono davvero e si allarga finché ci stanno.
+    /// Con una zona MapKit taglia le foto ai lati su uno schermo alto. Si imposta la distanza della camera e la si corregge guardando dove finiscono davvero.
     private func inquadra(_ l: [Luogo], _ m: MapProxy) async {
         let vicini = Inquadratura.vicini(l)
-        guard var z = Inquadratura.zona(vicini) else { return }
-        posizione = .region(z)
-        for _ in 0..<6 {
-            try? await Task.sleep(for: .milliseconds(200))
-            guard !posizione.positionedByUser, scelto == nil, riquadro.width > 120, riquadro.height > 160 else { return }
+        guard let z = Inquadratura.zona(vicini) else { return }
+        let alto = z.span.latitudeDelta * 111_000, largo = z.span.longitudeDelta * 111_000 * cos(z.center.latitude * .pi / 180)
+        var d = max(4_000, max(alto, largo * 2)) / 0.54
+        posizione = .camera(MapCamera(centerCoordinate: z.center, distance: d))
+        for _ in 0..<12 {
+            try? await Task.sleep(for: .milliseconds(250))
             let fuori = vicini.map { v -> Double in
                 guard let p = m.convert(CLLocationCoordinate2D(latitude: v.latitudine, longitude: v.longitudine), to: .global) else { return 1.4 }
-                return max(abs(p.x - riquadro.midX) / (riquadro.width / 2 - 40), abs(p.y - riquadro.midY) / (riquadro.height / 2 - 50))
+                return max(abs(p.x - riquadro.midX) / max(60, riquadro.width / 2 - 40), abs(p.y - riquadro.midY) / max(60, riquadro.height / 2 - 50))
             }.max() ?? 1
-            guard fuori > 1.01 else { return }
-            z.span = MKCoordinateSpan(latitudeDelta: min(120, z.span.latitudeDelta * fuori * 1.02), longitudeDelta: min(250, z.span.longitudeDelta * fuori * 1.02))
-            posizione = .region(z)
+            #if DEBUG
+            registro += String(format: "%.2f a %.0f km, riquadro %.0fx%.0f%@; ", fuori, d / 1000, riquadro.width, riquadro.height, posizione.positionedByUser ? ", utente" : "")
+            #endif
+            guard !posizione.positionedByUser, scelto == nil else { return }
+            guard fuori > 1.01 || (vicini.count > 1 && fuori < 0.7) else { continue }
+            d = min(30_000_000, max(4_000, d * fuori / 0.92))
+            posizione = .camera(MapCamera(centerCoordinate: z.center, distance: d))
         }
     }
 
@@ -170,6 +176,9 @@ struct SchermataMappa: View {
                 .task(id: l.id) { nome = nil; nome = await Posti.nome(CLLocation(latitude: l.latitudine, longitude: l.longitudine)) }
             }
         }
+        #if DEBUG
+        .overlay(alignment: .topLeading) { Color.clear.frame(width: 2, height: 2).accessibilityElement().accessibilityLabel(registro).accessibilityIdentifier("mappa-registro") }
+        #endif
         .navigationTitle("Mappa").navigationBarTitleDisplayMode(.inline).toolbar(.hidden, for: .tabBar)
     }
 }

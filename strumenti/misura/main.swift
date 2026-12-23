@@ -17,6 +17,20 @@ func apri(_ u: URL, _ lato: Int) -> CGImage? {
 
 var righe: [[String: Any]] = []
 let via = Date()
+// "Togli lo sfondo" con lo stesso codice dell'app: nel simulatore il modello non gira.
+if ProcessInfo.processInfo.environment["SFONDO"] != nil {
+    for u in file {
+        guard let c = apri(u, 1200) else { continue }
+        let t = Date(), nome = u.deletingPathExtension().lastPathComponent
+        do {
+            guard let m = try await Occhio.soggetti(c) else { print(nome, "nessun soggetto"); continue }
+            guard let r = try Occhio.ritaglia(m, m.allInstances, da: c) else { print(nome, "ritaglio vuoto"); continue }
+            print(nome, "soggetti", m.allInstances.count, "misure", c.width, c.height, "ritaglio", r.width, r.height, String(format: "%.2f s", Date().timeIntervalSince(t)))
+            if let d = CGImageDestinationCreateWithURL(uscita.deletingLastPathComponent().appendingPathComponent("sfondo-\(nome).png") as CFURL, "public.png" as CFString, 1, nil) { CGImageDestinationAddImage(d, r, nil); CGImageDestinationFinalize(d) }
+        } catch { print(nome, "errore", error) }
+    }
+    exit(0)
+}
 for u in file {
     guard let c = apri(u, Occhio.latoMiniatura) else { print("illeggibile", u.lastPathComponent); continue }
     var r: [String: Any] = ["nome": u.deletingPathExtension().lastPathComponent, "w": c.width, "h": c.height]

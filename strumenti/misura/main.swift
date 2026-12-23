@@ -17,20 +17,6 @@ func apri(_ u: URL, _ lato: Int) -> CGImage? {
 
 var righe: [[String: Any]] = []
 let via = Date()
-// "Togli lo sfondo" con lo stesso codice dell'app: nel simulatore il modello non gira.
-if ProcessInfo.processInfo.environment["SFONDO"] != nil {
-    for u in file {
-        guard let c = apri(u, 1200) else { continue }
-        let t = Date(), nome = u.deletingPathExtension().lastPathComponent
-        do {
-            guard let m = try await Occhio.soggetti(c) else { print(nome, "nessun soggetto"); continue }
-            guard let r = try Occhio.ritaglia(m, m.allInstances, da: c) else { print(nome, "ritaglio vuoto"); continue }
-            print(nome, "soggetti", m.allInstances.count, "misure", c.width, c.height, "ritaglio", r.width, r.height, String(format: "%.2f s", Date().timeIntervalSince(t)))
-            if let d = CGImageDestinationCreateWithURL(uscita.deletingLastPathComponent().appendingPathComponent("sfondo-\(nome).png") as CFURL, "public.png" as CFString, 1, nil) { CGImageDestinationAddImage(d, r, nil); CGImageDestinationFinalize(d) }
-        } catch { print(nome, "errore", error) }
-    }
-    exit(0)
-}
 for u in file {
     guard let c = apri(u, Occhio.latoMiniatura) else { print("illeggibile", u.lastPathComponent); continue }
     var r: [String: Any] = ["nome": u.deletingPathExtension().lastPathComponent, "w": c.width, "h": c.height]
@@ -62,21 +48,3 @@ for u in file {
 }
 print("\(righe.count) immagini in \(Date().timeIntervalSince(via)) s, revisione \(GenerateImageFeaturePrintRequest().revision)")
 try JSONSerialization.data(withJSONObject: righe).write(to: uscita)
-
-// Quanto impiega il modello "Dettaglio" su un riquadro, con e senza acceleratori.
-if CommandLine.arguments.count > 3 {
-    for (nome, dove) in [("solo processore", MLComputeUnits.cpuOnly), ("tutto", .all)] {
-        #if targetEnvironment(simulator)
-        if dove == .all { continue }
-        #endif
-        do {
-            let g = MLModelConfiguration(); g.computeUnits = dove
-            let t0 = Date(), m = try await MLModel.load(contentsOf: URL(fileURLWithPath: CommandLine.arguments[3]), configuration: g), t1 = Date()
-            let k = m.modelDescription.inputDescriptionsByName.keys.first!, x = try MLMultiArray(shape: [1, 3, 256, 256], dataType: .float32)
-            for i in 0..<x.count { x[i] = 0.5 }
-            var tempi: [Double] = []
-            for _ in 0..<3 { let t = Date(); _ = try await m.prediction(from: MLDictionaryFeatureProvider(dictionary: [k: x])); tempi.append(Date().timeIntervalSince(t)) }
-            print("Dettaglio,", nome, "- apertura", t1.timeIntervalSince(t0), "s, riquadri", tempi)
-        } catch { print("Dettaglio,", nome, "errore:", error) }
-    }
-}

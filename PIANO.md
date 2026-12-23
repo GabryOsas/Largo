@@ -33,7 +33,7 @@ Studiata su App Store, sito ufficiale, guida e recensioni (dicembre 2026).
 | Mappa dei luoghi | sì | Sì |
 | Film del mese con musica | sì | Sì, tagliato a tempo |
 | Riepilogo dell'anno | sì | Sì |
-| Migliora foto, colora, togli sfondo | sì | Sì, tutto sul telefono |
+| Migliora foto, colora, togli sfondo | sì | **No, tolti il 23 dicembre su richiesta**: non liberano spazio, anzi aggiungono copie, e il solo Colora pesava 59 MB |
 | Comprimi, taglia e dividi video | sì | Sì, con stima del risparmio prima di iniziare |
 | Widget e serie | | Sì |
 | Statistiche, tema, avanzamento automatico | | Sì |
@@ -77,7 +77,6 @@ Fonti: Human Interface Guidelines, Adopting Liquid Glass.
 | **Nucleo**: decisioni, gruppi, foto migliore, gusti, serie, contatti, file | `nucleo/`, Swift puro | Sul PC, `bash strumenti/provanucleo.sh` |
 | **App**: Foto, Vision, video, schermate | `app/Largo` | Simulatore su GitHub |
 | **Widget** | `app/Widget` | Simulatore e telefono |
-| Modelli per migliorare e colorare | Real-ESRGAN general x4v3 (BSD-3), DDColor tiny (Apache-2.0) | Preparati su GitHub |
 
 Le decisioni vanno su disco in un registro a cui si aggiunge soltanto: se l'app viene chiusa a metà non si perde nulla.
 
@@ -88,8 +87,8 @@ Compilazione su GitHub (`GabryOsas/Largo`, privato), sempre a comando. Minuti Ma
 | `Controllo` | Controlla i tipi di tutto il codice (`strumenti/controllo.sh`, si legge con `strumenti/esito.sh`) | 1 |
 | `Largo iOS`, `prove` | Riempie un simulatore con foto e video veri (`strumenti/campioni.py`), usa l'app con le dita (`app/ProveUI`) e salva le schermate | 6-12 |
 | `Largo iOS`, `ipa` | Prepara `Largo.ipa` per iloader | 3-4 |
-| `Misura` | Impronte vere di Vision su macOS e nel simulatore, per scegliere le soglie. Con `sfondo` prova "Togli lo sfondo", che nel simulatore non parte | 1-9 |
-| `Risorse` | Prepara modelli e musiche nella release `risorse` (gira su Linux) | 0 |
+| `Misura` | Impronte vere di Vision su macOS e nel simulatore, per scegliere le soglie. | 3-9 |
+| `Risorse` | Prepara le musiche nella release `risorse` (gira su Linux) | 0 |
 
 L'icona nasce da `strumenti/icona.py`: disegno scelto con Nano Banana, un paesaggio in tre fasce con quella in mezzo che se ne va.
 

@@ -190,50 +190,14 @@ import XCTest
         app.buttons["salva-film"].tap(); XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 20)); scatta("62-film-salvato")
     }
 
-    /// Apre uno strumento e sceglie una foto scattata uno di quei giorni. Il selettore è di Apple: scrive le date in inglese e mostra solo le foto a schermo.
-    private func strumento(_ s: String, giorniFa: [Int] = []) {
+    /// Apre uno strumento e sceglie il primo video. Il selettore è di Apple.
+    private func strumento(_ s: String) {
         cerca("strumento-\(s)"); pausa(3)
-        let tutte = app.images.matching(identifier: "PXGGridLayout-Info")
-        XCTAssertTrue(tutte.firstMatch.waitForExistence(timeout: 12), "il selettore è vuoto"); scatta("69-selettore-\(s)")
-        let f = DateFormatter(); f.locale = Locale(identifier: "en_US"); f.dateFormat = "MMMM d,"
-        func data(_ g: Int) -> String { f.string(from: Calendar.current.date(byAdding: .day, value: -g, to: Date())!) }
-        // Le schermate di testo finte sono di questi giorni: non servono per giudicare.
-        let finte = [2, 7, 12, 17, 22].map(data)
-        for k in 0..<7 {
-            let viste = tutte.allElementsBoundByIndex.filter(\.isHittable)
-            let giusta = giorniFa.prefix(k < 3 ? 1 : 9).lazy.compactMap { g in viste.first { $0.label.contains(data(g)) } }.first ?? (giorniFa.isEmpty || k == 6 ? viste.first { v in !finte.contains { v.label.contains($0) } } : nil)
-            if let g = giusta { print("SCELTA \(s): \(g.label)"); g.tap(); pausa(1.5); return }
-            k < 3 ? app.swipeUp(velocity: .slow) : app.swipeDown(velocity: .slow); pausa(0.8)
-        }
-        XCTFail("nessuna foto adatta: " + tutte.allElementsBoundByIndex.map(\.label).joined(separator: "; "))
+        let v = app.images.matching(identifier: "PXGGridLayout-Info").firstMatch
+        XCTAssertTrue(v.waitForExistence(timeout: 12), "il selettore è vuoto"); scatta("69-selettore"); v.tap(); pausa(1.5)
     }
 
-    func testStrumenti() {
-        apri(); scheda("Strumenti"); pausa(1.5); scatta("70-strumenti")
-        strumento("migliora", giorniFa: [14, 10, 6]); XCTAssertTrue(attivo("salva-copia", 100), "Migliora non finisce"); pausa(0.8); scatta("71-migliora")
-        // La modifica dell'originale passa dalla conferma di iOS.
-        app.buttons["Modifica l'originale"].tap(); let limite = Date().addingTimeInterval(25)
-        while Date() < limite, !sistema.alerts.firstMatch.exists, !app.alerts.firstMatch.exists { pausa(0.3) }
-        scatta("71-migliora-modifica"); if sistema.alerts.firstMatch.exists, !app.alerts.firstMatch.exists { conferma() }
-        XCTAssertTrue(app.alerts["Originale modificato"].waitForExistence(timeout: 20), "la modifica non riesce"); app.alerts.buttons.firstMatch.tap(); pausa(1)
-        strumento("colora", giorniFa: [9]); XCTAssertTrue(attivo("salva-copia", 100), "Colora non finisce"); pausa(0.8); scatta("72-colora"); app.buttons["salva-copia"].tap(); XCTAssertTrue(app.alerts["Copia salvata in Foto"].waitForExistence(timeout: 15)); app.alerts.buttons.firstMatch.tap(); pausa(1)
-    }
-
-    func testSfondo() {
-        apri(); scheda("Strumenti"); strumento("sfondo", giorniFa: [14, 10, 6])
-        let ritaglio = app.descendants(matching: .any)["ritaglio"].firstMatch, limite = Date().addingTimeInterval(60)
-        while Date() < limite, !ritaglio.exists, !app.alerts.firstMatch.exists { pausa(0.4) }
-        let ok = ritaglio.exists; scatta("73-sfondo")
-        // Il modello di Apple che separa i soggetti non gira nel simulatore: il ritaglio si prova su macOS (`Misura`, sfondo). Qui conta che l'errore sia comprensibile e si possa uscire.
-        guard ok else {
-            let a = app.alerts["Non riuscito"]; XCTAssertTrue(a.exists, "né ritaglio né messaggio"); XCTAssertTrue(a.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Il ritaglio non è riuscito'")).firstMatch.exists)
-            print("SCELTA sfondo: il ritaglio non parte nel simulatore"); a.buttons.firstMatch.tap(); XCTAssertTrue(app.buttons["strumento-sfondo"].waitForExistence(timeout: 6)); return
-        }
-        app.segmentedControls.buttons["Sfocato"].tap(); pausa(0.8); scatta("76-sfondo-sfocato")
-        app.buttons["Salva in Foto"].tap(); XCTAssertTrue(app.alerts["Salvata in Foto"].waitForExistence(timeout: 20), "il ritaglio non si salva"); app.alerts.buttons.firstMatch.tap()
-    }
-
-    func testTaglia() { apri(); scheda("Strumenti"); strumento("taglia"); pausa(4); scatta("74-taglia"); XCTAssertFalse(app.buttons["strumento-migliora"].isHittable, "sotto si vede la schermata Strumenti"); app.segmentedControls.buttons["Dividi"].tap(); pausa(0.8); scatta("75-dividi") }
+    func testTaglia() { apri(); scheda("Strumenti"); pausa(1.5); scatta("70-strumenti"); XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'strumento-'")).count, 2, "restano solo Comprimi e Taglia"); strumento("taglia"); pausa(4); scatta("74-taglia"); XCTAssertFalse(app.buttons["strumento-comprimi"].isHittable, "sotto si vede la schermata Strumenti"); app.segmentedControls.buttons["Dividi"].tap(); pausa(0.8); scatta("75-dividi") }
 
     /// Luminosità media di una riga di sfondo in alto a sinistra, da 0 a 1.
     private func chiarore() -> Double {

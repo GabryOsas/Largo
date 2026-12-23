@@ -18,7 +18,6 @@ struct SchermataGuida: View {
 
     var body: some View {
         List {
-            Section { Text("Ogni app gestisce i suoi dati: questi sono i passaggi per svuotarli.").foregroundStyle(.secondary).listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4)) }
             ForEach(Self.voci.filter { v in v.sempre || (v.apri.flatMap(URL.init).map { UIApplication.shared.canOpenURL($0) } ?? false) }) { v in
                 Section {
                     ForEach(Array(v.passi.enumerated()), id: \.offset) { i, p in

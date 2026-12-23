@@ -7,9 +7,8 @@ from PIL import Image, ImageDraw, ImageFont
 FOGLI = {
     "1 Foto": [("01-casa", "Foto"), ("02-casa-mesi", "Mesi"), ("10-mazzo", "Si scorre"), ("22-verso-elimina", "A sinistra elimini"), ("24-gruppo", "Scatti simili"), ("11-informazioni", "Informazioni"), ("12-riepilogo", "Prima di eliminare"), ("17-fatto", "Fatto")],
     "2 Spazio": [("31-spazio", "Spazio"), ("33-spazio-3", "Spazio, più in basso"), ("34-copie", "Copie identiche"), ("35-simili", "Scatti simili"), ("36-screenshot-scelti", "Screenshot"), ("37-difettose", "Venute male"), ("90-obiettivo", "Quanto liberare"), ("92-obiettivo-avanza", "Verso il traguardo")],
-    "3 Video e altri dati": [("42-video-griglia", "Video pesanti"), ("43-comprimi", "Comprimi"), ("44-compresso", "Compresso"), ("74-taglia", "Taglia"), ("49-file-conferma", "File doppi"), ("45-contatti", "Contatti doppi"), ("40-guida", "Le altre app"), ("04-impostazioni", "Impostazioni")],
-    "4 Ricordi": [("50-ricordi", "Ricordi"), ("61-film", "Il film del mese"), ("53-luogo", "Mappa"), ("54-anno", "Il tuo anno"), ("54-anno-1", ""), ("54-anno-2", ""), ("54-anno-4", ""), ("54-anno-6", "Le tue nove")],
-    "5 Cerca e tema scuro": [("94-cerca", "Cerca"), ("95-cerca-testo", "Trova il testo nelle foto"), ("97-cerca-video", "Trova per peso"), ("94-argomento", "Un argomento"), ("82-casa-scura", "Foto, scuro"), ("83-spazio-scuro", "Spazio, scuro"), ("85-ricordi-scuro", "Ricordi, scuro"), ("80-casa-grande", "Testo ingrandito")],
+    "3 Video e altri dati": [("42-video-griglia", "Video pesanti"), ("43-comprimi", "Comprimi"), ("74-taglia", "Taglia"), ("76-taglia-fatto", "Accorciato"), ("49-file-conferma", "File doppi"), ("45-contatti", "Contatti doppi"), ("40-guida", "Le altre app"), ("04-impostazioni", "Impostazioni")],
+    "4 Scuro e testo grande": [("82-casa-scura", "Foto, scuro"), ("83-spazio-scuro", "Spazio, scuro"), ("80-casa-grande", "Foto, testo grande"), ("81-spazio-grande", "Spazio, testo grande")],
 }
 W, H, G, M = 460, 1000, 44, 70
 carattere = ImageFont.truetype("C:/Windows/Fonts/segoeui.ttf", 26)

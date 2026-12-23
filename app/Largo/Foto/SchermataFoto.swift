@@ -1,7 +1,7 @@
 import SwiftUI
 import Nucleo
 
-/// La casa: i ricordi di oggi, due modi veloci per cominciare, gli album e tutti i mesi.
+/// La casa: le foto di oggi, due modi veloci per cominciare, gli album e tutti i mesi.
 struct SchermataFoto: View {
     var spazio: Namespace.ID
     @Environment(Libreria.self) private var libreria
@@ -181,7 +181,7 @@ private struct Oggi: View {
                 HStack(alignment: .bottom, spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(Date().giornoMese).font(.subheadline.weight(.semibold))
-                        Text(quante > 0 ? "In questo giorno" : "Oggi nessun ricordo").largo(27, .heavy).lineLimit(1).minimumScaleFactor(0.6)
+                        Text(quante > 0 ? "In questo giorno" : "Trenta a caso").largo(27, .heavy).lineLimit(1).minimumScaleFactor(0.6)
                         Text(sotto(quante)).font(.subheadline)
                     }
                     Spacer(minLength: 0)
@@ -199,7 +199,7 @@ private struct Oggi: View {
     }
 
     private func sotto(_ n: Int) -> String {
-        if n == 0 { return "Pescane 30 a caso da tutta la libreria" }
+        if n == 0 { return "Oggi niente dagli anni passati" }
         if libreria.giornoFatto { return "Fatto. Ci rivediamo domani." }
         let anni = libreria.giorno.map(\.anno)
         return "\(Formati.numero(n)) foto " + (anni.count == 1 ? "del \(anni[0])" : "dal \(anni.last!) al \(anni[0])")

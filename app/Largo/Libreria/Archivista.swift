@@ -153,31 +153,6 @@ enum Archivista {
         }
     }
 
-    static func preferita(_ a: PHAsset, _ si: Bool) async throws {
-        try await PHPhotoLibrary.shared().performChanges { @Sendable in PHAssetChangeRequest(for: a).isFavorite = si }
-    }
-
-    /// Salva un nuovo elemento con la data, il luogo, il preferito e gli album di quello di partenza. Restituisce il nuovo identificatore.
-    static func salva(foto: URL? = nil, video: URL? = nil, come a: PHAsset?, sposta: Bool = false) async throws -> String {
-        final class Nuovo: @unchecked Sendable { var id: String? }
-        let n = Nuovo()
-        let album: [PHAssetCollection] = a.map { a in
-            let c = PHAssetCollection.fetchAssetCollectionsContaining(a, with: .album, options: nil)
-            return (0..<c.count).map { c.object(at: $0) }.filter { $0.canPerform(.addContent) }
-        } ?? []
-        try await PHPhotoLibrary.shared().performChanges { @Sendable in
-            let r = PHAssetCreationRequest.forAsset()
-            let o = PHAssetResourceCreationOptions(); o.shouldMoveFile = sposta
-            if let foto { r.addResource(with: .photo, fileURL: foto, options: o) }
-            if let video { r.addResource(with: .video, fileURL: video, options: o) }
-            if let a { r.creationDate = a.creationDate; r.location = a.location; r.isFavorite = a.isFavorite }
-            n.id = r.placeholderForCreatedAsset?.localIdentifier
-            if let p = r.placeholderForCreatedAsset { for c in album { PHAssetCollectionChangeRequest(for: c)?.addAssets([p] as NSArray) } }
-        }
-        guard let id = n.id else { throw Guaio("Foto non ha confermato il salvataggio.") }
-        return id
-    }
-
     /// Mette i file nuovi al posto degli originali in un'unica operazione: o avviene tutto, o non cambia niente.
     /// iOS chiede conferma una volta sola; rispondendo di no non resta nessuna copia.
     static func sostituisci(_ coppie: [(vecchio: PHAsset, nuovo: URL)]) async throws {

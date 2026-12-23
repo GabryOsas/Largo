@@ -57,6 +57,27 @@ public struct Appunto: Sendable, Equatable {
 }
 
 /// Testo senza accenti e maiuscole, per confrontare le parole.
+/// Quello che si è capito leggendo uno screenshot. Il testo non si conserva: basta sapere che cos'è e quando scade.
+public struct Contenuto: Sendable, Equatable {
+    /// Vero se il testo è stato cercato, anche quando non ce n'è.
+    public var letto: Bool
+    public var appunto: Appunto?
+    public init(letto: Bool = false, appunto: Appunto? = nil) { self.letto = letto; self.appunto = appunto }
+
+    static let versione: UInt8 = 2
+
+    func scrivi(_ s: inout Scrittore) {
+        s.intero(Self.versione); s.intero(UInt8(letto ? 1 : 0))
+        s.intero(appunto.map { $0.tipo.rawValue + 1 } ?? 0); s.reale(appunto?.scadenza?.timeIntervalSince1970 ?? 0)
+    }
+
+    init?(_ l: inout Lettore) {
+        guard l.intero(UInt8.self) == Self.versione, let k = l.intero(UInt8.self), let a = l.intero(UInt8.self), let d = l.double() else { return nil }
+        letto = k != 0
+        appunto = a == 0 ? nil : Appunto.Tipo(rawValue: a - 1).map { Appunto($0, scadenza: d == 0 ? nil : Date(timeIntervalSince1970: d)) }
+    }
+}
+
 public enum Testo {
     public static func liscio(_ s: String) -> String {
         s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "it_IT")).lowercased()

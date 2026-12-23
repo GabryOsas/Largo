@@ -104,7 +104,7 @@ public final class ArchivioAnalisi {
     public private(set) var pesi: [String: Peso] = [:]
     /// SHA-256 dell'originale, solo per gli elementi con lo stesso peso di un altro.
     public private(set) var impronteFile: [String: String] = [:]
-    /// Argomenti e testo letti nelle immagini, per la ricerca e per gli screenshot.
+    /// Che cosa si è capito dal testo degli screenshot.
     public private(set) var contenuti: [String: Contenuto] = [:]
     private let registro: Registro
     private var righe = 0

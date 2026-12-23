@@ -38,8 +38,6 @@ struct Album: Identifiable, Hashable {
         #endif
         return piano.traguardi
     }
-    /// Argomenti presenti nella libreria, dal più ricco.
-    private(set) var argomenti: [(argomento: Vocabolario.Argomento, voci: [String])] = []
     private(set) var byteLibreria: Int64 = 0
     private(set) var pesiPronti = false
     /// Quota degli originali presente sul telefono, se diversa da tutto.
@@ -66,7 +64,7 @@ struct Album: Identifiable, Hashable {
     @ObservationIgnored private var rilettura: Task<Void, Never>?
     @ObservationIgnored private var osservo = false
     @ObservationIgnored private lazy var lavoro = Scansione(self)
-    /// Lavori pesanti che stai aspettando sullo schermo (un film, una compressione): intanto l'analisi si ferma e lascia a loro il processore.
+    /// Lavori pesanti che stai aspettando sullo schermo (una compressione): intanto l'analisi si ferma e lascia a loro il processore.
     @ObservationIgnored var precedenze = 0
     @ObservationIgnored let calendario: Calendar = { var c = Calendar(identifier: .gregorian); c.locale = Locale(identifier: "it_IT"); return c }()
 
@@ -179,7 +177,7 @@ struct Album: Identifiable, Hashable {
         let base = tutte, simili = gruppi, copie = copie, aggiunta = aggiunta, soglia = gusti?.soglia ?? 2, previsioni = previsioni, contenuti = archivio.contenuti
         let oggi = Date()
         struct Esito: Sendable {
-            var voci: [Voce], mappa: [String: Voce], fasce: [Fascia], inventario: Inventario, recenti: [String], byte: Int64, pesate: Bool, giorno: [(anno: Int, voci: [Voce])], pieni: Set<Int>, piano: Piano, argomenti: [(argomento: Vocabolario.Argomento, voci: [String])]
+            var voci: [Voce], mappa: [String: Voce], fasce: [Fascia], inventario: Inventario, recenti: [String], byte: Int64, pesate: Bool, giorno: [(anno: Int, voci: [Voce])], pieni: Set<Int>, piano: Piano
         }
         let e = await Task.detached(priority: .userInitiated) { () -> Esito in
             let intere = base.map { v -> Voce in
@@ -201,12 +199,12 @@ struct Album: Identifiable, Hashable {
                          inventario: inventario,
                          recenti: recenti, byte: intere.reduce(0) { $0 + $1.peso }, pesate: intere.allSatisfy { $0.byte != nil },
                          giorno: Raccolte.inQuestoGiorno(vive, oggi: oggi, calendario: cal), pieni: Raccolte.giorniPieni(vive, oggi: oggi, calendario: cal),
-                         piano: piano, argomenti: Ricerca.argomenti(vive.filter { scelta($0.id) != .elimina }, analisi: analisi, contenuti: contenuti))
+                         piano: piano)
         }.value
         guard numero > mostrato else { return }
         mostrato = numero
         voci = e.voci; mappa = e.mappa; fasce = e.fasce; inventario = e.inventario; recenti = e.recenti
-        byteLibreria = e.byte; pesiPronti = e.pesate; giorno = e.giorno; giorniPieni = e.pieni; piano = e.piano; argomenti = e.argomenti
+        byteLibreria = e.byte; pesiPronti = e.pesate; giorno = e.giorno; giorniPieni = e.pieni; piano = e.piano
         sincronizza()
     }
 
@@ -220,12 +218,6 @@ struct Album: Identifiable, Hashable {
     func appunto(_ id: String) -> Appunto? { archivio.contenuti[id]?.appunto }
     /// Screenshot che ha già fatto il suo dovere: codice usato, biglietto passato, offerta finita.
     func scaduto(_ id: String) -> Bool { appunto(id)?.scaduto(Date()) ?? false }
-
-    /// Risponde a una ricerca scritta con parole proprie.
-    func cerca(_ d: Domanda, vicine: [String: @Sendable (Voce) -> Bool] = [:]) async -> [String] {
-        let v = voci, a = archivio.analisi, k = archivio.contenuti, c = calendario, via = Set(cestino)
-        return await Task.detached(priority: .userInitiated) { Ricerca.trova(d, v.filter { !via.contains($0.id) }, analisi: a, contenuti: k, calendario: c, vicine: vicine) }.value
-    }
 
     // MARK: Scelte
 

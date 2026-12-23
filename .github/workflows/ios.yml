@@ -30,7 +30,7 @@ jobs:
       - name: Compila per il simulatore
         run: |
           cd app && xcodebuild build-for-testing -project Largo.xcodeproj -scheme Largo -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build-sim \
-            ARCHS=arm64 CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO SWIFT_OPTIMIZATION_LEVEL=-O -quiet 2>&1 | grep -E "error:|warning: .*(mlpackage|Risorse)" || true
+            ARCHS=arm64 CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO SWIFT_OPTIMIZATION_LEVEL=-O -quiet 2>&1 | grep -E "error:|warning: .*Assets" || true
           ls build-sim/Build/Products/*.xctestrun && test -d build-sim/Build/Products/Debug-iphonesimulator/Largo.app
           tar -C build-sim/Build/Products --exclude='*.swiftmodule' --exclude='*.o' --exclude='*.dSYM' -czf ../prodotti.tgz .
           ls -la ../prodotti.tgz
@@ -41,11 +41,11 @@ jobs:
     needs: [campioni, compila]
     runs-on: xcode-27
     timeout-minutes: 40
-    # Quattro Mac insieme: le prove complete finiscono in un quarto del tempo. Con nomi scelti a mano ne basta uno.
+    # Tre Mac insieme: le prove complete finiscono in un terzo del tempo. Con nomi scelti a mano ne basta uno.
     strategy:
       fail-fast: false
       matrix:
-        gruppo: ${{ fromJSON(inputs.prove == 'tutte' && '["testSpazio testCasa testCollegamento testGiorno", "testMazzo testMetaGesto testFineMese testFile testContatti", "testVideo testTaglia testSchermate testCerca", "testObiettivo testRicordi testFilm testScuroEGrande"]' || format('["{0}"]', inputs.prove)) }}
+        gruppo: ${{ fromJSON(inputs.prove == 'tutte' && '["testSpazio testCasa testCollegamento testGiorno", "testMazzo testMetaGesto testFineMese testFile testContatti", "testVideo testTaglia testSchermate testObiettivo testScuroEGrande"]' || format('["{0}"]', inputs.prove)) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

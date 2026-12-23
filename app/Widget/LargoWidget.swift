@@ -46,7 +46,7 @@ private struct Faccia: View {
 
     private var riga: String {
         if m.fatto { return "Fatto per oggi" }
-        guard let g = m.giorno, g.quante > 0 else { return "Oggi nessun ricordo" }
+        guard let g = m.giorno, g.quante > 0 else { return "Oggi niente da rivedere" }
         return "\(g.quante) foto, \(g.anni == 1 ? "un anno" : "\(g.anni) anni")"
     }
 

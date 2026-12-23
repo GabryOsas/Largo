@@ -38,8 +38,7 @@ struct SchermataImpostazioni: View {
                 Section {
                     Button("Dimentica tutte le scelte", role: .destructive) { azzera = true }
                         .confirmationDialog("Dimenticare tutte le scelte?", isPresented: $azzera, titleVisibility: .visible) { Button("Dimentica", role: .destructive) { libreria.ricominciaDaCapo() } } message: { Text("Anche le foto segnate da eliminare tornano normali.") }
-                } footer: { Text("I mesi tornano da rivedere e Largo dimentica che cosa elimini di solito. Le foto non si toccano.") }
-                Section { NavigationLink("Riconoscimenti e licenze") { Licenze() } } footer: { Text("Le tue foto non lasciano mai l'iPhone. Largo usa la rete solo per scaricare i tuoi originali da iCloud e per la mappa e i nomi dei luoghi di Apple.") }
+                } footer: { Text("I mesi tornano da rivedere e Largo dimentica che cosa elimini di solito. Le foto non si toccano.\n\nLe tue foto non lasciano mai l'iPhone. Largo usa la rete solo per scaricare i tuoi originali da iCloud.") }
             }
             .navigationTitle("Impostazioni").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") { esci() }.tint(.primary).accessibilityIdentifier("chiudi-impostazioni") } }
@@ -55,13 +54,4 @@ struct SchermataImpostazioni: View {
     private var ora: Binding<Date> {
         Binding { libreria.calendario.startOfDay(for: Date()).addingTimeInterval(Double(prefs.oraPromemoria) * 60) } set: { let c = libreria.calendario.dateComponents([.hour, .minute], from: $0); prefs.oraPromemoria = c.hour! * 60 + c.minute! }
     }
-}
-
-private struct Licenze: View {
-    var body: some View {
-        List {
-            if !Brano.compresi.isEmpty { Section("Musiche") { ForEach(Brano.compresi) { voce($0.nome, [$0.autore, "Pubblico dominio, CC0 1.0"].compactMap { $0 }.joined(separator: ". ")) } } }
-        }.navigationTitle("Licenze").navigationBarTitleDisplayMode(.inline)
-    }
-    private func voce(_ t: String, _ d: String) -> some View { VStack(alignment: .leading, spacing: 4) { Text(t).font(.headline); Text(d).font(.footnote).foregroundStyle(.secondary) }.padding(.vertical, 2) }
 }

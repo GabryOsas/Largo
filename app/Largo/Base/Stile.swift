@@ -140,7 +140,7 @@ struct CartaFoto<T: View>: View {
     }
 }
 
-/// Fotografia quadrata con il nome sotto: per mesi, album e argomenti.
+/// Fotografia quadrata con il nome sotto: per mesi e album.
 struct Tessera: View {
     var copertina: String?
     var nome: String

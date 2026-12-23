@@ -29,7 +29,7 @@ import Nucleo
 
 /// Cosa è aperto sopra le schede.
 @MainActor @Observable final class Navigatore {
-    enum Scheda: Hashable { case foto, spazio, ricordi, cerca }
+    enum Scheda: Hashable { case foto, spazio }
     var scheda = Scheda.foto
     var mazzo: Mazzo?
     var riepilogo = false
@@ -37,8 +37,6 @@ import Nucleo
     var obiettivo = false
     /// Il traguardo scelto: il mazzo si apre quando il foglio si è chiuso.
     var traguardo: Traguardo?
-    /// Cresce quando si arriva da fuori (widget, notifica, Siri): chi ha qualcosa di aperto lo chiude.
-    var richiamo = 0
     enum Traguardo: Hashable { case byte(Int64), tutto }
 
     /// Se si può liberare poco non c'è niente da scegliere: si comincia subito.
@@ -81,8 +79,6 @@ private struct Principale: View {
         TabView(selection: $guida.scheda) {
             Tab("Foto", systemImage: "photo.on.rectangle", value: Navigatore.Scheda.foto) { SchermataFoto(spazio: spazio) }
             Tab("Spazio", systemImage: "internaldrive", value: Navigatore.Scheda.spazio) { SchermataSpazio(spazio: spazio) }
-            Tab("Ricordi", systemImage: "memories", value: Navigatore.Scheda.ricordi) { SchermataRicordi() }
-            Tab("Cerca", systemImage: "magnifyingglass", value: Navigatore.Scheda.cerca, role: .search) { SchermataCerca() }
         }
         .tint(.blue)
         // La barra resta intera: ridotta a un cerchio copriva il testo e nascondeva dove andare.
@@ -102,7 +98,7 @@ private struct Principale: View {
         .onOpenURL { u in
             guard let dove = u.host(), ["giorno", "libera"].contains(dove), dove != "giorno" || guida.mazzo?.origine != .giorno, dove != "libera" || !guida.obiettivo else { return }
             Task {
-                guida.mazzo = nil; guida.riepilogo = false; guida.impostazioni = false; guida.obiettivo = false; guida.traguardo = nil; guida.richiamo += 1
+                guida.mazzo = nil; guida.riepilogo = false; guida.impostazioni = false; guida.obiettivo = false; guida.traguardo = nil
                 // Una schermata nuova si apre solo quando la precedente se n'è andata del tutto.
                 for _ in 0..<30 where Self.coperta { try? await Task.sleep(for: .milliseconds(100)) }
                 // È rimasto aperto un lavoro sui video: non si interrompe.

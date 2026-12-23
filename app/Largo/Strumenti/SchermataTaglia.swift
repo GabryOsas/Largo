@@ -3,13 +3,11 @@ import Photos
 import SwiftUI
 import Nucleo
 
-/// Accorcia o divide un video senza ricodificarlo: la qualità resta identica.
+/// Toglie l'inizio e la fine di un video senza ricodificarlo: la qualità resta identica e il pezzo inutile non occupa più spazio.
 struct SchermataTaglia: View {
     var id: String
     @Environment(Libreria.self) private var libreria
     @Environment(\.dismiss) private var esci
-    private enum Modo: String, CaseIterable { case accorcia = "Accorcia", dividi = "Dividi" }
-    @State private var modo = Modo.accorcia
     @State private var video: AVAsset?
     @State private var lettore = AVPlayer()
     @State private var durata = 1.0
@@ -21,6 +19,10 @@ struct SchermataTaglia: View {
     @State private var lavora = false
     @State private var guaio: String?
     @State private var fatto: String?
+
+    private var accorciato: Bool { da >= 0.05 || a <= durata - 0.05 }
+    /// Senza ricodifica il peso scende in proporzione alla durata.
+    private var risparmio: Int64 { Int64(Double(libreria.voce(id)?.peso ?? 0) * max(0, 1 - (a - da) / durata)) }
 
     var body: some View {
         NavigationStack {
@@ -36,21 +38,13 @@ struct SchermataTaglia: View {
                     HStack {
                         Button { suona() } label: { Image(systemName: gira ? "pause.fill" : "play.fill").font(.title3).frame(width: 44, height: 44).contentTransition(.symbolEffect(.replace)) }.buttonStyle(.plain).accessibilityLabel(gira ? "Pausa" : "Riproduci")
                         Spacer()
-                        Text(modo == .accorcia ? "\(preciso(da)) – \(preciso(a))" : preciso(testina)).font(.title3.weight(.semibold)).monospacedDigit()
+                        Text("\(preciso(da)) – \(preciso(a))").font(.title3.weight(.semibold)).monospacedDigit()
                         Spacer()
-                        Text(modo == .accorcia ? preciso(a - da) : preciso(durata)).foregroundStyle(.secondary).monospacedDigit().frame(minWidth: 44, alignment: .trailing)
+                        Text(preciso(a - da)).foregroundStyle(.secondary).monospacedDigit().frame(minWidth: 44, alignment: .trailing)
                     }
-                    Nastro(strisce: strisce, durata: durata, accorcia: modo == .accorcia, da: $da, a: $a, testina: $testina) { t in lettore.pause(); gira = false; vai(t) }.frame(height: 58)
-                    Picker("Operazione", selection: $modo) { ForEach(Modo.allCases, id: \.self) { Text($0.rawValue) } }.pickerStyle(.segmented)
-                    if modo == .accorcia {
-                        HStack(spacing: 10) {
-                            PulsanteSecondario("Sostituisci") { salva([(da, a)], sostituisci: true) }.disabled(lavora)
-                            PulsanteGrande("Salva copia", lavora: lavora) { salva([(da, a)], sostituisci: false) }
-                        }.disabled(video == nil || (da < 0.05 && a > durata - 0.05))
-                    } else {
-                        PulsanteGrande("Dividi in due video", lavora: lavora) { salva([(0, testina), (testina, durata)], sostituisci: false) }.disabled(video == nil || testina < 0.3 || testina > durata - 0.3)
-                    }
-                    Text(modo == .accorcia ? "Con Sostituisci l'originale va in Eliminati di recente." : "L'originale resta dov'è.").font(.footnote).foregroundStyle(.secondary)
+                    Nastro(strisce: strisce, durata: durata, da: $da, a: $a, testina: $testina) { t in lettore.pause(); gira = false; vai(t) }.frame(height: 58)
+                    PulsanteGrande(accorciato ? "Taglia e recupera \(Formati.byte(risparmio))" : "Taglia", lavora: lavora) { salva() }.disabled(video == nil || !accorciato).accessibilityIdentifier("taglia-salva")
+                    Text(accorciato ? "L'originale va in Eliminati di recente." : "Trascina i bordi gialli per togliere l'inizio o la fine.").font(.footnote).foregroundStyle(.secondary)
                 }.padding(.horizontal, Misure.margine).padding(.top, 14).padding(.bottom, 8)
             }
             .navigationTitle("Taglia").navigationBarTitleDisplayMode(.inline)
@@ -69,8 +63,7 @@ struct SchermataTaglia: View {
     private func suona() {
         guard video != nil else { return }
         if gira { lettore.pause(); gira = false; return }
-        let inizio = modo == .accorcia ? da : 0, fine = modo == .accorcia ? a : durata
-        if testina < inizio || testina >= fine - 0.1 { testina = inizio; vai(inizio) }
+        if testina < da || testina >= a - 0.1 { testina = da; vai(da) }
         lettore.play(); gira = true
     }
 
@@ -86,47 +79,41 @@ struct SchermataTaglia: View {
                 try? await Task.sleep(for: .milliseconds(33))
                 guard gira else { continue }
                 testina = min(durata, lettore.currentTime().seconds)
-                if testina >= (modo == .accorcia ? a : durata) - 0.04 { lettore.pause(); gira = false }
+                if testina >= a - 0.04 { lettore.pause(); gira = false }
             }
         } catch { guaio = error.localizedDescription }
     }
 
-    private func salva(_ tratti: [(Double, Double)], sostituisci: Bool) {
+    private func salva() {
         guard let video, let p = libreria.asset[id] else { return }
         lettore.pause(); gira = false; lavora = true
+        let r = CMTimeRange(start: CMTime(seconds: da, preferredTimescale: 600), end: CMTime(seconds: a, preferredTimescale: 600)), recuperi = risparmio
         Task {
-            var file: [URL] = []
-            defer { lavora = false; file.forEach { try? FileManager.default.removeItem(at: $0) } }
+            let u = URL.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
+            defer { lavora = false; try? FileManager.default.removeItem(at: u) }
             do {
-                for (x, y) in tratti {
-                    // Senza ricodifica dove si può; altrimenti alla massima qualità.
-                    let u = URL.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
-                    let r = CMTimeRange(start: CMTime(seconds: x, preferredTimescale: 600), end: CMTime(seconds: y, preferredTimescale: 600))
-                    var riuscito = false
-                    for preset in [AVAssetExportPresetPassthrough, AVAssetExportPresetHEVCHighestQuality] where !riuscito {
-                        guard let s = AVAssetExportSession(asset: video, presetName: preset) else { continue }
-                        s.timeRange = r
-                        s.metadata = try? await video.load(.metadata)
-                        do { try await s.export(to: u, as: .mov); riuscito = true } catch { try? FileManager.default.removeItem(at: u); if preset == AVAssetExportPresetHEVCHighestQuality { throw error } }
-                    }
-                    guard riuscito else { throw Guaio("Non riesco a tagliare questo video.") }
-                    file.append(u)
+                // Senza ricodifica dove si può; altrimenti alla massima qualità.
+                var riuscito = false
+                for preset in [AVAssetExportPresetPassthrough, AVAssetExportPresetHEVCHighestQuality] where !riuscito {
+                    guard let s = AVAssetExportSession(asset: video, presetName: preset) else { continue }
+                    s.timeRange = r
+                    s.metadata = try? await video.load(.metadata)
+                    do { try await s.export(to: u, as: .mov); riuscito = true } catch { try? FileManager.default.removeItem(at: u); if preset == AVAssetExportPresetHEVCHighestQuality { throw error } }
                 }
-                if sostituisci {
-                    do { try await Archivista.sostituisci([(p, file[0])]) } catch let e as PHPhotosError where e.code == .userCancelled { return }
-                } else { for u in file { _ = try await Archivista.salva(video: u, come: p) } }
+                guard riuscito else { throw Guaio("Non riesco a tagliare questo video.") }
+                do { try await Archivista.sostituisci([(p, u)]) } catch let e as PHPhotosError where e.code == .userCancelled { return }
+                Preferenze.condivise.totali.compressi += recuperi
                 Vibra.riuscito()
-                fatto = sostituisci ? "Video sostituito" : tratti.count == 2 ? "Due video salvati in Foto" : "Copia salvata in Foto"
+                fatto = "Video accorciato"
             } catch { guaio = error.localizedDescription }
         }
     }
 }
 
-/// I fotogrammi in fila, con le maniglie per accorciare o la linea dove dividere.
+/// I fotogrammi in fila, con le maniglie per accorciare.
 private struct Nastro: View {
     var strisce: [UIImage]
     var durata: Double
-    var accorcia: Bool
     @Binding var da: Double
     @Binding var a: Double
     @Binding var testina: Double
@@ -144,20 +131,16 @@ private struct Nastro: View {
                         Group { if i < strisce.count { Image(uiImage: strisce[i]).resizable().scaledToFill() } else { Color(.secondarySystemFill) } }.frame(width: w / 9, height: h).clipped()
                     }
                 }.offset(x: presa)
-                if accorcia {
-                    Color(.systemBackground).opacity(0.65).frame(width: x(da) - presa).offset(x: presa)
-                    Color(.systemBackground).opacity(0.65).frame(width: max(0, presa + w - x(a))).offset(x: x(a))
-                    // Il giallo è quello che iOS usa per il taglio in Foto.
-                    RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(.yellow, lineWidth: 4).frame(width: x(a) - x(da) + presa * 2, height: h).offset(x: x(da) - presa).allowsHitTesting(false)
-                }
+                Color(.systemBackground).opacity(0.65).frame(width: x(da) - presa).offset(x: presa)
+                Color(.systemBackground).opacity(0.65).frame(width: max(0, presa + w - x(a))).offset(x: x(a))
+                // Il giallo è quello che iOS usa per il taglio in Foto.
+                RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(.yellow, lineWidth: 4).frame(width: x(a) - x(da) + presa * 2, height: h).offset(x: x(da) - presa).allowsHitTesting(false)
                 RoundedRectangle(cornerRadius: 2).fill(.white).frame(width: 4, height: h + 10).shadow(color: .black.opacity(0.45), radius: 2).offset(x: x(testina) - 2)
-                Color.clear.contentShape(.rect).gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("nastro")).onChanged { v in testina = accorcia ? min(a, max(da, t(v.location.x))) : t(v.location.x); mosso(testina) })
-                if accorcia {
-                    maniglia("chevron.compact.left", h).offset(x: x(da) - presa).gesture(DragGesture(coordinateSpace: .named("nastro")).onChanged { v in da = max(0, min(a - 0.3, t(v.location.x + presa / 2))); testina = da; mosso(da) }).accessibilityLabel("Inizio")
-                        .accessibilityAdjustableAction { da = max(0, min(a - 0.3, da + ($0 == .increment ? 0.5 : -0.5))); mosso(da) }
-                    maniglia("chevron.compact.right", h).offset(x: x(a)).gesture(DragGesture(coordinateSpace: .named("nastro")).onChanged { v in a = min(durata, max(da + 0.3, t(v.location.x - presa / 2))); testina = a; mosso(a) }).accessibilityLabel("Fine")
-                        .accessibilityAdjustableAction { a = max(da + 0.3, min(durata, a + ($0 == .increment ? 0.5 : -0.5))); mosso(a) }
-                }
+                Color.clear.contentShape(.rect).gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("nastro")).onChanged { v in testina = min(a, max(da, t(v.location.x))); mosso(testina) })
+                maniglia("chevron.compact.left", h).offset(x: x(da) - presa).gesture(DragGesture(coordinateSpace: .named("nastro")).onChanged { v in da = max(0, min(a - 0.3, t(v.location.x + presa / 2))); testina = da; mosso(da) }).accessibilityElement().accessibilityLabel("Inizio").accessibilityIdentifier("taglia-inizio")
+                    .accessibilityAdjustableAction { da = max(0, min(a - 0.3, da + ($0 == .increment ? 0.5 : -0.5))); mosso(da) }
+                maniglia("chevron.compact.right", h).offset(x: x(a)).gesture(DragGesture(coordinateSpace: .named("nastro")).onChanged { v in a = min(durata, max(da + 0.3, t(v.location.x - presa / 2))); testina = a; mosso(a) }).accessibilityElement().accessibilityLabel("Fine").accessibilityIdentifier("taglia-fine")
+                    .accessibilityAdjustableAction { a = max(da + 0.3, min(durata, a + ($0 == .increment ? 0.5 : -0.5))); mosso(a) }
             }.coordinateSpace(.named("nastro"))
         }
     }

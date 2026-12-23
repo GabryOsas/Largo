@@ -99,4 +99,11 @@ private func piano(_ voci: [Voce], copie: [Gruppo] = [], simili: [Gruppo] = [], 
         #expect(d("2026-11-22") == [giorno(2026, 11, 22)]); #expect(d("Nov 22, 2026") == [giorno(2026, 11, 22)]); #expect(d("ven 8 gen") == [giorno(2027, 1, 8)]); #expect(d("3 dic") == [giorno(2026, 12, 3)])
         for t in ["31 aprile 2026", "45/13/2026", "+39 333 12 34 567", "192.168.1.26", "ore 18.30", "12 marce", "versione 2.4"] { #expect(d(t).isEmpty, "\(t) -> \(d(t))") }
     }
+
+    @Test func suDisco() throws {
+        let u = fileTemporaneo(), a = ArchivioAnalisi(url: u), k = Contenuto(letto: true, appunto: Appunto(.codice, scadenza: giorno(2026, 12, 1)))
+        a.salva(contenuti: [("x", k), ("y", Contenuto()), ("z", Contenuto(letto: true))]); a.dimentica(["z"])
+        let b = ArchivioAnalisi(url: u)
+        #expect(b.contenuti["x"] == k); #expect(b.contenuti["y"] == Contenuto()); #expect(b.contenuti["z"] == nil)
+    }
 }

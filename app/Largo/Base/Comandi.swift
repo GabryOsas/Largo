@@ -25,6 +25,6 @@ struct ApriSpazio: AppIntent {
 struct Scorciatoie: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: ApriSpazio(), phrases: ["Libera spazio con \(.applicationName)", "Fai spazio con \(.applicationName)"], shortTitle: "Libera spazio", systemImageName: "internaldrive")
-        AppShortcut(intent: ApriGiorno(), phrases: ["Mostra i ricordi di oggi con \(.applicationName)", "In questo giorno su \(.applicationName)"], shortTitle: "In questo giorno", systemImageName: "calendar")
+        AppShortcut(intent: ApriGiorno(), phrases: ["Rivedi le foto di oggi con \(.applicationName)", "In questo giorno su \(.applicationName)"], shortTitle: "In questo giorno", systemImageName: "calendar")
     }
 }

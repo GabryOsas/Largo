@@ -50,35 +50,16 @@ enum Occhio {
         return b
     }
 
-    // MARK: Argomenti e testo
+    // MARK: Testo
 
-    private static let conTesto: Set<String> = ["document", "receipt", "printed_page", "handwriting", "sign", "ticket", "whiteboard", "chalkboard", "newspaper", "credit_card", "passport", "map"]
-
-    /// Che cosa si vede e che cosa c'è scritto. Il testo si legge solo dove può servire: è la parte lenta.
-    static func leggi(_ a: PHAsset, _ v: Voce, servizio: Bool, calendario: Calendar) async -> Nucleo.Contenuto? {
-        guard let piccola = await Archivista.miniatura(a, lato: latoMiniatura) else { return nil }
-        var c = Nucleo.Contenuto()
-        #if targetEnvironment(simulator)
-        // Nel simulatore Vision risponde "cielo notturno" a ogni foto (misurato): si usano gli argomenti che ha trovato su macOS nelle stesse immagini.
-        c.temi = await TemiDiProva.per(a)
-        #else
-        var classi = ClassifyImageRequest(); prepara(&classi)
-        if let o = try? await classi.perform(on: piccola, orientation: nil) {
-            for x in o.filter({ $0.confidence >= 0.2 }).sorted(by: { $0.confidence > $1.confidence }).prefix(16) { c.temi[x.identifier] = UInt8(min(100, x.confidence * 100)) }
-        }
-        #endif
-        let schermata = v.tratti.contains(.screenshot)
-        guard !v.video, schermata || servizio || c.temi.contains(where: { conTesto.contains($0.key) && $0.value >= 40 }) else { return c }
-        guard let grande = await Archivista.miniatura(a, lato: 1800) else { return c }
+    /// Che cosa c'è scritto in uno screenshot. Si conserva solo quello che si è capito, non il testo.
+    static func leggi(_ a: PHAsset, _ v: Voce, calendario: Calendar) async -> Nucleo.Contenuto? {
+        guard let cg = await Archivista.miniatura(a, lato: 1800) else { return nil }
         var testo = RecognizeTextRequest(); prepara(&testo)
         testo.recognitionLevel = .accurate; testo.usesLanguageCorrection = true
         testo.recognitionLanguages = [Locale.Language(identifier: "it-IT"), Locale.Language(identifier: "en-US")]
-        guard let righe = try? await testo.perform(on: grande, orientation: nil).compactMap({ $0.topCandidates(1).first?.string }) else { return c }
-        let intero = righe.joined(separator: "\n")
-        c.letto = true
-        c.testo = String(Testo.liscio(intero).prefix(1_500))
-        if schermata { c.appunto = Appunto.capisci(intero, scattata: v.data, calendario: calendario) }
-        return c
+        guard let righe = try? await testo.perform(on: cg, orientation: nil).compactMap({ $0.topCandidates(1).first?.string }) else { return Nucleo.Contenuto() }
+        return Nucleo.Contenuto(letto: true, appunto: Appunto.capisci(righe.joined(separator: "\n"), scattata: v.data, calendario: calendario))
     }
 
     // MARK: Volti
@@ -195,14 +176,3 @@ enum Occhio {
         #endif
     }
 }
-
-#if targetEnvironment(simulator)
-/// Gli argomenti trovati da Vision su macOS nelle foto di prova, per nome del file.
-enum TemiDiProva {
-    private static let tutti: [String: [String: UInt8]] = UserDefaults.standard.string(forKey: "temiDiProva").flatMap { try? Data(contentsOf: URL(fileURLWithPath: $0)) }.flatMap { try? JSONDecoder().decode([String: [String: UInt8]].self, from: $0) } ?? [:]
-    static func per(_ a: PHAsset) async -> [String: UInt8] {
-        guard !tutti.isEmpty, let n = await Archivista.risorse(a).first?.originalFilename else { return [:] }
-        return tutti[(n as NSString).deletingPathExtension] ?? [:]
-    }
-}
-#endif

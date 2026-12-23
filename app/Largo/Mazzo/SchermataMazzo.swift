@@ -243,9 +243,6 @@ struct SchermataMazzo: View {
                 // Per un video che vuoi tenere: stesso ricordo, molto meno spazio.
                 if v.video { Button("Comprimi", systemImage: "arrow.down.right.and.arrow.up.left") { comprimi = Voluta(id: id) } }
                 Button("Condividi", systemImage: "square.and.arrow.up") { preparo = true; Task { condividi = await Condiviso.prepara(id, libreria); preparo = false } }
-                Button(v.preferita ? "Togli dai preferiti" : "Aggiungi ai preferiti", systemImage: v.preferita ? "heart.slash" : "heart") {
-                    if let a = libreria.asset[id] { Task { try? await Archivista.preferita(a, !v.preferita) } }
-                }
                 Button("Informazioni", systemImage: "info.circle") { info = Voluta(id: id) }
             }
         } label: {

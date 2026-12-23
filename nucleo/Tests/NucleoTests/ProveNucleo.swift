@@ -241,15 +241,6 @@ import Testing
         #expect(presi.count == scene.count)
     }
 
-    /// Nel film ogni scena compare una volta sola, con l'analisi e anche senza.
-    @Test func filmSenzaRipetizioni() {
-        let v = Self.libreria(passo: 3_600).filter { $0.tratti.isEmpty }
-        let f = Montaggio.scegli(v, Self.analisi, quante: 200)
-        for n in 0..<3 { #expect(f.filter { $0.hasPrefix("simile\(n)") }.count == 1, "serie \(n): \(f.filter { $0.hasPrefix("simile\(n)") })") }
-        #expect(Set(f.map(Self.scena)).count >= f.count - 1); #expect(f.count > 70, "\(f.count)")
-        #expect(Montaggio.scegli(v, [:], quante: 200).filter { $0.hasPrefix("simile") }.count == 3)
-    }
-
     /// Impronte tutte uguali, come succede nel simulatore: nessun gruppo, invece di uno solo con tutta la libreria.
     @Test func impronteInutilizzabili() {
         let v = Self.libreria(passo: 86_400), base = vettore(5)
@@ -413,50 +404,6 @@ import Testing
         #expect(Formati.byte(999_600_000) == "1 GB"); #expect(Formati.byte(2_000_000) == "2 MB"); #expect(Formati.byte(120_400_000_000) == "120 GB"); #expect(Formati.byte(10_000_000_000) == "10 GB")
         #expect(Formati.numero(1234) == "1234"); #expect(Formati.numero(12345) == "12.345"); #expect(Formati.numero(1_234_567) == "1.234.567")
         #expect(Formati.durata(65.4) == "1:05"); #expect(Formati.durata(3_725) == "1:02:05"); #expect(Formati.elementi(foto: 1, video: 2) == "1 foto e 2 video")
-    }
-
-    @Test func annataELuoghi() {
-        var v = (0..<10).map { Voce(id: "t\($0)", data: giorno(2026, 8, 3 + $0, 18), latitudine: 38.67, longitudine: 15.89) }
-        v += [Voce(id: "s", data: giorno(2026, 1, 1), tratti: .screenshot), Voce(id: "x", data: giorno(2025, 1, 1)), Voce(id: "r", data: giorno(2026, 5, 1, 9), latitudine: 41.9, longitudine: 12.49), Voce(id: "z", data: giorno(2026, 5, 1, 9), latitudine: 0, longitudine: 0)]
-        let a = Annata(anno: 2026, voci: v, analisi: [:], calendario: roma)!
-        #expect(a.foto == 13); #expect(a.meseTop == 8); #expect(a.oraTop == 18); #expect(a.serieGiorni == 10); #expect(a.luoghi == 2); #expect(a.luogoPrincipale?.quante == 10); #expect(!a.migliori.contains("s"))
-        #expect(Annata(anno: 2019, voci: v, analisi: [:], calendario: roma) == nil)
-        // A cavallo del bordo di una cella resta un solo segnaposto.
-        let bordo = [Voce(id: "1", latitudine: 9.999, longitudine: 9.999), Voce(id: "2", latitudine: 10.001, longitudine: 10.001)]
-        #expect(Luoghi.raggruppa(bordo, gradi: 1).count == 1)
-    }
-}
-
-@Suite struct ProveMontaggio {
-    @Test func varieta() {
-        // Dieci scatti bellissimi della stessa cosa e cinque discreti di cose diverse.
-        var v: [Voce] = [], a: [String: Analisi] = [:]
-        for i in 0..<10 { v.append(Voce(id: "u\(i)", data: giorno(2026, 8, 1, 10, 0, i))); a["u\(i)"] = analisi(1, rumore: 0.2, seme: UInt64(i)) { $0.estetica = 0.8 } }
-        for i in 0..<5 { v.append(Voce(id: "d\(i)", data: giorno(2026, 8, 2 + i))); a["d\(i)"] = analisi(UInt64(i + 10)) { $0.estetica = 0.3 } }
-        let x = Montaggio.scegli(v, a, quante: 6)
-        #expect(x.filter { $0.hasPrefix("d") }.count == 5)
-        #expect(x == x.sorted { p, q in v.first { $0.id == p }!.data! < v.first { $0.id == q }!.data! })
-    }
-
-    @Test func tagliSuiBattiti() {
-        let b = (0..<200).map { Double($0) * 0.5 }
-        let t = Montaggio.tagli(battiti: b, video: [false, true, false])
-        #expect(t.count == 3); #expect(t[0].durata == 1.5); #expect(t[1].durata == 2.5); #expect(t[2].inizio == 4)
-        #expect(Montaggio.tagli(battiti: [], video: [false, false]).last!.fine > 2)
-    }
-
-    @Test func trovaIlTempo() {
-        // Colpi a 100 al minuto con un po' di rumore.
-        var c = Caso(seme: 8)
-        let passo = 0.01
-        let e = (0..<3_000).map { i -> Float in
-            let fase = (Double(i) * passo).truncatingRemainder(dividingBy: 0.6)
-            return Float(exp(-fase * 18)) + Float.random(in: 0...0.08, using: &c)
-        }
-        let b = Montaggio.battiti(energia: e, passo: passo)
-        #expect(b.count > 40)
-        let d = zip(b.dropFirst(), b).map { $0 - $1 }.sorted()
-        #expect(abs(d[d.count / 2] - 0.6) < 0.03, "mediana \(d[d.count / 2])")
     }
 }
 

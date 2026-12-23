@@ -6,7 +6,5 @@ Payload/
 schermate/
 .DS_Store
 
-# Preparati da strumenti/risorse.py e presi dalla release
-app/Largo/Risorse/
 controllo.txt
 campioni/

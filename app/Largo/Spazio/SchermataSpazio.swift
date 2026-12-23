@@ -40,7 +40,7 @@ struct SchermataSpazio: View {
                 categorie
                 Section("Video") {
                     voce("Comprimi", "Stesso video, meno spazio", "arrow.down.right.and.arrow.up.left", "strumento-comprimi") { officina.scegli(.comprimi) }
-                    voce("Taglia e dividi", "Tieni solo il pezzo che serve", "scissors", "strumento-taglia") { officina.scegli(.taglia) }
+                    voce("Taglia", "Tieni solo il pezzo che serve", "scissors", "strumento-taglia") { officina.scegli(.taglia) }
                 }.headerProminence(.increased)
                 Section("Fuori dalle foto") {
                     riga("File e download", "Grandi, vecchi e doppi", "folder", .file)
@@ -168,7 +168,7 @@ struct Analizzo: View {
 
     private func frase(_ s: StatoScansione) -> String {
         let n = "\(Formati.numero(s.fatte)) di \(Formati.numero(s.totale))"
-        return switch s.fase { case .peso: "Misuro lo spazio, \(n)"; case .sguardo: "Guardo le foto, \(n). Puoi già usare tutto."; case .lettura: "Leggo gli screenshot e gli argomenti, \(n)"; default: "Cerco copie e scatti simili" }
+        return switch s.fase { case .peso: "Misuro lo spazio, \(n)"; case .sguardo: "Guardo le foto, \(n). Puoi già usare tutto."; case .lettura: "Leggo gli screenshot, \(n)"; default: "Cerco copie e scatti simili" }
     }
 }
 

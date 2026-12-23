@@ -139,11 +139,10 @@ import Nucleo
         libreria.ricevi(copie: gruppi)
     }
 
-    /// Argomenti e testo, per la ricerca e per capire quali screenshot non servono più: prima gli screenshot, poi tutto il resto dal più recente.
+    /// Il testo degli screenshot, per capire quali non servono più: codici usati, biglietti passati, offerte finite.
     private func legge() async {
-        let note = libreria.archivio.contenuti, analisi = libreria.archivio.analisi, cal = libreria.calendario
-        let mancanti = libreria.tutte.filter { note[$0.id] == nil && !$0.tratti.contains(.interna) }
-        let fila = (mancanti.filter { $0.tratti.contains(.screenshot) } + mancanti.filter { !$0.tratti.contains(.screenshot) }).compactMap { v in libreria.asset[v.id].map { ($0, v, analisi[v.id]?.servizio == true) } }
+        let note = libreria.archivio.contenuti, cal = libreria.calendario
+        let fila = libreria.tutte.filter { note[$0.id] == nil && $0.tratti.contains(.screenshot) }.compactMap { v in libreria.asset[v.id].map { ($0, v) } }
         guard !fila.isEmpty else { return }
         comincia(.lettura, fila.count)
         for blocco in fila.pezzi(24) {
@@ -153,7 +152,7 @@ import Nucleo
                 for parte in blocco.pezzi(8) {
                     g.addTask(priority: .utility) {
                         var x: [(String, Nucleo.Contenuto)] = []
-                        for (a, v, servizio) in parte where !Task.isCancelled { if let c = await Occhio.leggi(a, v, servizio: servizio, calendario: cal) { x.append((v.id, c)) } }
+                        for (a, v) in parte where !Task.isCancelled { if let c = await Occhio.leggi(a, v, calendario: cal) { x.append((v.id, c)) } }
                         return x
                     }
                 }

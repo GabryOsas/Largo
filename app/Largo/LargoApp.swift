@@ -53,6 +53,7 @@ private struct Radice: View {
 private struct Principale: View {
     @Environment(Libreria.self) private var libreria
     @Environment(Navigatore.self) private var guida
+    @Environment(\.colorScheme) private var aspetto
     @Namespace private var spazio
 
     var body: some View {
@@ -64,6 +65,8 @@ private struct Principale: View {
             Tab("Strumenti", systemImage: "slider.horizontal.3", value: Navigatore.Scheda.strumenti) { SchermataStrumenti() }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        // La barra risolve il colore per conto suo e può scegliere la variante sbagliata: qui è deciso.
+        .tint(aspetto == .dark ? .white : .black)
         .tabViewBottomAccessory(isEnabled: !libreria.cestino.isEmpty) { BarraCestino() }
         .fullScreenCover(item: $guida.mazzo) { m in
             SchermataMazzo(mazzo: m).navigationTransition(.zoom(sourceID: m.sorgente, in: spazio))
@@ -96,7 +99,7 @@ private struct BarraCestino: View {
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     Text(Formati.elementi(foto: n.foto, video: n.video)).font(.subheadline.weight(.semibold)).contentTransition(.numericText())
-                    if posto != .inline { Text(Peso.testo(p.byte, esatto: p.esatto)).font(.caption).foregroundStyle(.secondary).contentTransition(.numericText()) }
+                    if posto != .inline { Text(Peso.testo(p.byte, esatto: p.esatto)).font(.caption).opacity(0.8).contentTransition(.numericText()) }
                 }
                 Spacer(minLength: 0)
                 Text("Rivedi").font(.subheadline.weight(.semibold)).foregroundStyle(.red)

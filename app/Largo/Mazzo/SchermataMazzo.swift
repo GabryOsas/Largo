@@ -36,7 +36,12 @@ struct SchermataMazzo: View {
         .environment(\.colorScheme, .dark)
         // La chiusura trascinando in giù si confonderebbe con lo swipe: c'è il pulsante.
         .interactiveDismissDisabled()
-        .onAppear { Vibra.prepara(); prepara() }
+        .onAppear {
+            Vibra.prepara(); prepara()
+            #if DEBUG
+            trascina.width = UserDefaults.standard.double(forKey: "trascina")
+            #endif
+        }
         .onChange(of: mazzo.indice) { prepara() }
         .onChange(of: mazzo.pronto) { prepara() }
         .onChange(of: libreria.edizione) { mazzo.aggiorna() }
@@ -102,9 +107,9 @@ struct SchermataMazzo: View {
             ZStack {
                 ForEach(mazzo.finestra, id: \.carta.id) { p, c in
                     CartaVista(carta: c, attiva: p == 0, scelta: p == 0 ? $scelta : .constant(nil), spinta: p == 0 ? trascina : .zero, soglia: soglia(g.size), zooma: $zooma)
-                        .scaleEffect(p > 0 ? 0.94 : 1)
-                        .brightness(p > 0 ? -0.18 : 0)
-                        .opacity(p > 1 ? 0 : 1)
+                        // La prossima foto affiora solo mentre sposti questa: ferma, sullo schermo ce n'è una sola.
+                        .scaleEffect(p > 0 ? 0.92 + 0.08 * scoperta(g.size) : 1)
+                        .opacity(p > 1 ? 0 : p == 1 ? scoperta(g.size) : 1)
                         .rotationEffect(p == 0 ? inclinazione(trascina, g.size) : p < 0 ? inclinazione(uscita(c, g.size), g.size) : .zero)
                         .offset(p == 0 ? trascina : p < 0 ? uscita(c, g.size) : .zero)
                         .zIndex(Double(-p))
@@ -118,6 +123,8 @@ struct SchermataMazzo: View {
         }
         .padding(.horizontal, 16)
     }
+
+    private func scoperta(_ s: CGSize) -> Double { Double(min(1, hypot(trascina.width, min(0, trascina.height)) / (s.width * 0.45))) }
 
     private func soglia(_ s: CGSize) -> CGFloat { s.width * 0.28 }
 

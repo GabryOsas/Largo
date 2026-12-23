@@ -66,7 +66,6 @@ import XCTest
         XCTAssertTrue(app.buttons["apri-cestino"].label.contains("1"))
         trascina(0, -330); XCTAssertTrue(contatore.contains("4 di"), "su non rimanda: \(contatore)")
         trascina(-40, 0); XCTAssertTrue(contatore.contains("4 di"), "un tocco piccolo non deve decidere: \(contatore)")
-        // A metà gesto si vede già che cosa succederà.
         app.buttons["annulla"].tap(); pausa(0.5); XCTAssertTrue(contatore.contains("3 di"), "annulla: \(contatore)")
         app.buttons["annulla"].tap(); app.buttons["annulla"].tap(); pausa(0.5); XCTAssertTrue(contatore.contains("1 di"), "annulla tre volte: \(contatore)")
         XCTAssertFalse(app.buttons["apri-cestino"].isEnabled, "il cestino doveva tornare vuoto")
@@ -79,6 +78,15 @@ import XCTest
         // Le scelte resistono alla chiusura dell'app.
         app.terminate(); apri(daCapo: false); pausa(1)
         XCTAssertTrue(app.buttons["cestino"].firstMatch.waitForExistence(timeout: 6), "le scelte si sono perse"); scatta("14-riaperta")
+    }
+
+    /// A metà gesto si deve già capire che cosa succederà.
+    func testMetaGesto() {
+        apri(["-trascina", "-120"]); apriMese(1); scatta("22-verso-elimina"); app.terminate()
+        apri(["-trascina", "95"]); apriMese(1); scatta("23-verso-tieni"); app.terminate()
+        apri(); scheda("Spazio"); XCTAssertTrue(app.buttons["categoria-simili"].waitForExistence(timeout: 150)); pausa(3); scheda("Foto"); apriMese(0)
+        var giri = 0; while !app.buttons["tieni-solo"].exists, giri < 40 { app.buttons["tieni"].tap(); giri += 1; pausa(0.15) }
+        pausa(1); scatta("24-gruppo"); XCTAssertTrue(app.buttons["tieni-solo"].exists, "nessun gruppo nel mazzo"); app.buttons["tieni-solo"].tap(); pausa(0.6); scatta("25-dopo-gruppo")
     }
 
     func testFineMese() {

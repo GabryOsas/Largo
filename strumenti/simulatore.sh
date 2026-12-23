@@ -8,11 +8,10 @@ d = json.load(sys.stdin)["devices"]
 v = lambda r: [int(n) for n in re.findall(r"\d+", r.split("iOS")[-1])] if "iOS" in r else [-1]
 print(next(x["udid"] for r in sorted(d, key=v, reverse=True) for x in d[r] if re.fullmatch(r"iPhone \d+ Pro", x["name"])))')
 xcrun simctl list devices available | grep "$UDID"
-(xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b >/dev/null
- # Il simulatore parla italiano, come il telefono su cui andrà l'app.
- xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLanguages -array it
- xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLocale -string it_IT
- xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b >/dev/null
+# Il simulatore parla italiano, come il telefono su cui andrà l'app: si imposta prima di accenderlo.
+P=~/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Preferences; mkdir -p "$P"
+defaults write "$P/.GlobalPreferences.plist" AppleLanguages -array it-IT; defaults write "$P/.GlobalPreferences.plist" AppleLocale -string it_IT
+(xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b >/dev/null; echo "acceso dopo $SECONDS s"
  xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
  find campioni -type f -print0 | xargs -0 -n 25 xcrun simctl addmedia "$UDID"
  echo "simulatore pronto dopo $SECONDS s") & s=$!

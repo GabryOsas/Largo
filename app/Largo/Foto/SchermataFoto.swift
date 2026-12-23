@@ -20,16 +20,22 @@ struct SchermataFoto: View {
                 if libreria.pronta, libreria.tutte.isEmpty {
                     ContentUnavailableView("Nessuna foto", systemImage: "photo.on.rectangle", description: Text(libreria.permesso == .limitato ? "Scegli quali foto mostrare a Largo in Impostazioni." : "Le foto che scatti appariranno qui."))
                 } else {
-                    ScrollView {
-                        LazyVStack(spacing: Misure.fessura) {
-                            Eroe(spazio: spazio)
-                            if libreria.permesso == .limitato { Limitato() }
-                            if vista == .mesi { mesi } else { GrigliaAlbum(spazio: spazio) }
+                    ZStack {
+                        if vista == .mesi {
+                            ScrollView {
+                                LazyVStack(spacing: Misure.fessura) {
+                                    Eroe(spazio: spazio)
+                                    if libreria.permesso == .limitato { Limitato() }
+                                    mesi
+                                }.padding(.bottom, 24)
+                            }
+                            .ignoresSafeArea(.container, edges: .top)
+                            .accessibilityIdentifier("casa")
+                        } else {
+                            ScrollView { LazyVStack(spacing: Misure.fessura) { GrigliaAlbum(spazio: spazio) }.padding(.bottom, 24) }
                         }
-                        .padding(.bottom, 24)
                     }
-                    .ignoresSafeArea(.container, edges: .top)
-                    .accessibilityIdentifier("casa")
+                    .scrollEdgeEffectStyle(.soft, for: .top)
                 }
             }
             .toolbar {
@@ -50,6 +56,8 @@ struct SchermataFoto: View {
                 }
             }
             .toolbarTitleDisplayMode(.inline)
+            // Sotto i pulsanti ci sono sempre fotografie: chiari sullo scuro si leggono su tutte.
+            .toolbarColorScheme(vista == .mesi ? .dark : nil, for: .navigationBar)
         }
         .confirmationDialog(daCapo.map { "\(Formati.mese($0.mese.mese)) \($0.mese.anno) è finito" } ?? "", isPresented: Binding(get: { daCapo != nil }, set: { if !$0 { daCapo = nil } }), titleVisibility: .visible, presenting: daCapo) { f in
             Button("Riguarda dall'inizio") { libreria.riapri(f.voci); apri(.mese(f.mese)) }

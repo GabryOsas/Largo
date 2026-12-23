@@ -149,7 +149,7 @@ struct SchermataContatti: View {
     }
 
     nonisolated private static func unisci(_ d: Doppione, _ casa: CNContactStore) throws {
-        let k = [CNContactGivenNameKey, CNContactFamilyNameKey, CNContactOrganizationNameKey, CNContactJobTitleKey, CNContactNicknameKey, CNContactPhoneNumbersKey, CNContactEmailAddressesKey, CNContactPostalAddressesKey, CNContactUrlAddressesKey, CNContactSocialProfilesKey, CNContactInstantMessageAddressesKey, CNContactRelationsKey, CNContactDatesKey, CNContactBirthdayKey, CNContactImageDataKey] as [CNKeyDescriptor]
+        let k = [CNContactGivenNameKey, CNContactFamilyNameKey, CNContactOrganizationNameKey, CNContactJobTitleKey, CNContactDepartmentNameKey, CNContactMiddleNameKey, CNContactNicknameKey, CNContactPhoneNumbersKey, CNContactEmailAddressesKey, CNContactPostalAddressesKey, CNContactUrlAddressesKey, CNContactSocialProfilesKey, CNContactInstantMessageAddressesKey, CNContactRelationsKey, CNContactDatesKey, CNContactBirthdayKey, CNContactImageDataKey] as [CNKeyDescriptor]
         let schede = try d.persone.map { try casa.unifiedContact(withIdentifier: $0.id, keysToFetch: k) }
         guard let resta = schede[0].mutableCopy() as? CNMutableContact else { return }
         let m = Contatti.mancanti(d)
@@ -158,6 +158,8 @@ struct SchermataContatti: View {
             if resta.familyName.isEmpty { resta.familyName = a.familyName }
             if resta.organizationName.isEmpty { resta.organizationName = a.organizationName }
             if resta.jobTitle.isEmpty { resta.jobTitle = a.jobTitle }
+            if resta.departmentName.isEmpty { resta.departmentName = a.departmentName }
+            if resta.middleName.isEmpty { resta.middleName = a.middleName }
             if resta.nickname.isEmpty { resta.nickname = a.nickname }
             if resta.birthday == nil { resta.birthday = a.birthday }
             if resta.imageData == nil { resta.imageData = a.imageData }

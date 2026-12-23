@@ -129,7 +129,8 @@ import XCTest
         XCTAssertTrue(app.buttons["categoria-simili"].waitForExistence(timeout: 150), "gli scatti simili non compaiono")
         for c in ["copie", "video", "difettose"] { _ = app.buttons["categoria-\(c)"].waitForExistence(timeout: 20) }
         pausa(4); scatta("31-spazio"); app.swipeUp(); pausa(0.8); scatta("32-spazio-2"); app.swipeUp(); pausa(0.8); scatta("33-spazio-3")
-        app.swipeDown(); app.swipeDown(); app.swipeDown(); pausa(0.6)
+        // Un tocco mentre la lista scorre ancora la ferma e basta.
+        app.swipeDown(); app.swipeDown(); app.swipeDown(); pausa(2.5)
         cerca("categoria-copie"); pausa(1.5); scatta("34-copie"); indietro()
         cerca("categoria-simili"); pausa(1.5); scatta("35-simili")
         // La libreria di prova ha tre serie da 4, 5 e 6 scatti: se ne possono proporre 12, nemmeno uno di più.
@@ -206,7 +207,7 @@ import XCTest
     private func cerca(_ id: String) {
         let b = app.buttons[id].firstMatch
         for k in 0..<10 where !(b.exists && b.isHittable) { k < 5 ? app.swipeUp(velocity: .slow) : app.swipeDown(velocity: .slow); pausa(0.3) }
-        XCTAssertTrue(b.exists, "manca \(id)"); b.tap()
+        XCTAssertTrue(b.exists, "manca \(id)"); pausa(0.6); b.tap()
     }
 
     func testVideo() {

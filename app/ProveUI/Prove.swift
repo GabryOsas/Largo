@@ -173,7 +173,7 @@ import XCTest
 
     /// Dal traguardo al riepilogo: il contatore cresce solo con quello che si elimina e si ferma quando basta.
     func testObiettivo() {
-        apri(["-traguardoDiProva", "YES"]); scheda("Spazio"); XCTAssertTrue(app.buttons["categoria-simili"].waitForExistence(timeout: 150)); pausa(4)
+        apri(["-traguardoDiProva", "YES"]); scheda("Spazio"); XCTAssertTrue(app.buttons["categoria-simili"].waitForExistence(timeout: 330), "gli scatti simili non compaiono"); pausa(4)
         tocca("libera", 20); pausa(1.2); scatta("90-obiettivo")
         XCTAssertGreaterThan(app.buttons.matching(identifier: "traguardo").count, 0, "nessun traguardo proposto")
         app.buttons["traguardo"].firstMatch.tap(); XCTAssertTrue(app.buttons["contatore"].waitForExistence(timeout: 8), "il mazzo non si apre"); pausa(1.5); scatta("91-obiettivo-mazzo")
@@ -192,8 +192,8 @@ import XCTest
 
     /// Gli screenshot vengono letti davvero: il testo è disegnato nelle immagini di prova.
     func testSchermate() {
-        apri(["-senzaAnalisi", "YES"]); scheda("Spazio"); XCTAssertTrue(app.buttons["categoria-screenshot"].waitForExistence(timeout: 150))
-        let letti = NSPredicate(format: "label CONTAINS 'scadut'"), fine = Date().addingTimeInterval(150)
+        apri(); scheda("Spazio"); XCTAssertTrue(app.buttons["categoria-screenshot"].waitForExistence(timeout: 150))
+        let letti = NSPredicate(format: "label CONTAINS 'scadut'"), fine = Date().addingTimeInterval(330)
         while Date() < fine, !letti.evaluate(with: app.buttons["categoria-screenshot"]) { pausa(1) }
         pausa(3); cerca("categoria-screenshot"); pausa(1.5); scatta("36-screenshot")
         for t in ["Non servono più", "Biglietti e prenotazioni"] { XCTAssertTrue(app.staticTexts[t].exists, "manca \(t)") }
@@ -232,8 +232,12 @@ import XCTest
     private func indietro() { app.navigationBars.buttons.firstMatch.tap(); pausa(0.9) }
     private func cerca(_ id: String) {
         let b = app.buttons[id].firstMatch
-        for k in 0..<10 where !(b.exists && b.isHittable) { k < 5 ? app.swipeUp(velocity: .slow) : app.swipeDown(velocity: .slow); pausa(0.3) }
-        XCTAssertTrue(b.exists, "manca \(id)"); pausa(0.6); b.tap()
+        // Durante l'analisi compaiono righe nuove e quelle sotto si spostano: si tocca solo quando la riga è ferma.
+        for k in 0..<20 {
+            if b.exists, b.isHittable { let y = b.frame.minY; pausa(0.6); if b.exists, b.isHittable, b.frame.minY == y { b.tap(); return }; continue }
+            k % 10 < 5 ? app.swipeUp(velocity: .slow) : app.swipeDown(velocity: .slow); pausa(0.3)
+        }
+        XCTFail("manca \(id)")
     }
 
     func testVideo() {

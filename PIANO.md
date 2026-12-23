@@ -94,18 +94,18 @@ Rifatta il 23 dicembre: la prima versione aveva fasce di altezze diverse, titoli
 
 Le decisioni vanno su disco in un registro a cui si aggiunge soltanto: se l'app viene chiusa a metà non si perde nulla.
 
-Foto risponde a una richiesta per volta e può far aspettare. Ogni chiamata che blocca (`PHAssetResource.assetResources`, miniature sincrone) passa da `Archivista.aParte`, mai dal filo dell'interfaccia: aprendo Informazioni durante la prima analisi l'app si congelava.
+Foto risponde a una richiesta per volta e può far aspettare. Ogni chiamata che blocca (`PHAssetResource.assetResources`, miniature sincrone) passa da `Archivista.aParte`, mai dal filo dell'interfaccia: aprendo Informazioni durante la prima analisi l'app si congelava. Vale anche per il lettore video: `AVPlayer.currentTime()` aspetta che il video sia aperto, e con un file pesante fermava l'interfaccia per decine di secondi. A che punto è lo dice `AVPlayer.segui` (`CartaVista.swift`), che avvisa e non blocca. L'analisi si ferma a ogni foto, non a ogni blocco, quando si comprime, si taglia o si elimina (`Scansione.cedi`): con un blocco intero ancora in corso la compressione non finiva in tempo.
 
 Compilazione su GitHub (`GabryOsas/Largo`, **pubblico** dal 23 dicembre: i Mac sono gratuiti e senza limite di minuti), sempre a comando.
 
 | Lavoro | Cosa fa | Minuti Mac |
 |---|---|---|
 | `Controllo` | Controlla i tipi di tutto il codice (`strumenti/controllo.sh`, si legge con `strumenti/esito.sh`) | 1 |
-| `Largo iOS`, `prove` | Riempie un simulatore con foto e video veri (`strumenti/campioni.py`), usa l'app con le dita (`app/ProveUI`) e salva le schermate. Un Mac compila, poi con `tutte` provano tre Mac insieme. Se GitHub non ha Mac liberi il gruppo risulta annullato: `bash strumenti/insisti.sh <id>` lo rilancia finché non parte | 10-25 |
+| `Largo iOS`, `prove` | Riempie un simulatore con foto e video veri (`strumenti/campioni.py`), usa l'app con le dita (`app/ProveUI`) e salva le schermate. Un Mac compila, poi con `tutte` provano tre Mac insieme. Se GitHub non ha Mac liberi il gruppo risulta annullato: `bash strumenti/insisti.sh <id>` lo rilancia finché non parte. `testVideo` va prima di `testVideoTaglia`: la seconda accorcia l'unico video pesante | 10-25 |
 | `Largo iOS`, `ipa` | Prepara `Largo.ipa` per iloader | 3-4 |
 | `Misura` | Impronte vere di Vision su macOS e nel simulatore, per scegliere le soglie. | 3-9 |
 
-**Seconda strada, Codemagic** (`codemagic.yaml`), per quando GitHub non ha Mac liberi: 250 minuti gratuiti al mese su Mac mini M2, un lavoro per volta, fatturazione spenta. Si avvia dal sito, app Largo: `ipa` prepara il file, `prove` usa l'app nel simulatore dell'iPhone 17 Pro con le prove elencate in `QUALI`. Legge il repository dal suo indirizzo pubblico, senza permessi su GitHub. Scartati Bitrise (vuole una carta) e, per ora, CircleCI (circa 150 minuti).
+**Seconda strada, Codemagic** (`codemagic.yaml`), per quando GitHub non ha Mac liberi: 250 minuti gratuiti al mese su Mac mini M2, un lavoro per volta, fatturazione spenta. Si avvia dal sito, app Largo: `ipa` prepara il file, `prove` usa l'app nel simulatore dell'iPhone 17 Pro con le prove elencate in `QUALI`. Legge il repository dal suo indirizzo pubblico, senza permessi su GitHub. Lì il simulatore non esporta i video e l'analisi è lenta: `testVideo`, `testVideoTaglia` e `testObiettivo` si provano solo su GitHub. Scartati Bitrise (vuole una carta) e, per ora, CircleCI (circa 150 minuti).
 
 Le schermate si guardano con `strumenti/foglio.py` (tutte, dopo una prova) e `strumenti/anteprima.py` (fogli ordinati da far vedere, in `schermate/`).
 

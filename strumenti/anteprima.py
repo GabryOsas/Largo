@@ -5,8 +5,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 FOGLI = {
-    "1 Foto": [("01-casa", "Foto"), ("02-casa-mesi", "Mesi"), ("10-mazzo", "Si scorre"), ("22-verso-elimina", "A sinistra elimini"), ("24-gruppo", "Scatti simili"), ("11-informazioni", "Informazioni"), ("12-riepilogo", "Prima di eliminare"), ("17-fatto", "Fatto")],
-    "2 Spazio": [("31-spazio", "Spazio"), ("33-spazio-3", "Spazio, più in basso"), ("34-copie", "Copie identiche"), ("35-simili", "Scatti simili"), ("36-screenshot-scelti", "Screenshot"), ("37-difettose", "Venute male"), ("90-obiettivo", "Quanto liberare"), ("92-obiettivo-avanza", "Verso il traguardo")],
+    "1 Foto": [("01-casa", "Foto"), ("02-casa-mesi", "Mesi"), ("10-mazzo", "Si scorre"), ("22-verso-elimina", "A sinistra elimini"), ("24-gruppo", "Scatti simili"), ("27-gruppo-chiede", "Il cestino su un gruppo chiede"), ("12-riepilogo", "Prima di eliminare"), ("12-riepilogo-tenuta", "Tieni: sparisce subito"), ("28-riepilogo-avvisa", "Se sparirebbero tutte"), ("29-riepilogo-una-resta", "Una resta"), ("11-informazioni", "Informazioni"), ("17-fatto", "Fatto")],
+    "2 Spazio": [("31-spazio", "Spazio"), ("34-copie", "Copie identiche"), ("34-copie-tenute", "Tieni tutte: esce subito"), ("35-simili", "Scatti simili"), ("36-screenshot-scelti", "Screenshot"), ("37-difettose", "Venute male"), ("90-obiettivo", "Quanto liberare"), ("92-obiettivo-avanza", "Verso il traguardo")],
     "3 Video e altri dati": [("42-video-griglia", "Video pesanti"), ("43-comprimi", "Comprimi"), ("74-taglia", "Taglia"), ("76-taglia-fatto", "Accorciato"), ("49-file-conferma", "File doppi"), ("45-contatti", "Contatti doppi"), ("40-guida", "Le altre app"), ("04-impostazioni", "Impostazioni")],
     "4 Scuro e testo grande": [("82-casa-scura", "Foto, scuro"), ("83-spazio-scuro", "Spazio, scuro"), ("80-casa-grande", "Foto, testo grande"), ("81-spazio-grande", "Spazio, testo grande")],
 }

@@ -88,6 +88,7 @@ import Nucleo
                     g.addTask(priority: .utility) {
                         var x: [(String, Analisi)] = []
                         for (a, quando) in parte where !Task.isCancelled {
+                            await self.cedi()
                             if let cg = await Archivista.miniatura(a, lato: Occhio.latoMiniatura) { x.append((a.localIdentifier, await Occhio.guarda(cg, contenuto: quando))) }
                         }
                         return x
@@ -152,7 +153,7 @@ import Nucleo
                 for parte in blocco.pezzi(8) {
                     g.addTask(priority: .utility) {
                         var x: [(String, Nucleo.Contenuto)] = []
-                        for (a, v) in parte where !Task.isCancelled { if let c = await Occhio.leggi(a, v, calendario: cal) { x.append((v.id, c)) } }
+                        for (a, v) in parte where !Task.isCancelled { await self.cedi(); if let c = await Occhio.leggi(a, v, calendario: cal) { x.append((v.id, c)) } }
                         return x
                     }
                 }
@@ -175,7 +176,7 @@ import Nucleo
                 for parte in blocco.pezzi(6) {
                     g.addTask(priority: .utility) {
                         var x: [(String, Analisi)] = []
-                        for (a, prima) in parte { if let cg = await Archivista.miniatura(a, lato: Occhio.latoGrande) { x.append((a.localIdentifier, await Occhio.raffina(prima, cg))) } }
+                        for (a, prima) in parte where !Task.isCancelled { await self.cedi(); if let cg = await Archivista.miniatura(a, lato: Occhio.latoGrande) { x.append((a.localIdentifier, await Occhio.raffina(prima, cg))) } }
                         return x
                     }
                 }
@@ -186,10 +187,13 @@ import Nucleo
         await confronta()
     }
 
+    /// Chi comprime, taglia o elimina ha la precedenza. Si guarda a ogni foto: un blocco intero toglierebbe il processore al lavoro che stai aspettando.
+    private func cedi() async { while libreria.precedenze > 0, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(300)) } }
+
     /// Lascia passare i lavori che stai aspettando. Se il telefono scalda o è in risparmio energetico, rallenta.
     private func respira() async {
         let p = ProcessInfo.processInfo
-        while libreria.precedenze > 0, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(300)) }
+        await cedi()
         while p.thermalState == .critical, !Task.isCancelled { try? await Task.sleep(for: .seconds(5)) }
         if p.thermalState == .serious { try? await Task.sleep(for: .seconds(1)) } else if p.isLowPowerModeEnabled { try? await Task.sleep(for: .milliseconds(250)) }
     }

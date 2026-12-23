@@ -94,6 +94,8 @@ Rifatta il 23 dicembre: la prima versione aveva fasce di altezze diverse, titoli
 
 Le decisioni vanno su disco in un registro a cui si aggiunge soltanto: se l'app viene chiusa a metà non si perde nulla.
 
+Foto risponde a una richiesta per volta e può far aspettare. Ogni chiamata che blocca (`PHAssetResource.assetResources`, miniature sincrone) passa da `Archivista.aParte`, mai dal filo dell'interfaccia: aprendo Informazioni durante la prima analisi l'app si congelava.
+
 Compilazione su GitHub (`GabryOsas/Largo`, **pubblico** dal 23 dicembre: i Mac sono gratuiti e senza limite di minuti), sempre a comando.
 
 | Lavoro | Cosa fa | Minuti Mac |

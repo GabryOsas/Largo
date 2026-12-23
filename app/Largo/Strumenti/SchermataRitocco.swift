@@ -55,7 +55,7 @@ struct SchermataRitocco: View {
             let i = try await Immagini.intera(a)
             prima = i
             let t = tipo
-            let r = try await Task.detached(priority: .userInitiated) { try await t == .migliora ? Modelli.migliora(i) { q in Task { @MainActor in quota = q } } : Modelli.colora(i) }.value
+            let r = try await Task.detached(priority: .userInitiated) { try await t == .migliora ? Modelli.migliora(i) { q in Task { @MainActor in quota = q } } : Modelli.colora(i) }.valoreAnnullabile
             guard !Task.isCancelled else { return }
             dopo = r; Vibra.riuscito()
         } catch { if !(error is CancellationError) { guaio = error.localizedDescription } }

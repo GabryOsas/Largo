@@ -61,7 +61,7 @@ struct SchermataAnno: View {
                 }.tag(2)
             }
             if let g = a.giornoPieno { Pagina(foto: giorno.first ?? f(3)) { cifra(g.data.giornoMese, 56); frase("Il giorno più pieno: \(Formati.numero(g.quante)) scatti."); if a.serieGiorni > 2 { frase("E una volta hai fotografato per \(a.serieGiorni) giorni di fila.") } }.tag(3) }
-            if let o = a.oraTop { Pagina(foto: f(4)) { cifra("Le \(o)", 88); frase("L'ora in cui scatti di più."); Barre(valori: a.ore, nomi: (0..<24).map { $0 % 6 == 0 ? "\($0)" : "" }, forte: o).frame(height: 130).padding(.top, 18) }.tag(4) }
+            if let o = a.oraTop { Pagina(foto: f(4)) { cifra(o == 0 ? "Mezzanotte" : o == 1 ? "L'una" : "Le \(o)", 88); frase("L'ora in cui scatti di più."); Barre(valori: a.ore, nomi: (0..<24).map { $0 % 6 == 0 ? "\($0)" : "" }, forte: o).frame(height: 130).padding(.top, 18) }.tag(4) }
             if a.luoghi > 0 { Pagina(foto: f(5)) { cifra(Formati.numero(a.luoghi), 110); Text(a.luoghi == 1 ? "zona" : "zone diverse").font(.largo(.title2)); if let posto { frase("Soprattutto \(posto).") } }.tag(5) }
             if m.count >= 9 {
                 VStack(alignment: .leading, spacing: 18) {

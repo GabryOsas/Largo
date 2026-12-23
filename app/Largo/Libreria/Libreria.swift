@@ -192,7 +192,8 @@ struct Album: Identifiable, Hashable {
     func decidi(_ s: [(String, Scelta)]) {
         decisioni.decidi(s)
         Preferenze.condivise.totali.viste += s.count
-        sincronizza(); programmaRicalcolo()
+        // Swipe veloci di fila: i conti si rifanno quando ti fermi.
+        sincronizza(); programmaRicalcolo(dopo: .milliseconds(500))
     }
 
     func decidi(_ ids: [String], _ s: Scelta) { decidi(ids.map { ($0, s) }) }

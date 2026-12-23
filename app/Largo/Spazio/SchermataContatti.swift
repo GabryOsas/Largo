@@ -4,8 +4,8 @@ import Nucleo
 
 struct SchermataContatti: View {
     @State private var rubrica = Rubrica()
-    @State private var tutti = false
-    @State private var salvaggio: URL?
+    /// I doppioni in attesa di conferma.
+    @State private var daUnire: [Doppione] = []
 
     var body: some View {
         List {
@@ -30,9 +30,11 @@ struct SchermataContatti: View {
         .toolbar(.hidden, for: .tabBar)
         .safeAreaBar(edge: .bottom) {
             let certi = rubrica.doppioni.filter { $0.certezza == .certo }
-            if certi.count > 1 { PulsanteGrande("Unisci i \(certi.count) sicuri", lavora: rubrica.lavora) { tutti = true }.padding(.horizontal, Misure.margine).padding(.vertical, 10) }
+            if certi.count > 1 { PulsanteGrande("Unisci i \(certi.count) sicuri", lavora: rubrica.lavora) { daUnire = certi }.padding(.horizontal, Misure.margine).padding(.vertical, 10) }
         }
-        .confirmationDialog("Unire tutti i doppioni con lo stesso numero o email?", isPresented: $tutti, titleVisibility: .visible) { Button("Unisci") { Task { await rubrica.unisci(rubrica.doppioni.filter { $0.certezza == .certo }) } } } message: { Text("Per ogni persona resta la scheda più completa, con i numeri e le email delle altre. Prima viene salvata una copia della rubrica.") }
+        .confirmationDialog(daUnire.count == 1 ? "Unire \(daUnire[0].persone.count) schede di \(daUnire[0].persone[0].completo)?" : "Unire \(daUnire.count) persone?", isPresented: Binding(get: { !daUnire.isEmpty }, set: { if !$0 { daUnire = [] } }), titleVisibility: .visible) {
+            Button("Unisci") { let d = daUnire; Task { await rubrica.unisci(d) } }
+        } message: { Text("Resta la scheda più completa, con i recapiti delle altre, che vengono eliminate. Prima Largo salva una copia della rubrica. iOS non fa leggere le note alle app: quelle delle schede eliminate si perdono.") }
         .alert(rubrica.esito ?? "", isPresented: Binding(get: { rubrica.esito != nil }, set: { if !$0 { rubrica.esito = nil } })) { Button("OK") {} }
         .task { await rubrica.controlla() }
     }
@@ -55,7 +57,7 @@ struct SchermataContatti: View {
                 let n = m.telefoni.count + m.email.count
                 Text(n == 0 ? "Nessun recapito nuovo" : "Aggiunge \((m.telefoni + m.email).joined(separator: ", "))").font(.footnote).foregroundStyle(.secondary).lineLimit(2)
                 Spacer()
-                Button("Unisci") { Task { await rubrica.unisci([d]) } }.buttonStyle(.bordered).buttonBorderShape(.capsule).disabled(rubrica.lavora)
+                Button("Unisci") { daUnire = [d] }.buttonStyle(.bordered).buttonBorderShape(.capsule).disabled(rubrica.lavora)
             }
         }.padding(.vertical, 6)
     }

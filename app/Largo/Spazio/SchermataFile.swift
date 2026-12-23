@@ -21,7 +21,7 @@ struct SchermataFile: View {
             .fileImporter(isPresented: $scegli, allowedContentTypes: [.folder]) { if case let .success(u) = $0 { stanza.aggiungi(u) } }
             .confirmationDialog("Eliminare \(scelti.count) file?", isPresented: $conferma, titleVisibility: .visible) {
                 Button("Elimina", role: .destructive) { stanza.elimina(scelti); scelti = [] }
-            } message: { Text(stanza.nomi(scelti)) }
+            } message: { Text(stanza.nomi(scelti) + "\n\nVanno in Eliminati di recente dell'app File. Dove il cestino non esiste, come su una chiavetta, l'eliminazione è definitiva.") }
             .alert(stanza.esito ?? "", isPresented: Binding(get: { stanza.esito != nil }, set: { if !$0 { stanza.esito = nil } })) { Button("OK") {} }
             .quickLookPreview($vista)
             .onDisappear { stanza.chiudi() }

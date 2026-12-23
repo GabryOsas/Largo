@@ -50,5 +50,15 @@ echo "prove finite dopo $SECONDS s"
 for f in schermate/blocco-*.txt; do [ -f "$f" ] || continue; echo "== $f: il filo dell'interfaccia"; grep -A 45 "com.apple.main-thread" "$f" | cut -c1-190 | head -46 || true; done
 xcrun xcresulttool export attachments --path prove.xcresult --output-path schermate >/dev/null || true
 cp ~/Library/Logs/DiagnosticReports/Largo*.ips schermate/ 2>/dev/null || true
+# Di un arresto anomalo si dicono subito il motivo e le prime righe del filo che si è fermato.
+for f in schermate/Largo*.ips; do [ -f "$f" ] || continue; echo "== $f"; python3 - "$f" <<'PY' || true
+import json, sys
+d = json.loads(open(sys.argv[1]).read().split("\n", 1)[1]); im = d["usedImages"]
+print(d.get("exception"), d.get("termination"), d.get("asi"))
+for t in d["threads"]:
+    if t.get("triggered"):
+        for x in t["frames"][:25]: print("  ", im[x["imageIndex"]].get("name"), x.get("symbol"), x.get("sourceFile"), x.get("sourceLine"))
+PY
+done
 (cd schermate && ls | wc -l)
 exit $esito

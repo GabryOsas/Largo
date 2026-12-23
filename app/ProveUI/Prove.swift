@@ -55,6 +55,13 @@ import XCTest
         (si ? elimina : b.first { $0.label != elimina.label } ?? b[0]).tap()
     }
 
+    /// Che cosa sta dicendo l'app, per capire una prova fallita senza indovinare.
+    private var messaggio: String {
+        scatta("guasto")
+        let a = app.alerts.firstMatch
+        return a.exists ? "l'app dice: " + ([a.label] + a.staticTexts.allElementsBoundByIndex.map(\.label)).joined(separator: " | ") : "nessun messaggio dall'app, stato \(app.state.rawValue)"
+    }
+
     func testCasa() {
         apri(); pausa(3); scatta("01-casa")
         app.swipeUp(); pausa(1); scatta("02-casa-mesi")
@@ -233,7 +240,7 @@ import XCTest
         apri(); scheda("Spazio"); XCTAssertTrue(app.buttons["categoria-video"].waitForExistence(timeout: 120)); cerca("categoria-video"); pausa(1.2)
         app.buttons["scorri-categoria"].tap(); pausa(3); scatta("41-video-mazzo"); app.buttons["chiudi"].tap(); pausa(1)
         app.buttons["casella"].firstMatch.tap(); pausa(0.4); scatta("42-video-griglia"); app.buttons["comprimi"].tap(); XCTAssertTrue(app.descendants(matching: .any)["confronto"].firstMatch.waitForExistence(timeout: 60), "manca l'anteprima della compressione"); pausa(0.5); scatta("43-comprimi")
-        app.buttons["avvia-comprimi"].tap(); XCTAssertTrue(sistema.alerts.firstMatch.waitForExistence(timeout: 260), "la compressione non arriva in fondo"); conferma(); pausa(2.5); scatta("44-compresso")
+        app.buttons["avvia-comprimi"].tap(); XCTAssertTrue(sistema.alerts.firstMatch.waitForExistence(timeout: 260), "la compressione non arriva in fondo, " + messaggio); conferma(); pausa(2.5); scatta("44-compresso")
     }
 
     /// Apre uno strumento e sceglie il primo video. Il selettore è di Apple.
@@ -249,7 +256,7 @@ import XCTest
         let m = app.descendants(matching: .any)["taglia-fine"].firstMatch, c = m.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         c.press(forDuration: 0.1, thenDragTo: c.withOffset(CGVector(dx: -150, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.2); pausa(1); scatta("75-taglia-accorciato")
         XCTAssertTrue(b.isEnabled, "la maniglia non accorcia"); XCTAssertTrue(b.label.contains("recupera"), b.label)
-        b.tap(); XCTAssertTrue(sistema.alerts.firstMatch.waitForExistence(timeout: 90), "il taglio non arriva in fondo"); conferma()
+        b.tap(); XCTAssertTrue(sistema.alerts.firstMatch.waitForExistence(timeout: 90), "il taglio non arriva in fondo, " + messaggio); conferma()
         XCTAssertTrue(app.alerts["Video accorciato"].waitForExistence(timeout: 30), "manca la conferma finale"); scatta("76-taglia-fatto"); app.alerts.buttons.firstMatch.tap(); pausa(1)
     }
 

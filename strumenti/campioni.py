@@ -61,7 +61,8 @@ scatto("IMG-20260912-WA0007", foto[12].resize((1200, 900)), ora(oggi - dt.timede
 def carattere(grande, forte=False):
     for f in (("Inter-Bold", "Inter-SemiBold") if forte else ("Inter-Regular",)):
         for c in pathlib.Path("/usr/share/fonts").rglob(f + "*.*tf"): return ImageFont.truetype(str(c), grande)
-    return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf" % ("-Bold" if forte else ""), grande)
+    mac = pathlib.Path("/System/Library/Fonts/Supplemental/Arial%s.ttf" % (" Bold" if forte else ""))
+    return ImageFont.truetype(str(mac) if mac.exists() else "/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf" % ("-Bold" if forte else ""), grande)
 
 mesi_it = "gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre".split()
 def data_it(g): return f"{g.day} {mesi_it[g.month - 1]} {g.year}"

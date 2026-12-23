@@ -1,0 +1,47 @@
+# Seconda strada per compilare quando GitHub non ha Mac liberi: 250 minuti gratuiti al mese. Parte solo a comando.
+workflows:
+  ipa:
+    name: File per iPhone
+    instance_type: mac_mini_m2
+    max_build_duration: 20
+    environment:
+      xcode: "27.2"
+    scripts:
+      - name: Progetto
+        script: bash strumenti/progetto.sh
+      - name: Compila per iPhone, senza firma
+        script: |
+          cd app && set -o pipefail
+          xcodebuild -project Largo.xcodeproj -scheme Largo -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CURRENT_PROJECT_VERSION=$((1000 + PROJECT_BUILD_NUMBER)) CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" -quiet build 2>&1 | tee build.log | grep -E "error:|BUILD" || true
+          test -d build/Build/Products/Release-iphoneos/Largo.app
+          mkdir Payload && cp -R build/Build/Products/Release-iphoneos/Largo.app Payload/ && zip -qry ../Largo.ipa Payload
+          ls -la ../Largo.ipa; plutil -p Payload/Largo.app/Info.plist | head -40
+    artifacts:
+      - Largo.ipa
+  prove:
+    name: Prove nel simulatore
+    instance_type: mac_mini_m2
+    max_build_duration: 70
+    environment:
+      xcode: "27.2"
+      vars:
+        QUALI: testSpazio testCasa testCollegamento testGiorno testMazzo testMetaGesto testFineMese testFile testContatti
+        LIMITE: "3300"
+    scripts:
+      - name: Foto e video di prova
+        script: |
+          HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install -q ffmpeg exiftool
+          python3 -m pip install -q --break-system-packages pillow
+          python3 strumenti/campioni.py
+      - name: Compila
+        script: |
+          bash strumenti/progetto.sh
+          cd app && xcodebuild build-for-testing -project Largo.xcodeproj -scheme Largo -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build-sim \
+            ARCHS=arm64 CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO SWIFT_OPTIMIZATION_LEVEL=-O -quiet 2>&1 | grep -E "error:|warning: .*Assets" || true
+          ls build-sim/Build/Products/*.xctestrun && test -d build-sim/Build/Products/Debug-iphonesimulator/Largo.app
+          tar -C build-sim/Build/Products --exclude='*.swiftmodule' --exclude='*.o' --exclude='*.dSYM' -czf ../prodotti.tgz .
+      - name: Prove
+        script: bash strumenti/simulatore.sh "$QUALI"
+    artifacts:
+      - schermate/**

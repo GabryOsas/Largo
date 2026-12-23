@@ -6,7 +6,8 @@ UDID=$(xcrun simctl list devices available -j | python3 -c '
 import json, re, sys
 d = json.load(sys.stdin)["devices"]
 v = lambda r: [int(n) for n in re.findall(r"\d+", r.split("iOS")[-1])] if "iOS" in r else [-1]
-print(next(x["udid"] for r in sorted(d, key=v, reverse=True) for x in d[r] if re.fullmatch(r"iPhone \d+ Pro", x["name"])))')
+tutti = [(x["name"] == "iPhone 17 Pro", v(r), x["udid"]) for r in d for x in d[r] if "iOS" in r and re.fullmatch(r"iPhone \d+ Pro", x["name"])]
+print(max(tutti)[2])')
 xcrun simctl list devices available | grep "$UDID"
 # Il simulatore parla italiano, come il telefono su cui andrà l'app: si imposta prima di accenderlo.
 P=~/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Preferences; mkdir -p "$P"
@@ -36,7 +37,7 @@ SOLO=(); if [ "$1" != tutte ]; then for t in $1; do SOLO+=("-only-testing:ProveU
 esito=0
 # Se qualcosa si blocca si ferma tutto in tempo per salvare comunque le schermate.
 (xcodebuild test-without-building -xctestrun "$(ls "$PWD"/prodotti/*.xctestrun | head -1)" -destination "id=$UDID" -resultBundlePath prove.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 480 -maximum-test-execution-time-allowance 540 ${SOLO[@]+"${SOLO[@]}"} 2>&1 | grep --line-buffered -E "Test Case|SCELTA|error:|Executed|Crash|Restarting" | tee schermate/prove.txt || true) & x=$!
-(sleep $((2220 - SECONDS)); pkill -INT xcodebuild) & g=$!
+(sleep $((${LIMITE:-2220} - SECONDS)); pkill -INT xcodebuild) & g=$!
 wait $x || true; kill $g 2>/dev/null || true
 # Basta una prova fallita o mancante: "with 0 failures" compare anche dopo un riavvio e non dimostra niente.
 if grep -qE "failed \(|error:|Restarting" schermate/prove.txt || ! grep -q "passed (" schermate/prove.txt; then esito=1; fi

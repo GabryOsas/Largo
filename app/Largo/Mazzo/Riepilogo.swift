@@ -42,8 +42,9 @@ struct Riepilogo: View {
                     if let indietro { ToolbarItem(placement: .topBarLeading) { Button("Annulla l'ultima", systemImage: "arrow.uturn.backward", action: indietro) } }
                     ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") { chiudi?() ?? esci() }.accessibilityIdentifier("riepilogo-chiudi") }
                 }
-                .toolbarTitleDisplayMode(.inline)
+                .navigationTitle(titolo).navigationBarTitleDisplayMode(.inline)
             }
+            .presentationBackground(Color(.systemBackground))
             .onAppear(perform: riempi)
             .alert("Eliminazione non riuscita", isPresented: Binding(get: { guaio != nil }, set: { if !$0 { guaio = nil } })) { Button("OK") {} } message: { Text(guaio ?? "") }
         }
@@ -58,12 +59,11 @@ struct Riepilogo: View {
 
     private var intestazione: some View {
         let n = libreria.conta(segnate), p = libreria.peso(segnate)
-        return VStack(alignment: .leading, spacing: 4) {
-            Text(titolo).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-            Text(segnate.isEmpty ? "Niente da eliminare" : Peso.testo(p.byte, esatto: p.esatto)).font(.largo(38, .heavy)).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.6)
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(segnate.isEmpty ? "Niente da eliminare" : Formati.byte(p.byte)).font(.largo(38, .heavy)).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.6)
             Text(segnate.isEmpty ? "Le hai tenute tutte." : "\(Formati.elementi(foto: n.foto, video: n.video)). Tocca quelle che vuoi salvare.").foregroundStyle(.secondary)
         }
-        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Misure.margine).padding(.top, 4).padding(.bottom, 18)
+        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Misure.margine).padding(.top, 8).padding(.bottom, 16)
         .animation(.quieta, value: segnate.count)
     }
 
@@ -74,7 +74,7 @@ struct Riepilogo: View {
                 if segnate.isEmpty { chiudi?() ?? esci() } else { elimina() }
             }.accessibilityIdentifier("conferma-elimina")
             if !segnate.isEmpty { Text("Per 30 giorni le ritrovi in Eliminati di recente.").font(.footnote).foregroundStyle(.secondary) }
-        }.padding(.horizontal, Misure.margine).padding(.vertical, 10)
+        }.padding(.horizontal, Misure.margine).padding(.vertical, 8)
     }
 
     private func elimina() {
@@ -107,8 +107,7 @@ struct Casella: View {
         let v = libreria.voce(id)
         Button(action: azione) {
             Foto(id: id).aspectRatio(1, contentMode: .fit)
-                .opacity(segnata || !sbiadisce ? 1 : 0.3)
-                .overlay { if segnata, !sbiadisce { Color.black.opacity(0.28) } }
+                .overlay { if segnata, !sbiadisce { Color.black.opacity(0.28) } else if !segnata, sbiadisce { Color(.systemBackground).opacity(0.6) } }
                 .overlay(alignment: .bottomLeading) {
                     if let t = etichetta ?? (v?.video == true ? Formati.durata(v!.durata) : nil) { Text(t).font(.caption.weight(.semibold)).monospacedDigit().sopraFoto().padding(7).lineLimit(1) }
                 }
@@ -142,30 +141,53 @@ struct Anteprima: View {
     }
 }
 
-/// Quanto hai recuperato e l'unico passo che iOS lascia a te.
+/// Quanto hai recuperato, com'è messa ora la memoria e l'unico passo che iOS lascia a te.
 struct Fatto: View {
     var pulizia: Libreria.Pulizia
     var chiudi: () -> Void
-    @Environment(Preferenze.self) private var prefs
     @Environment(\.openURL) private var apri
+    @State private var disco = Disco.leggi()
+
+    private static let passi = ["In Foto apri Raccolte", "Scorri fino in fondo a Eliminati di recente", "Tocca Seleziona, poi i tre puntini, infine Elimina tutto"]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Spacer()
-            Text(Formati.byte(pulizia.byte)).font(.largo(64, .black)).lineLimit(1).minimumScaleFactor(0.5).accessibilityIdentifier("fatto")
-            Text("\(Formati.elementi(foto: pulizia.foto, video: pulizia.video)) in Eliminati di recente").font(.title3.weight(.medium)).padding(.top, 2)
-            Text("Da quando usi Largo: \(Formati.elementi(foto: prefs.totali.foto, video: prefs.totali.video)), \(Formati.byte(prefs.totali.liberati)).").foregroundStyle(.secondary).padding(.top, 6)
-            Spacer()
-            Text("Per avere subito lo spazio").font(.headline)
-            Text("iOS conserva tutto per 30 giorni e solo tu puoi svuotare la cartella. In Foto apri Raccolte, scorri fino in fondo a Eliminati di recente, tocca Seleziona, poi il pulsante con i tre puntini ed Elimina tutto.")
-                .foregroundStyle(.secondary).padding(.top, 4).fixedSize(horizontal: false, vertical: true)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Image(systemName: "checkmark.circle.fill").font(.system(size: 52)).symbolRenderingMode(.palette).foregroundStyle(.white, .green).accessibilityHidden(true)
+                Text(Formati.byte(pulizia.byte)).font(.largo(54, .heavy)).lineLimit(1).minimumScaleFactor(0.5).padding(.top, 18).accessibilityIdentifier("fatto")
+                Text("\(Formati.elementi(foto: pulizia.foto, video: pulizia.video)) in Eliminati di recente").font(.title3).foregroundStyle(.secondary)
+                BarraSpazio(parti: [(Color(.systemGray3), max(0, disco.totale - disco.libero - pulizia.byte)), (.libera, pulizia.byte)], totale: disco.totale).padding(.top, 28)
+                HStack(alignment: .top) {
+                    cifra("Liberi adesso", disco.libero, nil)
+                    Spacer()
+                    cifra("Dopo averli svuotati", disco.libero + pulizia.byte, .libera)
+                    Spacer()
+                }.padding(.top, 12)
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("Per avere subito lo spazio").font(.headline)
+                    ForEach(Array(Self.passi.enumerated()), id: \.offset) { i, p in
+                        HStack(alignment: .firstTextBaseline, spacing: 14) { Text("\(i + 1)").font(.headline).foregroundStyle(.secondary).frame(width: 12); Text(p) }.accessibilityElement(children: .combine)
+                    }
+                    Text("Altrimenti iOS lo fa da solo fra 30 giorni.").font(.footnote).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading).padding(18)
+                .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: Misure.angolo, style: .continuous)).padding(.top, 32)
+            }.padding(.horizontal, Misure.margine).padding(.top, 44).padding(.bottom, 16)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .safeAreaBar(edge: .bottom) {
             VStack(spacing: 10) {
                 PulsanteGrande("Apri Foto") { if let u = URL(string: "photos-redirect://") { apri(u) } }
-                Button("Fine", action: chiudi).font(.headline).frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect).buttonStyle(.plain).accessibilityIdentifier("fatto-fine")
-            }.padding(.top, 24)
+                PulsanteSecondario("Fine", azione: chiudi).accessibilityIdentifier("fatto-fine")
+            }.padding(.horizontal, Misure.margine).padding(.vertical, 8)
         }
-        .padding(.horizontal, 28).padding(.bottom, 8)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background(Color(.systemBackground))
+    }
+
+    private func cifra(_ t: String, _ b: Int64, _ c: Color?) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: 6) { if let c { Circle().fill(c).frame(width: 9, height: 9) }; Text(t).font(.footnote).foregroundStyle(.secondary) }
+            Text(Formati.byte(b)).font(.headline)
+        }.accessibilityElement(children: .combine)
     }
 }

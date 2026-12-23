@@ -47,6 +47,7 @@ struct Informazioni: View {
             }
             .navigationTitle("Informazioni").navigationBarTitleDisplayMode(.inline)
         }
+        .presentationBackground(Color(.systemGroupedBackground))
         .task { await leggi() }
     }
 

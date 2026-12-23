@@ -11,27 +11,45 @@ struct Disco: Equatable {
 }
 
 struct SchermataSpazio: View {
+    var spazio: Namespace.ID
     @Environment(Libreria.self) private var libreria
     @Environment(\.scenePhase) private var fase
     @State private var disco = Disco.leggi()
     @State private var percorso = NavigationPath()
+    @State private var obiettivo = false
+    @State private var officina = Officina()
 
     enum Altro: Hashable { case file, contatti, guida }
 
     var body: some View {
         NavigationStack(path: $percorso) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    Capienza(disco: disco)
-                    Analizzo()
-                    categorie
-                    altro
-                }.padding(.bottom, 30)
+            List {
+                Section {
+                    VStack(alignment: .leading, spacing: 22) {
+                        Capienza(disco: disco)
+                        if libreria.piano.massimo > 0 {
+                            PulsanteGrande("Libera spazio") { obiettivo = true }.accessibilityIdentifier("libera")
+                                .matchedTransitionSource(id: "obiettivo", in: spazio)
+                        }
+                        Analizzo()
+                    }.padding(.top, 4)
+                }.listRowBackground(Color.clear).listRowInsets(EdgeInsets()).listRowSeparator(.hidden)
+                categorie
+                Section("Video") {
+                    voce("Comprimi", "Stesso video, meno spazio", "arrow.down.right.and.arrow.up.left", "strumento-comprimi") { officina.scegli(.comprimi) }
+                    voce("Taglia e dividi", "Tieni solo il pezzo che serve", "scissors", "strumento-taglia") { officina.scegli(.taglia) }
+                }.headerProminence(.increased)
+                Section("Fuori dalle foto") {
+                    riga("File e download", "Grandi, vecchi e doppi", "folder", .file)
+                    riga("Contatti doppi", "Unisci le schede ripetute", "person.2", .contatti)
+                    riga("Le altre app", "WhatsApp, Safari, Telegram", "square.grid.2x2", .guida)
+                }.headerProminence(.increased)
             }
             .navigationTitle("Spazio").toolbarTitleDisplayMode(.inlineLarge)
             .navigationDestination(for: Categoria.self) { c in
                 switch c {
                 case .copie, .simili: SchermataGruppi(categoria: c)
+                case .screenshot: SchermataSchermate()
                 default: SchermataGriglia(categoria: c)
                 }
             }
@@ -40,6 +58,8 @@ struct SchermataSpazio: View {
             }
             .accessibilityIdentifier("spazio")
         }
+        .sheet(isPresented: $obiettivo) { SchermataObiettivo() }
+        .officina(officina)
         .onChange(of: fase) { _, f in if f == .active { disco = Disco.leggi() } }
         .onChange(of: libreria.edizione) { disco = Disco.leggi() }
     }
@@ -49,79 +69,86 @@ struct SchermataSpazio: View {
     @ViewBuilder private var categorie: some View {
         let piene = Self.ordine.filter { !libreria.inventario[$0].vuota }
         if !piene.isEmpty {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Da rivedere").font(.largo(.title2))
-                Spacer()
-                if libreria.inventario.daRivedere > 0 { Text(Formati.byte(libreria.inventario.daRivedere)).font(.largo(.title2)).contentTransition(.numericText()) }
-            }.padding(.horizontal, Misure.margine).padding(.top, 34).padding(.bottom, 14).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
-            ForEach(piene) { c in
-                NavigationLink(value: c) { RigaCategoria(categoria: c) }.buttonStyle(Premuta()).accessibilityIdentifier("categoria-\(c.rawValue)")
-            }
+            Section("Da rivedere") {
+                ForEach(piene) { c in
+                    NavigationLink(value: c) { RigaCategoria(categoria: c) }.accessibilityIdentifier("categoria-\(c.rawValue)")
+                }
+            }.headerProminence(.increased)
         } else if libreria.scansione.fase == .finita {
-            Text("Niente da rivedere fra foto e video.").foregroundStyle(.secondary).padding(.horizontal, Misure.margine).padding(.top, 34)
+            Section { Text("Niente da rivedere fra foto e video.").foregroundStyle(.secondary) }
         }
     }
 
-    private var altro: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Fuori dalle foto").font(.largo(.title2)).padding(.top, 26).padding(.bottom, 6).accessibilityAddTraits(.isHeader)
-            riga("File e download", "Grandi, vecchi e doppi", .file)
-            Divider()
-            riga("Contatti doppi", "Unisci le schede ripetute", .contatti)
-            Divider()
-            riga("Le altre app", "WhatsApp, Safari, Telegram e così via", .guida)
-        }.padding(.horizontal, Misure.margine)
+    private func etichetta(_ t: String, _ s: String, _ simbolo: String) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: simbolo).font(.title3).foregroundStyle(.blue).frame(width: 30)
+            VStack(alignment: .leading, spacing: 1) { Text(t); Text(s).font(.subheadline).foregroundStyle(.secondary) }
+        }.padding(.vertical, 3)
     }
 
-    private func riga(_ t: String, _ s: String, _ a: Altro) -> some View {
-        NavigationLink(value: a) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) { Text(t).font(.headline); Text(s).font(.subheadline).foregroundStyle(.secondary) }
-                Spacer()
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-            }.padding(.vertical, 14).contentShape(.rect)
-        }.buttonStyle(.plain).accessibilityIdentifier("altro-\(t)")
+    private func riga(_ t: String, _ s: String, _ simbolo: String, _ a: Altro) -> some View {
+        NavigationLink(value: a) { etichetta(t, s, simbolo) }.accessibilityIdentifier("altro-\(t)")
+    }
+
+    private func voce(_ t: String, _ s: String, _ simbolo: String, _ id: String, _ azione: @escaping () -> Void) -> some View {
+        Button(action: azione) {
+            HStack { etichetta(t, s, simbolo); Spacer(minLength: 8); Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) }.contentShape(.rect)
+        }.buttonStyle(.plain).accessibilityIdentifier(id)
     }
 }
 
-/// La cifra che interessa, e una barra sola per capirla.
+/// La cifra che interessa, e una barra sola per capire dove sta lo spazio e quanto se ne può riprendere.
 private struct Capienza: View {
     var disco: Disco
     @Environment(Libreria.self) private var libreria
+    @Environment(\.dynamicTypeSize) private var corpo
 
     var body: some View {
         let quota = libreria.quotaLocale ?? 1
-        let foto = min(Int64(Double(libreria.byteLibreria) * (quota > 0.95 ? 1 : quota)), max(0, disco.totale - disco.libero))
+        let k = quota > 0.95 ? 1 : quota
+        let foto = min(Int64(Double(libreria.byteLibreria) * k), max(0, disco.totale - disco.libero))
+        let via = min(foto, Int64(Double(libreria.inventario.daRivedere) * k))
         let resto = max(0, disco.totale - disco.libero - foto)
         VStack(alignment: .leading, spacing: 0) {
-            Text(Formati.byte(disco.libero)).font(.largo(56, .black)).lineLimit(1).minimumScaleFactor(0.5).contentTransition(.numericText())
+            Text(Formati.byte(disco.libero)).font(.largo(50, .heavy)).lineLimit(1).minimumScaleFactor(0.5).contentTransition(.numericText())
             Text("liberi su \(Formati.byte(disco.totale))").font(.title3).foregroundStyle(.secondary)
-            GeometryReader { g in
-                let u = max(1, g.size.width - 4) / CGFloat(max(1, disco.totale))
-                HStack(spacing: 2) {
-                    Rectangle().fill(.primary).frame(width: max(foto > 0 ? 3 : 0, CGFloat(foto) * u))
-                    Rectangle().fill(Color(.systemGray2)).frame(width: max(0, CGFloat(resto) * u))
-                    Rectangle().fill(Color(.systemFill))
-                }
-            }.frame(height: 26).clipShape(.rect(cornerRadius: 7, style: .continuous)).padding(.top, 20).accessibilityHidden(true)
-            HStack(alignment: .top) {
-                voce("Foto e video", foto, .primary)
-                Spacer()
-                voce("Tutto il resto", resto, Color(.systemGray2))
-                Spacer()
+            BarraSpazio(parti: [(.resta, foto - via), (.libera, via), (Color(.systemGray3), resto)], totale: disco.totale).padding(.top, 18)
+            let disposte = corpo.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+            disposte {
+                voce("Foto e video", foto, .resta)
+                if via > 0 { voce("Da rivedere", via, .libera) }
+                voce("Tutto il resto", resto, Color(.systemGray3))
             }.padding(.top, 12)
             if quota <= 0.95 {
                 Text("La tua libreria pesa \(Formati.byte(libreria.byteLibreria)), ma con Ottimizza spazio iPhone molti originali stanno solo su iCloud: eliminandoli liberi soprattutto iCloud.")
                     .font(.footnote).foregroundStyle(.secondary).padding(.top, 14)
             }
-        }.padding(.horizontal, Misure.margine).padding(.top, 10)
+        }
     }
 
     private func voce(_ t: String, _ b: Int64, _ c: Color) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Rectangle().fill(c).frame(width: 10, height: 10).clipShape(.rect(cornerRadius: 2.5))
-            VStack(alignment: .leading, spacing: 1) { Text(t).font(.subheadline).foregroundStyle(.secondary); Text(Formati.byte(b)).font(.headline).contentTransition(.numericText()) }
-        }.accessibilityElement(children: .combine)
+        VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: 6) { Circle().fill(c).frame(width: 9, height: 9); Text(t).font(.footnote).foregroundStyle(.secondary) }
+            Text(Formati.byte(b)).font(.headline).contentTransition(.numericText())
+        }.lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
+    }
+}
+
+/// La memoria del telefono, un pezzo per colore.
+struct BarraSpazio: View {
+    var parti: [(colore: Color, byte: Int64)]
+    var totale: Int64
+    var body: some View {
+        GeometryReader { g in
+            let vive = parti.filter { $0.byte > 0 }
+            let u = max(1, g.size.width - CGFloat(vive.count) * 2) / CGFloat(max(1, totale))
+            HStack(spacing: 2) {
+                // Anche una parte piccola deve potersi vedere.
+                ForEach(Array(vive.enumerated()), id: \.offset) { _, p in Rectangle().fill(p.colore).frame(width: max(5, CGFloat(p.byte) * u)) }
+                Rectangle().fill(Color(.tertiarySystemFill))
+            }
+        }
+        .frame(height: 22).clipShape(.rect(cornerRadius: 7, style: .continuous)).accessibilityHidden(true)
     }
 }
 
@@ -132,9 +159,9 @@ struct Analizzo: View {
         let s = libreria.scansione
         if s.attiva, s.totale > 0 {
             VStack(alignment: .leading, spacing: 8) {
-                ProgressView(value: s.quota).tint(.primary)
+                ProgressView(value: s.quota).tint(.blue)
                 Text(frase(s)).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
-            }.padding(.horizontal, Misure.margine).padding(.top, 26).accessibilityElement(children: .combine)
+            }.accessibilityElement(children: .combine)
         }
     }
 
@@ -144,7 +171,7 @@ struct Analizzo: View {
     }
 }
 
-/// Le foto vere della categoria in una striscia, poi nome e peso.
+/// Una foto della categoria, che cos'è, quante sono e quanto pesano.
 private struct RigaCategoria: View {
     var categoria: Categoria
     @Environment(Libreria.self) private var libreria
@@ -152,44 +179,36 @@ private struct RigaCategoria: View {
 
     var body: some View {
         let p = libreria.inventario[categoria]
-        // Con i caratteri molto grandi nome e peso non stanno sulla stessa riga: il peso va sotto.
-        let disposto = corpo.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
-        VStack(spacing: 0) {
-            HStack(spacing: Misure.fessura) {
-                ForEach(anteprime, id: \.self) { Foto(id: $0).frame(height: 88) }
-                ForEach(0..<max(0, 4 - anteprime.count), id: \.self) { _ in Rectangle().fill(Color(.quaternarySystemFill)).frame(height: 88) }
+        HStack(spacing: 14) {
+            Miniatura(id: anteprima)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(categoria.titolo)
+                Text(sotto(p)).font(.subheadline).foregroundStyle(.secondary)
+                if corpo.isAccessibilitySize { peso(p) }
             }
-            HStack(alignment: corpo.isAccessibilitySize ? .center : .firstTextBaseline) {
-                disposto {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(categoria.titolo).font(.headline)
-                        Text(sotto(p)).font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    if !corpo.isAccessibilitySize { Spacer() }
-                    Text(Peso.testo(p.byte, esatto: p.esatto)).font(.largo(.headline)).contentTransition(.numericText())
-                }
-                if corpo.isAccessibilitySize { Spacer(minLength: 8) }
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-            }.lineLimit(1).padding(.horizontal, Misure.margine).padding(.top, 10).padding(.bottom, 20)
-        }.contentShape(.rect).accessibilityElement(children: .combine)
+            if !corpo.isAccessibilitySize { Spacer(minLength: 8); peso(p) }
+        }.lineLimit(corpo.isAccessibilitySize ? 2 : 1).accessibilityElement(children: .combine)
     }
 
-    /// Per i gruppi si mostrano scatti dello stesso momento, così si vede subito che sono uguali.
-    private var anteprime: [String] {
+    private func peso(_ p: Inventario.Parte) -> some View { Text(Formati.byte(p.byte)).foregroundStyle(.secondary).monospacedDigit().contentTransition(.numericText()).layoutPriority(1) }
+
+    private var anteprima: String? {
         switch categoria {
-        case .copie: Array((libreria.inventario.copie.first?.voci ?? []).prefix(4))
-        case .simili: Array((libreria.inventario.simili.max { $0.voci.count < $1.voci.count }?.voci ?? []).prefix(4))
-        default: Array(libreria.inventario[categoria].voci.prefix(4))
+        case .simili: libreria.inventario.simili.max { $0.voci.count < $1.voci.count }?.migliore
+        case .copie: libreria.inventario.copie.first?.migliore
+        default: libreria.inventario[categoria].voci.first
         }
     }
 
     private func sotto(_ p: Inventario.Parte) -> String {
-        let n = libreria.conta(p.voci)
+        let n = libreria.conta(p.voci), scaduti = categoria == .screenshot ? p.voci.filter { libreria.scaduto($0) }.count : 0
         return switch categoria {
         case .copie: "\(Formati.numero(p.voci.count)) in più"
-        case .simili: "\(Formati.numero(p.voci.count)) in più, \(Formati.quanti(libreria.inventario.simili.count, "gruppo", "gruppi"))"
-        case .live: "\(Formati.numero(p.voci.count)), solo il movimento"
-        case .proposte: "\(Formati.elementi(foto: n.foto, video: n.video)) che di solito elimini"
+        case .simili: "\(Formati.numero(p.voci.count)) in più"
+        case .live: "Togli il movimento a \(Formati.numero(p.voci.count))"
+        case .proposte: "\(Formati.numero(p.voci.count)) che di solito elimini"
+        case .screenshot where scaduti > 0: "\(Formati.numero(p.voci.count)), \(Formati.quanti(scaduti, "scaduto", "scaduti"))"
+        case .screenshot, .registrazioni, .video: Formati.numero(p.voci.count)
         default: Formati.elementi(foto: n.foto, video: n.video)
         }
     }

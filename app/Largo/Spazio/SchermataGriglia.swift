@@ -1,74 +1,133 @@
 import SwiftUI
 import Nucleo
 
-/// Una categoria in griglia, divisa per mese: scegli tu che cosa eliminare, oppure scorri una foto alla volta.
+/// Una categoria in griglia: scegli tu che cosa eliminare, oppure scorri una foto alla volta.
 struct SchermataGriglia: View {
     var categoria: Categoria
     @Environment(Libreria.self) private var libreria
-    @Environment(Navigatore.self) private var guida
-    @Environment(\.dismiss) private var esci
-    @State private var scelte = Set<String>()
-    @State private var lavora = false
-    @State private var guaio: String?
-    @State private var esito: Libreria.Pulizia?
-    @State private var comprimi: [String]?
-    @State private var progresso: (fatte: Int, totale: Int)?
-    @State private var liberati: Int64?
 
-    private var pesanti: Bool { categoria == .video || categoria == .registrazioni }
+    private var modo: GrigliaScelta<Spiegazione>.Modo { categoria == .live ? .live : categoria == .video || categoria == .registrazioni ? .video : .foto }
 
     var body: some View {
         let voci = libreria.inventario[categoria].voci
-        let s = voci.filter(scelte.contains)
-        ScrollView {
-            if voci.isEmpty {
-                ContentUnavailableView("Tutto a posto", systemImage: "checkmark", description: Text("Qui non c'è più niente da rivedere.")).padding(.top, 120)
-            } else {
-                if let t = spiegazione { Text(t).font(.subheadline).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Misure.margine).padding(.top, 6).padding(.bottom, 14) }
-                if pesanti || categoria == .live { griglia(voci) } else {
-                    LazyVStack(spacing: 0) {
-                        ForEach(sezioni(voci), id: \.titolo) { x in
-                            HStack {
-                                Text(x.titolo).font(.headline)
-                                Spacer()
-                                let tutte = x.voci.allSatisfy(scelte.contains)
-                                Button(tutte ? "Deseleziona" : "Seleziona") { withAnimation(.quieta) { if tutte { scelte.subtract(x.voci) } else { scelte.formUnion(x.voci) } } }.font(.subheadline)
-                            }.padding(.horizontal, Misure.margine).padding(.top, 20).padding(.bottom, 10)
-                            griglia(x.voci)
-                        }
-                    }
-                }
-            }
-        }
-        .safeAreaBar(edge: .bottom) { if !voci.isEmpty { piede(voci, s) } }
-        .navigationTitle(categoria.titolo).navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            if !voci.isEmpty {
-                ToolbarItem(placement: .topBarTrailing) { Button(scelte.count == voci.count ? "Nessuna" : "Tutte") { withAnimation(.quieta) { scelte = scelte.count == voci.count ? [] : Set(voci) } }.accessibilityIdentifier("tutte") }
-            }
-        }
-        .toolbar(.hidden, for: .tabBar)
-        .fullScreenCover(item: $esito) { e in Fatto(pulizia: e) { esito = nil; if libreria.inventario[categoria].vuota { esci() } } }
-        .sheet(isPresented: Binding(get: { comprimi != nil }, set: { if !$0 { comprimi = nil } })) { if let c = comprimi { SchermataComprimi(ids: c) } }
-        .alert("Operazione non riuscita", isPresented: Binding(get: { guaio != nil }, set: { if !$0 { guaio = nil } })) { Button("OK") {} } message: { Text(guaio ?? "") }
-        .alert("Fatto", isPresented: Binding(get: { liberati != nil }, set: { if !$0 { liberati = nil } })) { Button("OK") {} } message: { Text("Ora sono foto normali e pesano \(Formati.byte(liberati ?? 0)) in meno. Le Live Photo originali sono in Eliminati di recente.") }
+        GrigliaScelta(sezioni: modo == .foto ? libreria.perMese(voci) : [Sezione(titolo: nil, voci: voci)], modo: modo, mazzo: .categoria(categoria), etichetta: etichetta) { Spiegazione(testo: spiegazione) }
+            .navigationTitle(categoria.titolo).navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .tabBar)
     }
 
     private var spiegazione: String? {
         switch categoria {
         case .difettose: "Sfocate, troppo buie, troppo chiare o senza soggetto."
-        case .ricevute: "Arrivate da chat, siti e altre app. Riconosciute dal nome del file."
-        case .servizio: "Scontrini, documenti, lavagne e altre foto fatte per ricordare qualcosa."
-        case .live: "La foto resta, con data, luogo e album. Se ne va solo il breve video. Le preferite e quelle modificate non compaiono."
-        case .proposte: "Somigliano a quelle che hai eliminato finora. Controllale: è un suggerimento, non una scelta."
+        case .ricevute: "Arrivate da chat, siti e altre app."
+        case .servizio: "Scontrini, documenti e lavagne."
+        case .live: "La foto resta. Se ne va solo il breve video."
+        case .proposte: "Somigliano a quelle che hai già eliminato."
         default: nil
         }
     }
 
+    private func etichetta(_ id: String) -> String? {
+        guard let v = libreria.voce(id) else { return nil }
+        return switch categoria {
+        case .video, .registrazioni: "\(Formati.byte(v.peso)), \(Formati.durata(v.durata))"
+        case .live: Formati.byte(v.movimento)
+        case .difettose: libreria.analisi(id)?.difetto?.rawValue
+        default: nil
+        }
+    }
+}
+
+struct Spiegazione: View {
+    var testo: String?
+    var body: some View {
+        if let testo { Text(testo).font(.subheadline).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Misure.margine).padding(.top, 4).padding(.bottom, 12) }
+    }
+}
+
+struct Sezione: Identifiable {
+    var titolo: String?
+    var sotto: String?
+    var voci: [String]
+    var id: String { titolo ?? "" }
+}
+
+extension Libreria {
+    /// Divide per mese, nell'ordine in cui arrivano.
+    func perMese(_ v: [String]) -> [Sezione] {
+        var ordine: [String] = [], g: [String: [String]] = [:]
+        for id in v {
+            let t = voce(id)?.data.map { d in let c = calendario.dateComponents([.year, .month], from: d); return "\(Formati.mese(c.month!)) \(c.year!)" } ?? "Senza data"
+            if g[t] == nil { ordine.append(t) }
+            g[t, default: []].append(id)
+        }
+        return ordine.map { Sezione(titolo: $0, voci: g[$0]!) }
+    }
+}
+
+/// Griglia con scelta multipla e le azioni in fondo. La usano le categorie, gli screenshot e la ricerca.
+struct GrigliaScelta<Testa: View>: View {
+    enum Modo { case foto, video, live }
+    var sezioni: [Sezione]
+    var modo = Modo.foto
+    /// Il mazzo per scorrerle una alla volta; nella ricerca il comando sta in alto, perché in basso c'è il campo di testo.
+    var mazzo: Mazzo.Origine?
+    var etichetta: (String) -> String? = { _ in nil }
+    @ViewBuilder var testa: Testa
+    @Environment(Libreria.self) private var libreria
+    @Environment(Navigatore.self) private var guida
+    @State private var scelte = Set<String>()
+    @State private var lavora = false
+    @State private var guaio: String?
+    @State private var esito: Libreria.Pulizia?
+    @State private var comprimi: Voluti?
+    @State private var progresso: (fatte: Int, totale: Int)?
+    @State private var liberati: Int64?
+
+    private struct Voluti: Identifiable { let id = UUID(); var video: [String] }
+
+    var body: some View {
+        let voci = sezioni.flatMap(\.voci), s = voci.filter(scelte.contains)
+        ScrollView {
+            if voci.isEmpty {
+                ContentUnavailableView("Tutto a posto", systemImage: "checkmark", description: Text("Qui non c'è più niente da rivedere.")).padding(.top, 120)
+            } else {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    testa
+                    ForEach(sezioni) { x in
+                        if let t = x.titolo { intestazione(t, x) }
+                        griglia(x.voci)
+                    }
+                }.padding(.bottom, 12)
+            }
+        }
+        .safeAreaBar(edge: .bottom) { if !voci.isEmpty, mazzo != nil || !s.isEmpty { piede(s) } }
+        .toolbar {
+            if !voci.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) { Button(s.count == voci.count ? "Nessuna" : "Tutte") { withAnimation(.quieta) { scelte = s.count == voci.count ? [] : Set(voci) } }.accessibilityIdentifier("tutte") }
+            }
+        }
+        .fullScreenCover(item: $esito) { e in Fatto(pulizia: e) { esito = nil } }
+        .sheet(item: $comprimi) { SchermataComprimi(ids: $0.video).presentationBackground(Color(.systemBackground)) }
+        .alert("Operazione non riuscita", isPresented: Binding(get: { guaio != nil }, set: { if !$0 { guaio = nil } })) { Button("OK") {} } message: { Text(guaio ?? "") }
+        .alert("Fatto", isPresented: Binding(get: { liberati != nil }, set: { if !$0 { liberati = nil } })) { Button("OK") {} } message: { Text("Ora sono foto normali e pesano \(Formati.byte(liberati ?? 0)) in meno. Le Live Photo originali sono in Eliminati di recente.") }
+    }
+
+    private func intestazione(_ t: String, _ x: Sezione) -> some View {
+        let tutte = x.voci.allSatisfy(scelte.contains)
+        return HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(t).font(.headline)
+                if let s = x.sotto { Text(s).font(.subheadline).foregroundStyle(.secondary) }
+            }
+            Spacer(minLength: 8)
+            Button(tutte ? "Deseleziona" : "Seleziona") { withAnimation(.quieta) { if tutte { scelte.subtract(x.voci) } else { scelte.formUnion(x.voci) } } }.font(.subheadline).accessibilityIdentifier("seleziona-\(t)")
+        }.padding(.horizontal, Misure.margine).padding(.top, 20).padding(.bottom, 10)
+    }
+
     private func griglia(_ v: [String]) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Misure.fessura), count: pesanti ? 2 : 3), spacing: Misure.fessura) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Misure.fessura), count: modo == .video ? 2 : 3), spacing: Misure.fessura) {
             ForEach(v, id: \.self) { id in
-                Casella(id: id, segnata: scelte.contains(id), etichetta: etichetta(id), simbolo: "checkmark", colore: .accentoScelta, sbiadisce: false) {
+                Casella(id: id, segnata: scelte.contains(id), etichetta: etichetta(id), simbolo: "checkmark", colore: .blue, sbiadisce: false) {
                     Vibra.tieni()
                     if scelte.remove(id) == nil { scelte.insert(id) }
                 }
@@ -76,45 +135,24 @@ struct SchermataGriglia: View {
         }
     }
 
-    private func etichetta(_ id: String) -> String? {
-        guard let v = libreria.voce(id) else { return nil }
-        return switch categoria {
-        case .video, .registrazioni: "\(v.testoPeso), \(Formati.durata(v.durata))"
-        case .live: Formati.byte(v.movimento)
-        case .difettose: libreria.analisi(id)?.difetto?.rawValue
-        default: nil
-        }
-    }
-
-    private func sezioni(_ v: [String]) -> [(titolo: String, voci: [String])] {
-        var ordine: [String] = [], g: [String: [String]] = [:]
-        for id in v {
-            let t = libreria.voce(id)?.data.map { d in let c = libreria.calendario.dateComponents([.year, .month], from: d); return "\(Formati.mese(c.month!)) \(c.year!)" } ?? "Senza data"
-            if g[t] == nil { ordine.append(t) }
-            g[t, default: []].append(id)
-        }
-        return ordine.map { ($0, g[$0]!) }
-    }
-
-    @ViewBuilder private func piede(_ voci: [String], _ s: [String]) -> some View {
+    @ViewBuilder private func piede(_ s: [String]) -> some View {
         let n = libreria.conta(s), p = libreria.peso(s)
         VStack(spacing: 10) {
             if let progresso {
-                ProgressView(value: Double(progresso.fatte), total: Double(max(1, progresso.totale))).tint(.primary)
+                ProgressView(value: Double(progresso.fatte), total: Double(max(1, progresso.totale)))
                 Text("\(progresso.fatte) di \(progresso.totale)").font(.footnote).foregroundStyle(.secondary).monospacedDigit()
-            } else if categoria == .live {
+            } else if modo == .live {
                 let b = s.reduce(Int64(0)) { $0 + (libreria.voce($1)?.movimento ?? 0) }
                 PulsanteGrande(s.isEmpty ? "Scegli le Live Photo" : "Togli il movimento, \(Formati.byte(b))", lavora: lavora) { fermaLive(s) }.disabled(s.isEmpty)
-            } else if s.isEmpty {
-                PulsanteGrande("Scorrile una alla volta") { guida.mazzo = Mazzo(.categoria(categoria), libreria) }.accessibilityIdentifier("scorri-categoria")
+            } else if s.isEmpty, let mazzo {
+                PulsanteGrande("Scorri una alla volta") { guida.mazzo = Mazzo(mazzo, libreria) }.accessibilityIdentifier("scorri-categoria")
             } else {
                 HStack(spacing: 10) {
-                    if pesanti { PulsanteGrande("Comprimi") { comprimi = s }.accessibilityIdentifier("comprimi") }
-                    PulsanteGrande(pesanti ? "Elimina \(s.count)" : "Elimina \(Formati.elementi(foto: n.foto, video: n.video))", ruolo: .destructive, lavora: lavora) { elimina(s) }.accessibilityIdentifier("griglia-elimina")
+                    if modo == .video { PulsanteGrande("Comprimi") { comprimi = Voluti(video: s) }.accessibilityIdentifier("comprimi") }
+                    PulsanteGrande(modo == .video ? "Elimina, \(Formati.byte(p.byte))" : "Elimina \(Formati.elementi(foto: n.foto, video: n.video)), \(Formati.byte(p.byte))", ruolo: .destructive, lavora: lavora) { elimina(s) }.accessibilityIdentifier("griglia-elimina")
                 }
-                Text(Peso.testo(p.byte, esatto: p.esatto)).font(.footnote.weight(.medium)).foregroundStyle(.secondary).contentTransition(.numericText())
             }
-        }.padding(.horizontal, Misure.margine).padding(.vertical, 10)
+        }.padding(.horizontal, Misure.margine).padding(.vertical, 8)
     }
 
     private func elimina(_ ids: [String]) {
@@ -137,9 +175,4 @@ struct SchermataGriglia: View {
             } catch { guaio = error.localizedDescription }
         }
     }
-}
-
-extension Color {
-    /// Blu di sistema: in iOS è il colore delle selezioni nelle griglie di foto.
-    static let accentoScelta = Color(.systemBlue)
 }

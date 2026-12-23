@@ -104,6 +104,8 @@ public final class ArchivioAnalisi {
     public private(set) var pesi: [String: Peso] = [:]
     /// SHA-256 dell'originale, solo per gli elementi con lo stesso peso di un altro.
     public private(set) var impronteFile: [String: String] = [:]
+    /// Argomenti e testo letti nelle immagini, per la ricerca e per gli screenshot.
+    public private(set) var contenuti: [String: Contenuto] = [:]
     private let registro: Registro
     private var righe = 0
 
@@ -116,12 +118,13 @@ public final class ArchivioAnalisi {
             switch tipo {
             case 1: if let a = Analisi(&l) { analisi[id] = a }
             case 2: if let b = l.intero(Int64.self), let m = l.intero(Int64.self), let r = l.intero(UInt8.self) { pesi[id] = Peso(byte: b, movimento: m, ricevuta: r != 0) }
-            case 3: analisi[id] = nil; pesi[id] = nil; impronteFile[id] = nil
+            case 3: analisi[id] = nil; pesi[id] = nil; impronteFile[id] = nil; contenuti[id] = nil
             case 4: if let h = l.testo() { impronteFile[id] = h }
+            case 5: if let c = Contenuto(&l) { contenuti[id] = c }
             default: break
             }
         }
-        if righe > 4_000, righe > (analisi.count + pesi.count + impronteFile.count) * 2 { compatta() }
+        if righe > 4_000, righe > (analisi.count + pesi.count + impronteFile.count + contenuti.count) * 2 { compatta() }
     }
 
     public func salva(_ nuove: [(String, Analisi)]) {
@@ -139,10 +142,15 @@ public final class ArchivioAnalisi {
         scrivi(nuove.map { rigaFile($0.0, $0.1) })
     }
 
+    public func salva(contenuti nuovi: [(String, Contenuto)]) {
+        for (id, c) in nuovi { contenuti[id] = c }
+        scrivi(nuovi.map { rigaContenuto($0.0, $0.1) })
+    }
+
     /// Una foto ritoccata dopo l'analisi cambia peso, contenuto e file.
     public func dimentica(_ ids: Set<String>) {
-        let presenti = ids.filter { analisi[$0] != nil || pesi[$0] != nil || impronteFile[$0] != nil }
-        for id in presenti { analisi[id] = nil; pesi[id] = nil; impronteFile[id] = nil }
+        let presenti = ids.filter { analisi[$0] != nil || pesi[$0] != nil || impronteFile[$0] != nil || contenuti[$0] != nil }
+        for id in presenti { analisi[id] = nil; pesi[id] = nil; impronteFile[id] = nil; contenuti[id] = nil }
         scrivi(presenti.map { var s = Scrittore(); s.intero(UInt8(3)); s.testo($0); return s.dati })
     }
 
@@ -152,8 +160,9 @@ public final class ArchivioAnalisi {
         var s = Scrittore(); s.intero(UInt8(2)); s.testo(id); s.intero(p.byte); s.intero(p.movimento); s.intero(UInt8(p.ricevuta ? 1 : 0)); return s.dati
     }
     private func rigaFile(_ id: String, _ h: String) -> Data { var s = Scrittore(); s.intero(UInt8(4)); s.testo(id); s.testo(h); return s.dati }
+    private func rigaContenuto(_ id: String, _ c: Contenuto) -> Data { var s = Scrittore(); s.intero(UInt8(5)); s.testo(id); c.scrivi(&s); return s.dati }
     private func compatta() {
-        let tutte = analisi.map { rigaAnalisi($0.key, $0.value) } + pesi.map { rigaPeso($0.key, $0.value) } + impronteFile.map { rigaFile($0.key, $0.value) }
+        let tutte = analisi.map { rigaAnalisi($0.key, $0.value) } + pesi.map { rigaPeso($0.key, $0.value) } + impronteFile.map { rigaFile($0.key, $0.value) } + contenuti.map { rigaContenuto($0.key, $0.value) }
         if (try? registro.riscrivi(tutte)) != nil { righe = tutte.count }
     }
 }

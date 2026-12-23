@@ -18,16 +18,14 @@ struct SchermataGuida: View {
 
     var body: some View {
         List {
-            Section { Text("iOS non permette a un'app di toccare i dati delle altre. Questi sono i passaggi per farlo tu.").foregroundStyle(.secondary).listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4)) }
+            Section { Text("Ogni app gestisce i suoi dati: questi sono i passaggi per svuotarli.").foregroundStyle(.secondary).listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4)) }
             ForEach(Self.voci.filter { v in v.sempre || (v.apri.flatMap(URL.init).map { UIApplication.shared.canOpenURL($0) } ?? false) }) { v in
                 Section {
                     ForEach(Array(v.passi.enumerated()), id: \.offset) { i, p in
-                        HStack(alignment: .firstTextBaseline, spacing: 14) { Text("\(i + 1)").font(.largo(.subheadline)).foregroundStyle(.secondary).frame(width: 14); Text(p) }.accessibilityElement(children: .combine)
+                        HStack(alignment: .firstTextBaseline, spacing: 14) { Text("\(i + 1)").font(.headline).foregroundStyle(.secondary).monospacedDigit().frame(width: 14); Text(p) }.accessibilityElement(children: .combine)
                     }
-                    if let a = v.apri, let u = URL(string: a) { Link("Apri \(v.nome)", destination: u).font(.body.weight(.semibold)) }
-                } header: {
-                    VStack(alignment: .leading, spacing: 0) { Text(v.nome).font(.largo(.title3)).foregroundStyle(.primary); Text(v.dove).font(.subheadline) }.textCase(nil).padding(.bottom, 4)
-                } footer: { if let n = v.nota { Text(n) } }
+                    if let a = v.apri, let u = URL(string: a) { Link("Apri \(v.nome)", destination: u).font(.body) }
+                } header: { Text(v.nome) } footer: { if let n = v.nota { Text(n) } }.headerProminence(.increased)
             }
         }
         .navigationTitle("Le altre app").navigationBarTitleDisplayMode(.inline)

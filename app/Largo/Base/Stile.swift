@@ -3,16 +3,29 @@ import UIKit
 import Nucleo
 
 extension Font {
-    /// San Francisco nella versione larga: la voce dell'app, solo per titoli e cifre.
+    /// San Francisco nella versione larga: solo per le grandi cifre e per i titoli sopra le fotografie. Tutto il resto è il carattere di sistema.
     static func largo(_ stile: Font.TextStyle, _ peso: Font.Weight = .bold) -> Font { .system(stile, weight: peso).width(.expanded) }
     static func largo(_ corpo: CGFloat, _ peso: Font.Weight = .bold) -> Font { .system(size: corpo, weight: peso).width(.expanded) }
 }
 
-enum Misure {
-    static let margine: CGFloat = 20
-    /// Spazio fra una fascia e l'altra: una fessura, non un bordo.
+@MainActor enum Misure {
+    /// Lo stesso margine che iOS dà a titoli ed elenchi, così tutto parte dalla stessa riga.
+    static let margine: CGFloat = min(UIScreen.main.bounds.width, UIScreen.main.bounds.height) >= 414 ? 20 : 16
+    /// Fra una scheda e l'altra.
+    static let spazio: CGFloat = 12
+    /// Fra le foto di una griglia fitta.
     static let fessura: CGFloat = 2
-    static let angolo: CGFloat = 26
+    static let angolo: CGFloat = 24
+    /// Riquadri nelle griglie e nei caroselli.
+    static let angoloMedio: CGFloat = 16
+    /// Miniature nelle righe.
+    static let angoloPiccolo: CGFloat = 10
+}
+
+extension Color {
+    /// I tre colori dell'icona: il blu è quello che resta, il giallo quello che se ne può andare.
+    static let resta = Color(red: 0.18, green: 0.56, blue: 0.93)
+    static let libera = Color(red: 1, green: 0.80, blue: 0.20)
 }
 
 extension Animation {
@@ -43,12 +56,14 @@ struct Velo: View {
     }
 }
 
-/// Riga che si scurisce appena mentre la si tocca, senza cambiare dimensione al contenuto.
+/// Una scheda premuta si stringe appena, come in App Store.
 struct Premuta: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var fermo
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .overlay { Color.black.opacity(configuration.isPressed ? 0.22 : 0).allowsHitTesting(false) }
-            .animation(configuration.isPressed ? nil : .easeOut(duration: 0.25), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed && !fermo ? 0.97 : 1)
+            .opacity(configuration.isPressed ? 0.88 : 1)
+            .animation(.snappy(duration: 0.22), value: configuration.isPressed)
     }
 }
 
@@ -58,21 +73,18 @@ struct PulsanteGrande: View {
     var ruolo: ButtonRole?
     var lavora = false
     var azione: () -> Void
-    @Environment(\.colorScheme) private var aspetto
     init(_ testo: String, ruolo: ButtonRole? = nil, lavora: Bool = false, azione: @escaping () -> Void) { self.testo = testo; self.ruolo = ruolo; self.lavora = lavora; self.azione = azione }
     var body: some View {
-        // Fondo e testo decisi insieme: presi da due parti diverse, sulle schermate sempre scure diventavano nero su nero.
-        let (fondo, testoColore): (Color, Color) = ruolo == .destructive ? (.red, .white) : aspetto == .dark ? (.white, .black) : (.black, .white)
         Button(role: ruolo, action: azione) {
             ZStack {
                 Text(testo).opacity(lavora ? 0 : 1).contentTransition(.numericText())
-                if lavora { ProgressView().tint(testoColore) }
+                if lavora { ProgressView().tint(.white) }
             }
-            .font(.headline).foregroundStyle(testoColore)
-            .frame(maxWidth: .infinity, minHeight: 34).lineLimit(1).minimumScaleFactor(0.7)
+            .font(.headline).foregroundStyle(.white)
+            .frame(maxWidth: .infinity).lineLimit(1).minimumScaleFactor(0.7)
         }
         .buttonStyle(.glassProminent).buttonBorderShape(.capsule).controlSize(.large)
-        .tint(fondo)
+        .tint(ruolo == .destructive ? .red : .blue)
         .disabled(lavora)
     }
 }
@@ -84,9 +96,79 @@ struct PulsanteSecondario: View {
     @Environment(\.isEnabled) private var attivo
     init(_ testo: String, azione: @escaping () -> Void) { self.testo = testo; self.azione = azione }
     var body: some View {
-        Button(action: azione) { Text(testo).font(.headline).foregroundStyle(attivo ? .primary : .tertiary).frame(maxWidth: .infinity, minHeight: 34).lineLimit(1).minimumScaleFactor(0.7) }
+        Button(action: azione) { Text(testo).font(.headline).foregroundStyle(attivo ? .primary : .tertiary).frame(maxWidth: .infinity).lineLimit(1).minimumScaleFactor(0.7) }
             .buttonStyle(.glass).buttonBorderShape(.capsule).controlSize(.large)
     }
+}
+
+/// Titolo di una sezione, con un eventuale comando a destra.
+struct TitoloSezione<D: View>: View {
+    var testo: String
+    @ViewBuilder var destra: D
+    init(_ testo: String, @ViewBuilder destra: () -> D = { EmptyView() }) { self.testo = testo; self.destra = destra() }
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(testo).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 8)
+            destra
+        }.padding(.horizontal, Misure.margine)
+    }
+}
+
+/// Fotografia con il testo sopra: per ciò che si apre e si comincia. L'altezza la decide chi la usa.
+struct CartaFoto<T: View>: View {
+    var copertina: String?
+    var velo = 0.62
+    @ViewBuilder var testo: T
+    var body: some View {
+        Foto(id: copertina)
+            .overlay { Velo(forza: velo) }
+            .overlay(alignment: .bottomLeading) { testo.sopraFoto().frame(maxWidth: .infinity, alignment: .leading).padding(16) }
+            .clipShape(.rect(cornerRadius: Misure.angolo, style: .continuous))
+            .contentShape(.rect(cornerRadius: Misure.angolo, style: .continuous))
+            .accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
+    }
+}
+
+/// Fotografia quadrata con il nome sotto: per mesi, album e argomenti.
+struct Tessera: View {
+    var copertina: String?
+    var nome: String
+    var sotto: String
+    /// Quanto è già stato visto, da 0 a 1; niente barra se non è cominciato.
+    var avanzamento: Double?
+    var finita = false
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Foto(id: copertina).aspectRatio(1, contentMode: .fit)
+                .saturation(finita ? 0 : 1).opacity(finita ? 0.5 : 1)
+                .overlay {
+                    if let avanzamento, !finita {
+                        ZStack(alignment: .bottom) {
+                            Velo(forza: 0.5)
+                            Capsule().fill(.white.opacity(0.4)).frame(height: 5)
+                                .overlay(alignment: .leading) { GeometryReader { g in Capsule().fill(.white).frame(width: max(5, g.size.width * avanzamento)) } }
+                                .padding(12)
+                        }
+                    }
+                }
+                .overlay(alignment: .bottomTrailing) { if finita { Image(systemName: "checkmark.circle.fill").font(.title2).symbolRenderingMode(.palette).foregroundStyle(.white, .green).padding(10) } }
+                .clipShape(.rect(cornerRadius: Misure.angoloMedio, style: .continuous))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(nome).font(.headline).foregroundStyle(finita ? .secondary : .primary)
+                Text(sotto).font(.subheadline).foregroundStyle(.secondary).contentTransition(.numericText())
+            }.lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
+    }
+}
+
+/// Miniatura di una riga.
+struct Miniatura: View {
+    var id: String?
+    var lato: CGFloat = 52
+    var body: some View { Foto(id: id).frame(width: lato, height: lato).clipShape(.rect(cornerRadius: Misure.angoloPiccolo, style: .continuous)) }
 }
 
 extension View {

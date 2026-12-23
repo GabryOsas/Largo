@@ -25,15 +25,15 @@ struct SchermataGruppi: View {
     var body: some View {
         let s = scelte, n = libreria.conta(s), p = libreria.peso(s)
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 26) {
+            LazyVStack(alignment: .leading, spacing: 28) {
                 ForEach(gruppi) { g in riga(g) }
-            }.padding(.vertical, 14)
+            }.padding(.vertical, 12)
             if gruppi.isEmpty { ContentUnavailableView("Tutto a posto", systemImage: "checkmark", description: Text(categoria == .copie ? "Non ci sono copie identiche." : "Non ci sono scatti da confrontare.")).padding(.top, 120) }
         }
         .safeAreaBar(edge: .bottom) {
             if !gruppi.isEmpty {
-                PulsanteGrande(s.isEmpty ? "Nessuna da eliminare" : "Elimina \(Formati.elementi(foto: n.foto, video: n.video)), \(Peso.testo(p.byte, esatto: p.esatto))", ruolo: .destructive, lavora: lavora) { elimina(s) }
-                    .disabled(s.isEmpty).padding(.horizontal, Misure.margine).padding(.vertical, 10).accessibilityIdentifier("gruppi-elimina")
+                PulsanteGrande(s.isEmpty ? "Nessuna da eliminare" : "Elimina \(Formati.elementi(foto: n.foto, video: n.video)), \(Formati.byte(p.byte))", ruolo: .destructive, lavora: lavora) { elimina(s) }
+                    .disabled(s.isEmpty).padding(.horizontal, Misure.margine).padding(.vertical, 8).accessibilityIdentifier("gruppi-elimina")
             }
         }
         .navigationTitle(categoria.titolo).navigationBarTitleDisplayMode(.inline)
@@ -56,20 +56,20 @@ struct SchermataGruppi: View {
                 if !nessuna || !g.superflue(libreria.voce).isEmpty {
                     Button(nessuna ? "Ripristina" : "Tieni tutte") {
                         withAnimation(.quieta) { for v in g.voci { cambi[v] = nessuna ? nil : false } }
-                    }.buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.small)
+                    }.font(.subheadline)
                 }
             }.padding(.horizontal, Misure.margine)
             ScrollView(.horizontal) {
-                LazyHStack(spacing: Misure.fessura) {
+                LazyHStack(alignment: .top, spacing: 8) {
                     ForEach(g.voci, id: \.self) { id in casella(id, g) }
                 }
-            }.scrollIndicators(.hidden).frame(height: 190)
+            }.scrollIndicators(.hidden).contentMargins(.horizontal, Misure.margine, for: .scrollContent)
         }
     }
 
     private func sotto(_ g: Gruppo) -> String {
         if categoria == .copie { return "\(g.voci.count) copie identiche" }
-        return "\(g.voci.count) scatti" + (g.motivi.first.map { ". Migliore: \($0.rawValue.minuscola)" } ?? "")
+        return "\(g.voci.count) scatti"
     }
 
     private func casella(_ id: String, _ g: Gruppo) -> some View {
@@ -81,13 +81,16 @@ struct SchermataGruppi: View {
             if !va, g.voci.filter({ !via($0, g) }).count == 1 { return }
             withAnimation(.quieta) { cambi[id] = !va }
         } label: {
-            Foto(id: id).frame(width: 190 * min(1.5, max(0.6, r)), height: 190).opacity(va ? 0.45 : 1)
-                .overlay(alignment: .bottomTrailing) {
-                    Image(systemName: va ? "trash.fill" : "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white).frame(width: 30, height: 30).background(va ? Color.red : .green, in: .circle).padding(8)
-                }
-                .overlay(alignment: .bottomLeading) { Text(v?.testoPeso ?? "").font(.caption.weight(.semibold)).sopraFoto().padding(10) }
-                .overlay(alignment: .topLeading) { if v?.preferita == true { Image(systemName: "heart.fill").font(.footnote).sopraFoto().padding(10) } }
-                .contentShape(.rect)
+            VStack(alignment: .leading, spacing: 6) {
+                Foto(id: id).frame(width: 168 * min(1.4, max(0.62, r)), height: 168)
+                    .overlay { if va { Color.black.opacity(0.35) } }
+                    .overlay(alignment: .bottomTrailing) {
+                        Image(systemName: va ? "trash.fill" : "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white).frame(width: 28, height: 28).background(va ? Color.red : .green, in: .circle).padding(8)
+                    }
+                    .overlay(alignment: .topLeading) { if v?.preferita == true { Image(systemName: "heart.fill").font(.footnote).sopraFoto().padding(10) } }
+                    .clipShape(.rect(cornerRadius: Misure.angoloMedio, style: .continuous))
+                Text(id == g.migliore && categoria == .simili ? "Consigliata" : Formati.byte(v?.peso ?? 0)).font(.footnote.weight(id == g.migliore && categoria == .simili ? .semibold : .regular)).foregroundStyle(id == g.migliore && categoria == .simili ? .primary : .secondary)
+            }.contentShape(.rect)
         }
         .buttonStyle(Premuta())
         .contextMenu { Button("Informazioni", systemImage: "info.circle") { mostra = Voluta(id: id) } } preview: { Anteprima(id: id).environment(libreria) }

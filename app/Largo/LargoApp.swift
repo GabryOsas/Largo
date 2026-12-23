@@ -21,7 +21,7 @@ import Nucleo
 
 /// Cosa è aperto sopra le schede.
 @MainActor @Observable final class Navigatore {
-    enum Scheda: Hashable { case foto, spazio, ricordi, strumenti }
+    enum Scheda: Hashable { case foto, spazio, ricordi, cerca }
     var scheda = Scheda.foto
     var mazzo: Mazzo?
     var riepilogo = false
@@ -53,20 +53,19 @@ private struct Radice: View {
 private struct Principale: View {
     @Environment(Libreria.self) private var libreria
     @Environment(Navigatore.self) private var guida
-    @Environment(\.colorScheme) private var aspetto
     @Namespace private var spazio
 
     var body: some View {
         @Bindable var guida = guida
         TabView(selection: $guida.scheda) {
-            Tab("Foto", systemImage: "photo.on.rectangle.angled", value: Navigatore.Scheda.foto) { SchermataFoto(spazio: spazio) }
-            Tab("Spazio", systemImage: "chart.bar.fill", value: Navigatore.Scheda.spazio) { SchermataSpazio() }
-            Tab("Ricordi", systemImage: "sparkles.rectangle.stack", value: Navigatore.Scheda.ricordi) { SchermataRicordi() }
-            Tab("Strumenti", systemImage: "slider.horizontal.3", value: Navigatore.Scheda.strumenti) { SchermataStrumenti() }
+            Tab("Foto", systemImage: "photo.on.rectangle", value: Navigatore.Scheda.foto) { SchermataFoto(spazio: spazio) }
+            Tab("Spazio", systemImage: "internaldrive", value: Navigatore.Scheda.spazio) { SchermataSpazio(spazio: spazio) }
+            Tab("Ricordi", systemImage: "memories", value: Navigatore.Scheda.ricordi) { SchermataRicordi() }
+            Tab("Cerca", systemImage: "magnifyingglass", value: Navigatore.Scheda.cerca, role: .search) { SchermataCerca(spazio: spazio) }
         }
-        .tabBarMinimizeBehavior(.onScrollDown)
-        // La barra risolve il colore per conto suo e può scegliere la variante sbagliata: qui è deciso.
-        .tint(aspetto == .dark ? .white : .black)
+        .tint(.blue)
+        // La barra resta intera: ridotta a un cerchio copriva il testo e nascondeva dove andare.
+        .tabBarMinimizeBehavior(.never)
         .tabViewBottomAccessory(isEnabled: !libreria.cestino.isEmpty) { BarraCestino() }
         .fullScreenCover(item: $guida.mazzo) { m in
             SchermataMazzo(mazzo: m).navigationTransition(.zoom(sourceID: m.sorgente, in: spazio))
@@ -92,25 +91,21 @@ private struct Principale: View {
 private struct BarraCestino: View {
     @Environment(Libreria.self) private var libreria
     @Environment(Navigatore.self) private var guida
-    @Environment(\.tabViewBottomAccessoryPlacement) private var posto
 
     var body: some View {
         let n = libreria.conta(libreria.cestino), p = libreria.peso(libreria.cestino)
         Button { guida.riepilogo = true } label: {
             HStack(spacing: 12) {
-                HStack(spacing: -14) {
-                    ForEach(Array(libreria.cestino.suffix(posto == .inline ? 1 : 3)), id: \.self) { id in
-                        Foto(id: id).frame(width: 30, height: 30).clipShape(.rect(cornerRadius: 8)).overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.background, lineWidth: 1.5) }
+                HStack(spacing: -12) {
+                    ForEach(Array(libreria.cestino.suffix(3)), id: \.self) { id in
+                        Foto(id: id).frame(width: 30, height: 30).clipShape(.rect(cornerRadius: 8, style: .continuous)).overlay { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(.background, lineWidth: 1.5) }
                     }
                 }
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(Formati.elementi(foto: n.foto, video: n.video)).font(.subheadline.weight(.semibold)).contentTransition(.numericText())
-                    if posto != .inline { Text(Peso.testo(p.byte, esatto: p.esatto)).font(.caption).opacity(0.8).contentTransition(.numericText()) }
-                }
+                Text("\(Formati.elementi(foto: n.foto, video: n.video)), \(Formati.byte(p.byte))").font(.subheadline.weight(.semibold)).contentTransition(.numericText())
                 Spacer(minLength: 0)
                 Text("Rivedi").font(.subheadline.weight(.semibold)).foregroundStyle(.red)
             }
-            .lineLimit(1).padding(.horizontal, 14).frame(maxHeight: .infinity).contentShape(.rect)
+            .lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 14).frame(maxHeight: .infinity).contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(Formati.elementi(foto: n.foto, video: n.video)) da eliminare. Rivedi")
@@ -128,7 +123,7 @@ private struct Benvenuto: View {
         VStack(alignment: .leading, spacing: 0) {
             Spacer()
             Image("Marchio").resizable().scaledToFit().frame(width: 104, height: 104).clipShape(.rect(cornerRadius: 24)).accessibilityHidden(true)
-            Text("Fai largo.").font(.largo(46, .heavy)).padding(.top, 28)
+            Text("Fai largo.").font(.largo(44, .heavy)).padding(.top, 28)
             Text("Scorri le foto: a destra le tieni, a sinistra le elimini.").font(.title3).foregroundStyle(.secondary).padding(.top, 8)
             VStack(alignment: .leading, spacing: 18) {
                 riga("Niente si cancella da solo", "Rivedi sempre la lista prima, e iOS ti chiede conferma.")

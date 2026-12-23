@@ -95,31 +95,37 @@ enum Compressore {
                 for (i, c) in coppie.enumerated() {
                     nonisolated(unsafe) let (da, a) = c
                     g.addTask {
-                        await travasa(da, a, "largo.travaso.\(i)") { t in if i == 0 { progresso(min(1, (t - inizio) / lunga)) } }
+                        await travasa(da, a, s, "largo.travaso.\(i)") { t in if i == 0 { progresso(min(1, (t - inizio) / lunga)) } }
                     }
                 }
             }
         } onCancel: { l.cancelReading() }
         if Task.isCancelled { s.cancelWriting(); try? FileManager.default.removeItem(at: u); throw CancellationError() }
+        guard s.status == .writing else { throw s.error ?? Guaio("Scrittura del video interrotta.") }
         guard l.status == .completed else { s.cancelWriting(); throw l.error ?? Guaio("Lettura del video interrotta.") }
         s.endSession(atSourceTime: tratto.end)
         await s.finishWriting()
         guard s.status == .completed else { throw s.error ?? Guaio("Scrittura del video interrotta.") }
     }
 
-    private static func travasa(_ da: AVAssetReaderTrackOutput, _ a: AVAssetWriterInput, _ nome: String, _ tempo: @escaping @Sendable (Double) -> Void) async {
-        nonisolated(unsafe) let da = da, a = a
+    /// Sposta i campioni finché ce ne sono. Se la scrittura si interrompe esce subito, invece di aspettare per sempre.
+    private static func travasa(_ da: AVAssetReaderTrackOutput, _ a: AVAssetWriterInput, _ s: AVAssetWriter, _ nome: String, _ tempo: @escaping @Sendable (Double) -> Void) async {
+        nonisolated(unsafe) let da = da, a = a, s = s
         await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
-            nonisolated(unsafe) var finito = false
-            nonisolated(unsafe) var n = 0
-            a.requestMediaDataWhenReady(on: DispatchQueue(label: nome)) {
-                guard !finito else { return }
-                while a.isReadyForMoreMediaData {
-                    guard let b = da.copyNextSampleBuffer() else { finito = true; a.markAsFinished(); c.resume(); return }
-                    n += 1
-                    if n % 15 == 0 { tempo(CMSampleBufferGetPresentationTimeStamp(b).seconds) }
-                    guard a.append(b) else { finito = true; a.markAsFinished(); c.resume(); return }
+            DispatchQueue(label: nome, qos: .userInitiated).async {
+                var n = 0
+                while s.status == .writing {
+                    guard a.isReadyForMoreMediaData else { usleep(3_000); continue }
+                    let continua = autoreleasepool { () -> Bool in
+                        guard let b = da.copyNextSampleBuffer() else { return false }
+                        n += 1
+                        if n % 15 == 0 { tempo(CMSampleBufferGetPresentationTimeStamp(b).seconds) }
+                        return a.append(b)
+                    }
+                    if !continua { break }
                 }
+                if s.status == .writing { a.markAsFinished() }
+                c.resume()
             }
         }
     }

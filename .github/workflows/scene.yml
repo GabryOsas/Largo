@@ -1,0 +1,31 @@
+# Misura le impronte su raffiche vere (fotogrammi di video liberi). Restano solo i numeri.
+name: Scene
+on: { workflow_dispatch: {} }
+permissions:
+  contents: read
+jobs:
+  fotogrammi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q pillow
+      - run: python strumenti/scene.py scene
+      - uses: actions/upload-artifact@v4
+        with: { name: scene, path: scene/, retention-days: 2, compression-level: 0 }
+  impronte:
+    needs: fotogrammi
+    runs-on: xcode-27
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: scene, path: scene }
+      - run: |
+          mkdir -p lavoro esito && for f in nucleo/Sources/Nucleo/*.swift app/Largo/Libreria/Occhio.swift; do sed '/^import Nucleo$/d' "$f" > lavoro/$(basename "$f"); done
+          cp strumenti/misura/main.swift lavoro/
+          xcrun --sdk macosx swiftc -O -swift-version 5 -target arm64-apple-macos27.0 lavoro/*.swift -o misura-mac 2>&1 | grep error: || true
+          rm -f scene/foglio.png; (sleep 270; pkill -f misura-mac) & SOLO=1 ./misura-mac scene esito/scene.json | tail -3 || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: impronte-scene, path: esito/, retention-days: 7 }

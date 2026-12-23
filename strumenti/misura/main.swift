@@ -29,6 +29,12 @@ for u in file {
         let o = try await q.perform(on: c, orientation: nil)
         r["tipo"] = "\(o.elementType)"; r["quanti"] = o.elementCount; r["byte"] = o.data.count; r["impronta"] = o.data.base64EncodedString()
     } catch { r["errore"] = "\(error)" }
+    // Solo impronta e disposizione, senza i giudizi più lenti.
+    if ProcessInfo.processInfo.environment["SOLO"] != nil {
+        if let b = r["impronta"] as? String, let d = Data(base64Encoded: b), let v = Impronta(originale: d.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) })?.v { r["compressa"] = Data(v.map { UInt8(bitPattern: $0) }).base64EncodedString() }
+        r["impronta"] = nil; r["firma"] = String(Occhio.misure(c, lato: Occhio.latoMiniatura)?.firma ?? 0); righe.append(r)
+        try JSONSerialization.data(withJSONObject: righe).write(to: uscita); print(righe.count, u.lastPathComponent, Date().timeIntervalSince(via)); fflush(stdout); continue
+    }
     let a = await Occhio.guarda(c, contenuto: Date())
     // Quella che userebbe davvero l'app, con lo stesso percorso.
     if let v = a.impronta?.v { r["compressa"] = Data(v.map { UInt8(bitPattern: $0) }).base64EncodedString() }

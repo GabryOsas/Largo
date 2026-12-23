@@ -76,9 +76,9 @@ struct SchermataGruppi: View {
         let v = libreria.voce(id), va = via(id, g)
         let r = CGFloat(max(1, v?.larghezza ?? 3)) / CGFloat(max(1, v?.altezza ?? 4))
         return Button {
+            // Delle copie ne resta sempre almeno una; fra gli scatti simili si può decidere che non ne serve nessuno.
+            if categoria == .copie, !va, g.voci.filter({ !via($0, g) }).count == 1 { Vibra.no(); return }
             Vibra.tieni()
-            // Non si può eliminare un gruppo intero da qui: ne resta sempre almeno uno.
-            if !va, g.voci.filter({ !via($0, g) }).count == 1 { return }
             withAnimation(.quieta) { cambi[id] = !va }
         } label: {
             VStack(alignment: .leading, spacing: 6) {

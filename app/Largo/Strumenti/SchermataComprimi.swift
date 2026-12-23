@@ -76,7 +76,7 @@ struct SchermataComprimi: View {
             Text(Formati.byte(e.prima - e.dopo)).font(.largo(56, .black)).lineLimit(1).minimumScaleFactor(0.5)
             Text("in meno, \(Formati.elementi(foto: 0, video: e.video)) da \(Formati.byte(e.prima)) a \(Formati.byte(e.dopo))").font(.title3)
             if e.saltati > 0 { Text(e.saltati == 1 ? "Un video è rimasto com'era: comprimerlo non conveniva." : "\(e.saltati) video sono rimasti com'erano: comprimerli non conveniva.").foregroundStyle(.secondary) }
-            Text("Gli originali sono in Eliminati di recente: svuotala da Foto per avere subito lo spazio.").foregroundStyle(.secondary)
+            Text("Gli originali sono in Eliminati di recente: svuotalo da Foto per avere subito lo spazio.").foregroundStyle(.secondary)
             Spacer()
             PulsanteGrande("Fine") { esci() }
         }.padding(.horizontal, 28).padding(.bottom, 10).frame(maxWidth: .infinity, alignment: .leading)

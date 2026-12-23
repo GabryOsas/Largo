@@ -45,6 +45,7 @@ extension Animation {
     static func tieni() { if attiva { leggera.impactOccurred() } }
     static func elimina() { if attiva { secca.impactOccurred(intensity: 0.8) } }
     static func riuscito() { if attiva { esito.notificationOccurred(.success) } }
+    static func no() { if attiva { esito.notificationOccurred(.warning) } }
 }
 
 /// Ombra scura sfumata sotto il testo sopra una foto, come in Foto e in TV: serve solo a leggere.

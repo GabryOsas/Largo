@@ -108,6 +108,8 @@ struct Casella: View {
         let v = libreria.voce(id)
         Button(action: azione) {
             Foto(id: id).aspectRatio(1, contentMode: .fit)
+                // Uno screenshot bianco sulla pagina bianca non avrebbe bordi.
+                .overlay { if v?.tratti.contains(.screenshot) == true { Rectangle().strokeBorder(Color(.separator), lineWidth: 0.5) } }
                 // Senza un velo la scritta bianca sparisce sugli screenshot chiari.
                 .overlay { if etichetta != nil || v?.video == true { LinearGradient(colors: [.clear, .black.opacity(0.5)], startPoint: .center, endPoint: .bottom) } }
                 .overlay { if segnata, !sbiadisce { Color.black.opacity(0.28) } else if !segnata, sbiadisce { Color(.systemBackground).opacity(0.6) } }
@@ -156,7 +158,7 @@ struct Fatto: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Image(systemName: "checkmark.circle.fill").font(.system(size: 52)).symbolRenderingMode(.palette).foregroundStyle(.white, .green).accessibilityHidden(true)
+                Image(systemName: "checkmark.circle.fill").font(.system(size: 52)).symbolRenderingMode(.palette).foregroundStyle(.white, .green).padding(.leading, -3).accessibilityHidden(true)
                 Text(Formati.byte(pulizia.byte)).font(.largo(54, .heavy)).lineLimit(1).minimumScaleFactor(0.5).padding(.top, 18).accessibilityIdentifier("fatto")
                 Text("\(Formati.elementi(foto: pulizia.foto, video: pulizia.video)) in Eliminati di recente").font(.title3).foregroundStyle(.secondary)
                 // Con pochi megabyte le due cifre sarebbero uguali: il confronto si mostra solo quando dice qualcosa.

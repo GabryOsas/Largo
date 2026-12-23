@@ -162,6 +162,7 @@ import XCTest
     func testCerca() {
         apri(); scheda("Cerca"); let c = app.searchFields.firstMatch; XCTAssertTrue(c.waitForExistence(timeout: 8), "manca il campo di ricerca")
         _ = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'argomento-'")).firstMatch.waitForExistence(timeout: 200); pausa(4); scatta("94-cerca"); app.swipeUp(); pausa(0.8); scatta("94-cerca-2"); app.swipeDown(); app.swipeDown()
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'argomento-'")).firstMatch.tap(); pausa(1.5); scatta("94-argomento"); indietro()
         c.tap(); pausa(0.6); c.typeText("treno roma"); pausa(2.5); scatta("95-cerca-testo"); XCTAssertEqual(app.buttons.matching(identifier: "casella").count, 1, "il biglietto del treno si trova dal testo")
         app.buttons["casella"].firstMatch.tap(); pausa(0.8); scatta("96-cerca-scelta"); XCTAssertTrue(app.buttons["griglia-elimina"].exists)
         c.tap(); pausa(0.3); c.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12)); c.typeText("video più di 1 mb"); pausa(2.5); scatta("97-cerca-video"); XCTAssertGreaterThan(app.buttons.matching(identifier: "casella").count, 0, "nessun video trovato")

@@ -71,7 +71,7 @@ private struct Principale: View {
             Tab("Foto", systemImage: "photo.on.rectangle", value: Navigatore.Scheda.foto) { SchermataFoto(spazio: spazio) }
             Tab("Spazio", systemImage: "internaldrive", value: Navigatore.Scheda.spazio) { SchermataSpazio(spazio: spazio) }
             Tab("Ricordi", systemImage: "memories", value: Navigatore.Scheda.ricordi) { SchermataRicordi() }
-            Tab("Cerca", systemImage: "magnifyingglass", value: Navigatore.Scheda.cerca, role: .search) { SchermataCerca(spazio: spazio) }
+            Tab("Cerca", systemImage: "magnifyingglass", value: Navigatore.Scheda.cerca, role: .search) { SchermataCerca() }
         }
         .tint(.blue)
         // La barra resta intera: ridotta a un cerchio copriva il testo e nascondeva dove andare.

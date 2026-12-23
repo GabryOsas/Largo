@@ -14,6 +14,7 @@ struct SchermataMazzo: View {
     @State private var oltre: Mazzo.Verso?
     @State private var scelta: String?
     @State private var info: Voluta?
+    @State private var comprimi: Voluta?
     @State private var cestino = false
     @State private var condividi: Condiviso?
     @State private var attesa: Task<Void, Never>?
@@ -49,8 +50,9 @@ struct SchermataMazzo: View {
         .onChange(of: mazzo.pronto) { prepara() }
         .onChange(of: libreria.edizione) { mazzo.aggiorna() }
         .onDisappear { attesa?.cancel() }
-        .sheet(item: $info) { Informazioni(id: $0.id).presentationDetents([.medium, .large]) }
-        .sheet(isPresented: $cestino, onDismiss: { mazzo.aggiorna() }) { Riepilogo() }
+        .sheet(item: $info) { Informazioni(id: $0.id).environment(\.colorScheme, aspetto).tint(.blue).presentationDetents([.medium, .large]) }
+        .sheet(isPresented: $cestino, onDismiss: { mazzo.aggiorna() }) { Riepilogo().environment(\.colorScheme, aspetto).tint(.blue) }
+        .sheet(item: $comprimi) { SchermataComprimi(ids: [$0.id]).environment(\.colorScheme, aspetto).tint(.blue).presentationBackground(Color(.systemBackground)) }
         .sheet(item: $condividi) { Condivisione(elementi: $0.elementi).presentationDetents([.medium, .large]) }
     }
 
@@ -67,7 +69,7 @@ struct SchermataMazzo: View {
         let secondi = max(Double(prefs.avanzamento), libreria.voce(id).map { $0.video ? min(30, $0.durata) : 0 } ?? 0)
         attesa = Task {
             try? await Task.sleep(for: .seconds(secondi))
-            guard !Task.isCancelled, trascina == .zero, info == nil, !cestino, condividi == nil else { return }
+            guard !Task.isCancelled, trascina == .zero, info == nil, comprimi == nil, !cestino, condividi == nil else { return }
             esegui(.tieni)
         }
     }
@@ -235,6 +237,8 @@ struct SchermataMazzo: View {
     private var altro: some View {
         Menu {
             if let id = mostrata, let v = libreria.voce(id) {
+                // Per un video che vuoi tenere: stesso ricordo, molto meno spazio.
+                if v.video { Button("Comprimi", systemImage: "arrow.down.right.and.arrow.up.left") { comprimi = Voluta(id: id) } }
                 Button("Condividi", systemImage: "square.and.arrow.up") { Task { condividi = await Condiviso.prepara(id, libreria) } }
                 Button(v.preferita ? "Togli dai preferiti" : "Aggiungi ai preferiti", systemImage: v.preferita ? "heart.slash" : "heart") {
                     if let a = libreria.asset[id] { Task { try? await Archivista.preferita(a, !v.preferita) } }

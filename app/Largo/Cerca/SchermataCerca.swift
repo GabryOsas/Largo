@@ -4,7 +4,6 @@ import Nucleo
 
 /// Cerca con parole proprie fra argomenti, testo, date, luoghi e peso. Senza scrivere niente si sfoglia per argomento.
 struct SchermataCerca: View {
-    var spazio: Namespace.ID
     @Environment(Libreria.self) private var libreria
     @Environment(Navigatore.self) private var guida
     @Environment(\.dynamicTypeSize) private var corpo
@@ -26,6 +25,11 @@ struct SchermataCerca: View {
                 } else { Color.clear }
             }
             .navigationTitle("Cerca").toolbarTitleDisplayMode(.inlineLarge)
+            .navigationDestination(for: Vocabolario.Argomento.self) { a in
+                let v = (libreria.argomenti.first { $0.argomento == a }?.voci ?? []).filter { libreria.voce($0) != nil }
+                GrigliaScelta(sezioni: libreria.perMese(v), mazzo: .scelte(a.nome, v)) { EmptyView() }
+                    .navigationTitle(a.nome).navigationBarTitleDisplayMode(.inline).toolbar(.hidden, for: .tabBar)
+            }
         }
         .searchable(text: $testo, prompt: "Mare, scontrini, agosto 2025")
         .task(id: testo) { await cerca() }
@@ -56,8 +60,8 @@ struct SchermataCerca: View {
                     TitoloSezione("Argomenti")
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Misure.spazio, alignment: .top), count: corpo.isAccessibilitySize ? 1 : 2), spacing: 20) {
                         ForEach(libreria.argomenti, id: \.argomento) { a in
-                            Button { guida.mazzo = Mazzo(.scelte(a.argomento.nome, a.voci), libreria) } label: { Tessera(copertina: copertina(a.voci), nome: a.argomento.nome, sotto: Formati.numero(a.voci.count)) }
-                                .buttonStyle(Premuta()).matchedTransitionSource(id: a.argomento.nome, in: spazio).accessibilityIdentifier("argomento-\(a.argomento.nome)")
+                            NavigationLink(value: a.argomento) { Tessera(copertina: copertina(a.voci), nome: a.argomento.nome, sotto: Formati.numero(a.voci.count)) }
+                                .buttonStyle(Premuta()).accessibilityIdentifier("argomento-\(a.argomento.nome)")
                         }
                     }.padding(.horizontal, Misure.margine)
                 }

@@ -21,6 +21,8 @@ import Nucleo
 
     func avvia() {
         compito?.cancel()
+        // Chi aspetta la fine non deve scambiare quella di prima per quella nuova.
+        stato.fase = .ferma
         compito = Task(priority: .utility) { [weak self] in await self?.lavora() }
     }
 

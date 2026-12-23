@@ -60,7 +60,7 @@ private struct Radice: View {
             guard f == .active else { return }
             let prima = libreria.permesso
             libreria.aggiornaPermesso()
-            if prima != libreria.permesso { Task { await libreria.apri() } } else { libreria.programmaRicalcolo() }
+            if prima != libreria.permesso { Task { await libreria.apri() } } else { libreria.riprendi() }
         }
     }
 }

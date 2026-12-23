@@ -111,12 +111,14 @@ struct Album: Identifiable, Hashable {
             let sparite = Set(decisioni.cestino + decisioni.dopo).filter { c.asset[$0] == nil }
             if !sparite.isEmpty { decisioni.dimentica(sparite) }
         }
+        // iCloud avvisa di continuo anche quando le foto sono le stesse: in quel caso l'analisi va avanti, senza ripartire ogni volta.
+        let stesse = cambiate.isEmpty && c.asset.count == asset.count && c.asset.keys.allSatisfy { asset[$0] != nil }
         asset = c.asset; contenuto = c.contenuto; aggiunta = c.aggiunta; tutte = c.voci
         edizione += 1
         await ricalcola()
         await leggiAlbum()
         pronta = true
-        lavoro.avvia()
+        if !stesse || scansione.fase == .ferma { lavoro.avvia() }
     }
 
     private func leggiAlbum() async {
@@ -325,6 +327,8 @@ struct Album: Identifiable, Hashable {
     func ricevi(quota: Double?) { quotaLocale = quota }
     func rifaiGruppi() { lavoro.avvia() }
     func fermaAnalisi() { lavoro.ferma() }
+    /// Tornando nell'app: se di notte iOS aveva fermato l'analisi, riprende da dov'era.
+    func riprendi() { programmaRicalcolo(); if pronta, scansione.fase == .ferma { lavoro.avvia() } }
 }
 
 extension Libreria: PHPhotoLibraryChangeObserver {

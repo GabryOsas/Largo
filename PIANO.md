@@ -6,6 +6,12 @@ Aggiornato il 23 dicembre 2026. iPhone 17 Pro, iOS 27, installazione con iloader
 
 ---
 
+**Regola numero uno: c'è solo ciò che libera spazio.** Largo non è una seconda galleria. Il 23 dicembre, su richiesta, sono stati tolti film del mese, mappa, riepilogo dell'anno, ricerca, divisione dei video e, prima, i ritocchi alle foto. Una funzione nuova entra solo se alla fine sul telefono c'è più spazio.
+
+Due schede: **Foto** (si scorre e si sceglie) e **Spazio** (cosa occupa di più e come toglierlo).
+
+---
+
 ## 1. Cosa può pulire davvero un'app
 
 | Dato | Un'app può? | Cosa fa Largo |
@@ -30,11 +36,8 @@ Studiata su App Store, sito ufficiale, guida e recensioni (dicembre 2026).
 | Recenti, A caso, Album, Segnalibri | limite | Uguale |
 | Riepilogo prima di eliminare | | Uguale, e si apre in qualsiasi momento (loro solo alla fine) |
 | Foto simili, sfocate, screenshot | sì | Motore nuovo (sezione 3): il loro è il difetto più citato nelle recensioni |
-| Mappa dei luoghi | sì | Sì |
-| Film del mese con musica | sì | Sì, tagliato a tempo |
-| Riepilogo dell'anno | sì | Sì |
-| Migliora foto, colora, togli sfondo | sì | **No, tolti il 23 dicembre su richiesta**: non liberano spazio, anzi aggiungono copie, e il solo Colora pesava 59 MB |
-| Comprimi, taglia e dividi video | sì | Sì, con stima del risparmio prima di iniziare |
+| Mappa, film del mese, riepilogo dell'anno, migliora foto, colora, togli sfondo | sì | **No**: non liberano spazio |
+| Comprimi e taglia video | sì | Sì: il risparmio si vede prima di iniziare e il video nuovo prende il posto dell'originale |
 | Widget e serie | | Sì |
 | Statistiche, tema, avanzamento automatico | | Sì |
 
@@ -43,13 +46,10 @@ Quello che Swipewipe non ha:
 | Funzione | Come lavora |
 |---|---|
 | **Libera spazio** (`Piano`) | Scegli quanto liberare. Le scelte sono messe in fila per spazio recuperato al secondo di attenzione, con la probabilità che tu elimini davvero. Se tieni tre video di fila, i video scendono e sale altro. Si ferma al traguardo |
-| **Screenshot letti** (`Appunto`) | Vision legge il testo; regole scritte e provate riconoscono codici, biglietti, spedizioni, offerte, pagamenti, password. Scadono solo con una data scritta e già passata, o se sono codici usa e getta, pacchi e percorsi vecchi. Pagamenti e password non si propongono mai |
-| **Cerca** (`Domanda`, `Ricerca`, `Vocabolario`) | Parole proprie in italiano: argomenti di Vision tradotti, testo nelle immagini, date, stagioni, tipo, peso e luoghi |
+| **Screenshot letti** (`Appunto`) | Vision legge il testo; regole scritte e provate riconoscono codici, biglietti, spedizioni, offerte, pagamenti, password. Si leggono solo gli screenshot, il testo non viene conservato. Scadono solo con una data scritta e già passata, o se sono codici usa e getta, pacchi e percorsi vecchi. Pagamenti e password non si propongono mai |
 | **Analisi notturna** | Con il telefono in carica iOS lascia lavorare l'app (`BGProcessingTask`) |
 | **Scelta a trascinamento** | Nelle griglie si passa il dito di lato e si scelgono più foto di fila, come in Foto |
 | **Comandi** (`Comandi.swift`) | "Libera spazio" e "In questo giorno" da Siri, Spotlight, Comandi Rapidi e tasto Azione |
-
-Il modello linguistico di Apple Intelligence si usa in un punto solo: quando una ricerca non trova niente, propone parole più semplici. Se manca, la ricerca funziona lo stesso. **Non provato**: né i Mac di GitHub né il simulatore lo hanno.
 
 Difetti segnalati dagli utenti che Largo non deve avere: doppioni riconosciuti male, video senza avanti e indietro, elenco dei segnati visibile solo alla fine, blocco dopo poche foto.
 
@@ -101,11 +101,11 @@ Compilazione su GitHub (`GabryOsas/Largo`, **pubblico** dal 23 dicembre: i Mac s
 | Lavoro | Cosa fa | Minuti Mac |
 |---|---|---|
 | `Controllo` | Controlla i tipi di tutto il codice (`strumenti/controllo.sh`, si legge con `strumenti/esito.sh`) | 1 |
-| `Largo iOS`, `prove` | Riempie un simulatore con foto e video veri (`strumenti/campioni.py`), usa l'app con le dita (`app/ProveUI`) e salva le schermate. Un Mac compila, poi con `tutte` provano quattro Mac insieme. Se GitHub non ha Mac liberi il gruppo risulta annullato: `gh run rerun <id> --failed` | 10-25 |
+| `Largo iOS`, `prove` | Riempie un simulatore con foto e video veri (`strumenti/campioni.py`), usa l'app con le dita (`app/ProveUI`) e salva le schermate. Un Mac compila, poi con `tutte` provano tre Mac insieme. Se GitHub non ha Mac liberi il gruppo risulta annullato: `bash strumenti/insisti.sh <id>` lo rilancia finché non parte | 10-25 |
 | `Largo iOS`, `ipa` | Prepara `Largo.ipa` per iloader | 3-4 |
 | `Misura` | Impronte vere di Vision su macOS e nel simulatore, per scegliere le soglie. | 3-9 |
-| `Capisce` | Argomenti e testo letti da Vision nelle immagini di prova. Su macOS gli argomenti funzionano, nel simulatore sono sempre gli stessi: lì l'app usa `strumenti/temi.json`, preso da macOS. Il testo in italiano nel simulatore si legge bene | 4 |
-| `Risorse` | Prepara le musiche nella release `risorse` (gira su Linux) | 0 |
+
+Le schermate si guardano con `strumenti/foglio.py` (tutte, dopo una prova) e `strumenti/anteprima.py` (fogli ordinati da far vedere, in `schermate/`).
 
 L'icona nasce da `strumenti/icona.py`: disegno scelto con Nano Banana, un paesaggio in tre fasce con quella in mezzo che se ne va.
 
@@ -116,7 +116,7 @@ L'icona nasce da `strumenti/icona.py`: disegno scelto con Nano Banana, un paesag
 3. Un video compresso si controlla (durata, tracce, dimensione) prima di proporre l'eliminazione dell'originale.
 4. Unendo copie, quella che resta eredita preferito e album.
 5. Prima di unire contatti si salva una copia ripristinabile.
-6. Niente rete: l'unica eccezione è scaricare da iCloud le tue foto e chiedere alle mappe i nomi dei luoghi, anche quelli scritti nella ricerca. Sono tutti servizi Apple.
+6. Niente rete: l'unica eccezione è scaricare da iCloud una foto o un video da mostrare o comprimere.
 
 ## 7. Fonti
 

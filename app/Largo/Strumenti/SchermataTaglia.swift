@@ -18,7 +18,7 @@ struct SchermataTaglia: View {
     @State private var strisce: [UIImage] = []
     @State private var lavora = false
     @State private var guaio: String?
-    @State private var fatto: String?
+    @State private var recuperati: Int64?
 
     private var accorciato: Bool { da >= 0.05 || a <= durata - 0.05 }
     /// Senza ricodifica il peso scende in proporzione alla durata.
@@ -43,7 +43,7 @@ struct SchermataTaglia: View {
                         Text(preciso(a - da)).foregroundStyle(.secondary).monospacedDigit().frame(minWidth: 44, alignment: .trailing)
                     }
                     Nastro(strisce: strisce, durata: durata, da: $da, a: $a, testina: $testina) { t in lettore.pause(); gira = false; vai(t) }.frame(height: 58)
-                    PulsanteGrande(accorciato ? "Taglia e recupera \(Formati.byte(risparmio))" : "Taglia", lavora: lavora) { salva() }.disabled(video == nil || !accorciato).accessibilityIdentifier("taglia-salva")
+                    PulsanteGrande(accorciato ? "Taglia e recupera circa \(Formati.byte(risparmio))" : "Taglia", lavora: lavora) { salva() }.disabled(video == nil || !accorciato).accessibilityIdentifier("taglia-salva")
                     Text(accorciato ? "L'originale va in Eliminati di recente." : "Trascina i bordi gialli per togliere l'inizio o la fine.").font(.footnote).foregroundStyle(.secondary)
                 }.padding(.horizontal, Misure.margine).padding(.top, 14).padding(.bottom, 8)
             }
@@ -53,7 +53,7 @@ struct SchermataTaglia: View {
         .task { await prepara() }
         .onDisappear { lettore.pause() }
         .alert("Non riuscito", isPresented: Binding(get: { guaio != nil }, set: { if !$0 { guaio = nil } })) { Button("OK") {} } message: { Text(guaio ?? "") }
-        .alert(fatto ?? "", isPresented: Binding(get: { fatto != nil }, set: { if !$0 { fatto = nil } })) { Button("OK") { esci() } }
+        .alert("Video accorciato", isPresented: Binding(get: { recuperati != nil }, set: { if !$0 { recuperati = nil } })) { Button("OK") { esci() } } message: { Text("\(Formati.byte(recuperati ?? 0)) in meno, appena svuoti Eliminati di recente.") }
     }
 
     private func preciso(_ s: Double) -> String { let t = max(0, s); return "\(Int(t) / 60):" + String(format: "%04.1f", t.truncatingRemainder(dividingBy: 60)).replacingOccurrences(of: ".", with: ",") }
@@ -87,11 +87,12 @@ struct SchermataTaglia: View {
     private func salva() {
         guard let video, let p = libreria.asset[id] else { return }
         lettore.pause(); gira = false; lavora = true
-        let r = CMTimeRange(start: CMTime(seconds: da, preferredTimescale: 600), end: CMTime(seconds: a, preferredTimescale: 600)), recuperi = risparmio
+        let r = CMTimeRange(start: CMTime(seconds: da, preferredTimescale: 600), end: CMTime(seconds: a, preferredTimescale: 600)), prima = libreria.voce(id)?.peso ?? 0, attesa = a - da
         Task {
             let u = URL.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
             defer { lavora = false; try? FileManager.default.removeItem(at: u) }
             do {
+                if await Disco.aggiorna().libero < prima + 200_000_000 { throw Guaio("Serve più spazio libero per lavorare su questo video. Elimina prima qualcosa e riprova.") }
                 // Senza ricodifica dove si può; altrimenti alla massima qualità.
                 var riuscito = false
                 for preset in [AVAssetExportPresetPassthrough, AVAssetExportPresetHEVCHighestQuality] where !riuscito {
@@ -101,10 +102,14 @@ struct SchermataTaglia: View {
                     do { try await s.export(to: u, as: .mov); riuscito = true } catch { try? FileManager.default.removeItem(at: u); if preset == AVAssetExportPresetHEVCHighestQuality { throw error } }
                 }
                 guard riuscito else { throw Guaio("Non riesco a tagliare questo video.") }
+                // L'originale si tocca solo se il pezzo nuovo è intero e pesa davvero meno.
+                let lungo = try await AVURLAsset(url: u).load(.duration).seconds, peso = Int64(try u.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0)
+                guard abs(lungo - attesa) < 1, peso > 0 else { throw Guaio("Il taglio non è venuto bene. Il video è rimasto com'era.") }
+                guard peso < prima else { throw Guaio("Tagliato così non occuperebbe meno spazio. Il video è rimasto com'era.") }
                 do { try await Archivista.sostituisci([(p, u)]) } catch let e as PHPhotosError where e.code == .userCancelled { return }
-                Preferenze.condivise.totali.compressi += recuperi
+                Preferenze.condivise.totali.compressi += prima - peso
                 Vibra.riuscito()
-                fatto = "Video accorciato"
+                recuperati = prima - peso
             } catch { guaio = error.localizedDescription }
         }
     }

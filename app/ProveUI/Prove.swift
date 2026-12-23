@@ -232,12 +232,6 @@ import XCTest
         return Double(p[0]) / 255
     }
 
-    private func attivo(_ id: String, _ s: Double) -> Bool {
-        let fine = Date().addingTimeInterval(s)
-        while Date() < fine { if app.buttons[id].exists, app.buttons[id].isEnabled { return true }; pausa(0.5) }
-        return false
-    }
-
     func testScuroEGrande() {
         // Il tema si imposta nell'app: quello del simulatore non cambia sempre in tempo, e le schermate risultavano chiare.
         let grande = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]

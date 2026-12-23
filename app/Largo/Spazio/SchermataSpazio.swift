@@ -28,7 +28,7 @@ struct SchermataSpazio: View {
                     VStack(alignment: .leading, spacing: 22) {
                         Capienza(disco: disco)
                         if libreria.piano.massimo > 0 {
-                            PulsanteGrande("Libera spazio") { guida.obiettivo = true }.accessibilityIdentifier("libera")
+                            PulsanteGrande("Libera spazio") { guida.libera(libreria) }.accessibilityIdentifier("libera")
                                 .matchedTransitionSource(id: "obiettivo", in: spazio)
                         }
                         Analizzo()

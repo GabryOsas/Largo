@@ -90,7 +90,7 @@ public struct Piano: Sendable, Equatable {
 
     /// Fino a tre traguardi tondi che si possono raggiungere davvero.
     public var traguardi: [Int64] {
-        let tondi: [Int64] = [50, 100, 250, 500, 1_000, 2_000, 5_000, 10_000, 20_000, 50_000, 100_000].map { $0 * 1_000_000 }
+        let tondi: [Int64] = [25, 50, 100, 250, 500, 1_000, 2_000, 5_000, 10_000, 20_000, 50_000, 100_000].map { $0 * 1_000_000 }
         return Array(tondi.filter { Double($0) <= Double(massimo) * 0.92 }.suffix(3))
     }
 

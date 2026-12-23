@@ -59,6 +59,7 @@ import Nucleo
         defer { if !pronti.isEmpty { libreria.ricevi(pesi: pronti) } }
         for blocco in mancanti.pezzi(20) {
             if Task.isCancelled { return }
+            await respira()
             pronti += await Archivista.pesa(blocco)
             stato.fatte += blocco.count
             if pronti.count >= 200 { libreria.ricevi(pesi: pronti); pronti = [] }
@@ -179,9 +180,10 @@ import Nucleo
         await confronta()
     }
 
-    /// Se il telefono scalda o è in risparmio energetico, rallenta.
+    /// Lascia passare i lavori che stai aspettando. Se il telefono scalda o è in risparmio energetico, rallenta.
     private func respira() async {
         let p = ProcessInfo.processInfo
+        while libreria.precedenze > 0, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(300)) }
         while p.thermalState == .critical, !Task.isCancelled { try? await Task.sleep(for: .seconds(5)) }
         if p.thermalState == .serious { try? await Task.sleep(for: .seconds(1)) } else if p.isLowPowerModeEnabled { try? await Task.sleep(for: .milliseconds(250)) }
     }

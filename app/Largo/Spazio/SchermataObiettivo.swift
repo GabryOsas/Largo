@@ -6,20 +6,21 @@ struct SchermataObiettivo: View {
     @Environment(Libreria.self) private var libreria
     @Environment(Navigatore.self) private var guida
     @Environment(\.dismiss) private var esci
+    @ScaledMetric private var altezza = 74.0
 
     var body: some View {
-        let p = libreria.piano
+        let p = libreria.piano, t = libreria.traguardi
         NavigationStack {
             List {
                 Section {
-                    ForEach(p.traguardi, id: \.self) { t in riga(Formati.byte(t), p.stima(t), .byte(t)) }
+                    ForEach(t, id: \.self) { t in riga(Formati.byte(t), p.stima(t), .byte(t)) }
                     riga("Tutto il possibile", p.stima(.max), .tutto, circa: p.massimo)
                 } footer: { Text("Si comincia da quello che libera di più in meno tempo. Alla fine rivedi tutto e confermi.") }
             }
             .navigationTitle("Quanto vuoi liberare?").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") { esci() }.tint(.primary).accessibilityIdentifier("obiettivo-chiudi") } }
         }
-        .presentationDetents([.medium, .large]).presentationBackground(Color(.systemGroupedBackground))
+        .presentationDetents([.height(190 + altezza * CGFloat(t.count + 1)), .large]).presentationBackground(Color(.systemGroupedBackground))
     }
 
     private func riga(_ t: String, _ s: Piano.Stima, _ traguardo: Navigatore.Traguardo, circa: Int64? = nil) -> some View {

@@ -31,6 +31,13 @@ struct Album: Identifiable, Hashable {
     private(set) var gusti: Gusti?
     /// La strada più corta per liberare spazio, rifatta a ogni cambiamento.
     private(set) var piano = Piano()
+    var traguardi: [Int64] {
+        #if DEBUG
+        // Le foto di prova pesano poco: per provare un traguardo ne serve uno alla loro portata.
+        if UserDefaults.standard.bool(forKey: "traguardoDiProva") { return [4_000_000] + piano.traguardi }
+        #endif
+        return piano.traguardi
+    }
     /// Argomenti presenti nella libreria, dal più ricco.
     private(set) var argomenti: [(argomento: Vocabolario.Argomento, voci: [String])] = []
     private(set) var byteLibreria: Int64 = 0
@@ -59,6 +66,8 @@ struct Album: Identifiable, Hashable {
     @ObservationIgnored private var rilettura: Task<Void, Never>?
     @ObservationIgnored private var osservo = false
     @ObservationIgnored private lazy var lavoro = Scansione(self)
+    /// Lavori pesanti che stai aspettando sullo schermo (un film, una compressione): intanto l'analisi si ferma e lascia a loro il processore.
+    @ObservationIgnored var precedenze = 0
     @ObservationIgnored let calendario: Calendar = { var c = Calendar(identifier: .gregorian); c.locale = Locale(identifier: "it_IT"); return c }()
 
     override init() {

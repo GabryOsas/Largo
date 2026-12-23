@@ -172,9 +172,9 @@ struct SchermataMappa: View {
                         VStack(alignment: .leading, spacing: 1) { Text(nome ?? "Luogo").font(.headline); Text(Formati.elementi(foto: libreria.conta(l.voci).foto, video: libreria.conta(l.voci).video)).font(.subheadline).foregroundStyle(.secondary) }
                         Spacer()
                         Button("Scorri") { guida.mazzo = Mazzo(.scelte(nome ?? "Luogo", l.voci), libreria) }.buttonStyle(.glassProminent).accessibilityIdentifier("luogo-scorri")
-                        Button("Chiudi", systemImage: "xmark") { withAnimation(.quieta) { scelto = nil } }.labelStyle(.iconOnly).buttonStyle(.glass).buttonBorderShape(.circle)
+                        Button("Chiudi", systemImage: "xmark") { withAnimation(.quieta) { scelto = nil } }.labelStyle(.iconOnly).buttonStyle(.glass).buttonBorderShape(.circle).tint(.primary)
                     }.padding(.horizontal, 18)
-                    ScrollView(.horizontal) { LazyHStack(spacing: Misure.fessura) { ForEach(l.voci.prefix(60), id: \.self) { Foto(id: $0).frame(width: 84, height: 84) } } }.scrollIndicators(.hidden).frame(height: 84)
+                    ScrollView(.horizontal) { LazyHStack(spacing: 6) { ForEach(l.voci.prefix(60), id: \.self) { Foto(id: $0).frame(width: 84, height: 84).clipShape(.rect(cornerRadius: Misure.angoloPiccolo, style: .continuous)) } } }.scrollIndicators(.hidden).contentMargins(.horizontal, 16, for: .scrollContent).frame(height: 84)
                 }
                 .padding(.vertical, 16).glassEffect(.regular, in: .rect(cornerRadius: 28, style: .continuous)).clipShape(.rect(cornerRadius: 28, style: .continuous)).padding(.horizontal, 10).padding(.bottom, 6)
                 .transition(.move(edge: .bottom).combined(with: .opacity))

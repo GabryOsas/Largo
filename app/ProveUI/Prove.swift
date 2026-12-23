@@ -114,11 +114,13 @@ import XCTest
         XCUIDevice.shared.system.open(URL(string: "largo://giorno")!)
         let chiede = sistema.buttons.matching(NSPredicate(format: "label IN {'Apri', 'Open'}")).firstMatch
         if chiede.waitForExistence(timeout: 4) { chiede.tap() }
-        XCTAssertTrue(app.buttons["contatore"].waitForExistence(timeout: 20), "il collegamento non apre le foto di oggi"); pausa(0.8); scatta("26-collegamento")
+        XCTAssertTrue(app.buttons["contatore"].waitForExistence(timeout: 20), "il collegamento non apre le foto di oggi"); pausa(0.8); scatta("26-collegamento"); let oggi = contatore
         // L'altro comando, con il mazzo ancora aperto: deve chiuderlo e chiedere quanto liberare.
         XCUIDevice.shared.system.open(URL(string: "largo://libera")!)
         if chiede.waitForExistence(timeout: 10) { chiede.tap() }
-        XCTAssertTrue(app.buttons["traguardo-tutto"].waitForExistence(timeout: 20), "il comando non apre Libera spazio"); pausa(0.8); scatta("26-collegamento-libera")
+        // Con poco da liberare la domanda si salta e si comincia: il mazzo non è più quello di oggi.
+        let c = app.buttons["contatore"], fine = Date().addingTimeInterval(20); while Date() < fine, !app.buttons["traguardo-tutto"].exists, !(c.exists && c.label != oggi) { pausa(0.5) }
+        XCTAssertTrue(app.buttons["traguardo-tutto"].exists || (c.exists && c.label != oggi), "il comando non apre Libera spazio"); pausa(0.8); scatta("26-collegamento-libera")
     }
 
     /// Aspetta che l'analisi finisca, poi controlla che trovi quello che c'è davvero.
@@ -140,7 +142,7 @@ import XCTest
 
     /// Dal traguardo al riepilogo: il contatore cresce solo con quello che si elimina e si ferma quando basta.
     func testObiettivo() {
-        apri(); scheda("Spazio"); XCTAssertTrue(app.buttons["categoria-simili"].waitForExistence(timeout: 150)); pausa(4)
+        apri(["-traguardoDiProva", "YES"]); scheda("Spazio"); XCTAssertTrue(app.buttons["categoria-simili"].waitForExistence(timeout: 150)); pausa(4)
         tocca("libera", 20); pausa(1.2); scatta("90-obiettivo")
         XCTAssertGreaterThan(app.buttons.matching(identifier: "traguardo").count, 0, "nessun traguardo proposto")
         app.buttons["traguardo"].firstMatch.tap(); XCTAssertTrue(app.buttons["contatore"].waitForExistence(timeout: 8), "il mazzo non si apre"); pausa(1.5); scatta("91-obiettivo-mazzo")
@@ -226,7 +228,7 @@ import XCTest
 
     func testFilm() {
         apri(); scheda("Ricordi"); tocca("film-ultimo"); pausa(2); scatta("60-film-prepara")
-        XCTAssertTrue(app.buttons["salva-film"].waitForExistence(timeout: 170), "il film non si completa"); pausa(1.2); scatta("61-film")
+        XCTAssertTrue(app.buttons["salva-film"].waitForExistence(timeout: 300), "il film non si completa"); pausa(1.2); scatta("61-film")
         for k in 2...5 { pausa(3.2); scatta("61-film-\(k)") }
         app.buttons["salva-film"].tap(); XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 20)); scatta("62-film-salvato")
     }

@@ -31,7 +31,7 @@ struct SchermataFilm: View {
                     VistaLettore(lettore: lettore).contentShape(.rect).onTapGesture { suona() }.accessibilityLabel("Film").accessibilityIdentifier("film")
                     if !gira { Image(systemName: "play.fill").font(.system(size: 52)).sopraFoto().allowsHitTesting(false) }
                 } else {
-                    Foto(id: usati.first, riempi: true).ignoresSafeArea().opacity(0.45)
+                    Foto(id: usati.first, scala: 0.15).blur(radius: 30, opaque: true).ignoresSafeArea().opacity(0.4)
                     VStack(spacing: 14) { ProgressView(value: quota).tint(.white).frame(width: 200); Text("Monto \(usati.count) momenti").font(.subheadline) }.foregroundStyle(.white)
                 }
             }
@@ -76,8 +76,8 @@ struct SchermataFilm: View {
         lettore.pause(); gira = false; quota = 0
         if let film { try? FileManager.default.removeItem(at: film.deletingLastPathComponent()) }
         film = nil
-        UIApplication.shared.isIdleTimerDisabled = true
-        defer { UIApplication.shared.isIdleTimerDisabled = false }
+        UIApplication.shared.isIdleTimerDisabled = true; libreria.precedenze += 1
+        defer { UIApplication.shared.isIdleTimerDisabled = false; libreria.precedenze -= 1 }
         let analisi = libreria.archivio.analisi
         if momenti.isEmpty {
             let v = (libreria.fasce.first { $0.mese == mese }?.voci ?? []).filter { libreria.decisioni.scelta($0) != .elimina }.compactMap { libreria.voce($0) }

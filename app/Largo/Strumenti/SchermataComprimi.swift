@@ -84,7 +84,8 @@ struct SchermataComprimi: View {
 
     /// Comprime davvero un secondo del video più pesante, così l'anteprima non è una promessa.
     private func campione() async {
-        dopo = nil
+        dopo = nil; libreria.precedenze += 1
+        defer { libreria.precedenze -= 1 }
         guard let v = ids.compactMap({ libreria.voce($0) }).max(by: { $0.peso < $1.peso }), let a = libreria.asset[v.id] else { return }
         let u = URL.temporaryDirectory.appendingPathComponent("campione-\(UUID().uuidString).mov")
         defer { try? FileManager.default.removeItem(at: u) }
@@ -100,11 +101,11 @@ struct SchermataComprimi: View {
 
     private func comprimi(_ v: [Voce]) {
         passo = (0, 0)
-        UIApplication.shared.isIdleTimerDisabled = true
+        UIApplication.shared.isIdleTimerDisabled = true; libreria.precedenze += 1
         let q = qualita
         lavoro = Task {
             let cartella = URL.temporaryDirectory.appendingPathComponent("comprimi-" + UUID().uuidString)
-            defer { passo = nil; UIApplication.shared.isIdleTimerDisabled = false; try? FileManager.default.removeItem(at: cartella) }
+            defer { passo = nil; UIApplication.shared.isIdleTimerDisabled = false; libreria.precedenze -= 1; try? FileManager.default.removeItem(at: cartella) }
             do {
                 try FileManager.default.createDirectory(at: cartella, withIntermediateDirectories: true)
                 var coppie: [(vecchio: PHAsset, nuovo: URL)] = [], a: Int64 = 0, b: Int64 = 0, saltati = 0

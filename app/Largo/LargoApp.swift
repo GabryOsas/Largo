@@ -40,6 +40,9 @@ import Nucleo
     /// Cresce quando si arriva da fuori (widget, notifica, Siri): chi ha qualcosa di aperto lo chiude.
     var richiamo = 0
     enum Traguardo: Hashable { case byte(Int64), tutto }
+
+    /// Se si può liberare poco non c'è niente da scegliere: si comincia subito.
+    func libera(_ l: Libreria) { if l.traguardi.isEmpty { mazzo = Mazzo(.obiettivo(.tutto), l) } else { obiettivo = true } }
 }
 
 private struct Radice: View {
@@ -108,7 +111,7 @@ private struct Principale: View {
                 while !libreria.pronta { try? await Task.sleep(for: .milliseconds(60)) }
                 guard dove == "libera" else { guida.mazzo = Mazzo(.giorno, libreria); return }
                 // Senza niente da rivedere resta la schermata Spazio, che lo dice.
-                if libreria.piano.massimo > 0 { guida.obiettivo = true }
+                if libreria.piano.massimo > 0 { guida.libera(libreria) }
             }
         }
     }

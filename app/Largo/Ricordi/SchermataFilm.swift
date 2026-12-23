@@ -123,7 +123,7 @@ private struct SceltaMomenti: View {
             ScrollView {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Misure.fessura), count: 3), spacing: Misure.fessura) {
                     ForEach(momenti, id: \.self) { id in
-                        Casella(id: id, segnata: !esclusi.contains(id), simbolo: "checkmark", colore: .accentoScelta) { if esclusi.remove(id) == nil { esclusi.insert(id) } }
+                        Casella(id: id, segnata: !esclusi.contains(id), simbolo: "checkmark", colore: .blue) { if esclusi.remove(id) == nil { esclusi.insert(id) } }
                     }
                 }
             }

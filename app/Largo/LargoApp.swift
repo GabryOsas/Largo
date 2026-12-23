@@ -26,6 +26,10 @@ import Nucleo
     var mazzo: Mazzo?
     var riepilogo = false
     var impostazioni = false
+    var obiettivo = false
+    /// Il traguardo scelto: il mazzo si apre quando il foglio si è chiuso.
+    var traguardo: Traguardo?
+    enum Traguardo: Equatable { case byte(Int64), tutto }
 }
 
 private struct Radice: View {
@@ -72,12 +76,17 @@ private struct Principale: View {
         }
         .sheet(isPresented: $guida.riepilogo) { Riepilogo() }
         .sheet(isPresented: $guida.impostazioni) { SchermataImpostazioni() }
+        .sheet(isPresented: $guida.obiettivo, onDismiss: {
+            guard let t = guida.traguardo else { return }
+            guida.traguardo = nil
+            guida.mazzo = Mazzo(.obiettivo(t), libreria)
+        }) { SchermataObiettivo() }
         .task(id: libreria.edizione) { await Promemoria.aggiorna(libreria) }
         .onOpenURL { u in
             guard u.host() == "giorno", guida.mazzo?.origine != .giorno else { return }
             Task {
-                let coperta = guida.mazzo != nil || guida.riepilogo || guida.impostazioni
-                guida.mazzo = nil; guida.riepilogo = false; guida.impostazioni = false; guida.scheda = .foto
+                let coperta = guida.mazzo != nil || guida.riepilogo || guida.impostazioni || guida.obiettivo
+                guida.mazzo = nil; guida.riepilogo = false; guida.impostazioni = false; guida.obiettivo = false; guida.traguardo = nil; guida.scheda = .foto
                 if coperta { try? await Task.sleep(for: .milliseconds(600)) }
                 // Dalla notifica l'app può partire da spenta: prima si legge la libreria.
                 while !libreria.pronta { try? await Task.sleep(for: .milliseconds(60)) }

@@ -8,7 +8,7 @@ import XCTest
     override func setUp() async throws { continueAfterFailure = false }
 
     private func apri(_ argomenti: [String] = [], daCapo: Bool = true) {
-        app.launchArguments = ["-AppleLanguages", "(it)", "-AppleLocale", "it_IT"] + (daCapo ? ["-daCapo", "YES"] : []) + argomenti
+        app.launchArguments = ["-AppleLanguages", "(it)", "-AppleLocale", "it_IT", "-temiDiProva", ProcessInfo.processInfo.environment["TEMI"] ?? ""] + (daCapo ? ["-daCapo", "YES"] : []) + argomenti
         app.launch()
         XCTAssertTrue(app.buttons["giorno"].waitForExistence(timeout: 30), "la casa non compare")
     }
@@ -52,8 +52,7 @@ import XCTest
         apri(); pausa(3); scatta("01-casa")
         app.swipeUp(); pausa(1); scatta("02-casa-mesi")
         app.swipeDown(); app.swipeDown(); pausa(0.5)
-        app.segmentedControls.buttons["Album"].tap(); pausa(1); scatta("03-album")
-        app.segmentedControls.buttons["Mesi"].tap()
+        app.swipeUp(); pausa(0.5); scatta("03-casa-anni"); app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast); pausa(0.8)
         tocca("impostazioni"); pausa(1); scatta("04-impostazioni"); app.swipeUp(); pausa(0.6); scatta("05-impostazioni-fondo")
     }
 
@@ -122,7 +121,7 @@ import XCTest
     func testSpazio() {
         apri(["-senzaAnalisi", "YES"]); scheda("Spazio"); scatta("30-spazio-inizio")
         XCTAssertTrue(app.buttons["categoria-simili"].waitForExistence(timeout: 150), "gli scatti simili non compaiono")
-        for c in ["copie", "video", "screenshot", "difettose"] { _ = app.buttons["categoria-\(c)"].waitForExistence(timeout: 20) }
+        for c in ["copie", "video", "difettose"] { _ = app.buttons["categoria-\(c)"].waitForExistence(timeout: 20) }
         pausa(4); scatta("31-spazio"); app.swipeUp(); pausa(0.8); scatta("32-spazio-2"); app.swipeUp(); pausa(0.8); scatta("33-spazio-3")
         app.swipeDown(); app.swipeDown(); app.swipeDown(); pausa(0.6)
         cerca("categoria-copie"); pausa(1.5); scatta("34-copie"); indietro()
@@ -131,9 +130,42 @@ import XCTest
         XCTAssertTrue(app.buttons["gruppi-elimina"].label.contains("12 foto"), "proposta sbagliata: " + app.buttons["gruppi-elimina"].label)
         app.buttons["gruppi-elimina"].tap(); conferma(); XCTAssertTrue(app.staticTexts["fatto"].waitForExistence(timeout: 12)); app.buttons["fatto-fine"].tap(); pausa(1.5)
         if !app.buttons["categoria-video"].exists { indietro() }
-        cerca("categoria-screenshot"); pausa(1.2); app.buttons["casella"].firstMatch.tap(); pausa(0.4); scatta("36-screenshot"); indietro()
         cerca("categoria-difettose"); pausa(1.2); scatta("37-difettose"); XCTAssertLessThanOrEqual(app.buttons.matching(identifier: "casella").count, 5, "foto buone fra quelle venute male"); indietro()
         for (n, f) in [("File e download", "38-file"), ("Contatti doppi", "39-contatti"), ("Le altre app", "40-guida")] { cerca("altro-\(n)"); pausa(1.5); scatta(f); indietro() }
+    }
+
+    /// Dal traguardo al riepilogo: il contatore cresce solo con quello che si elimina e si ferma quando basta.
+    func testObiettivo() {
+        apri(); scheda("Spazio"); XCTAssertTrue(app.buttons["categoria-simili"].waitForExistence(timeout: 150)); pausa(4)
+        tocca("libera", 20); pausa(1.2); scatta("90-obiettivo")
+        XCTAssertGreaterThan(app.buttons.matching(identifier: "traguardo").count, 0, "nessun traguardo proposto")
+        app.buttons["traguardo"].firstMatch.tap(); XCTAssertTrue(app.buttons["contatore"].waitForExistence(timeout: 8), "il mazzo non si apre"); pausa(1.5); scatta("91-obiettivo-mazzo")
+        XCTAssertTrue(contatore.contains("0 byte di"), contatore)
+        app.buttons["tieni"].tap(); pausa(0.8); XCTAssertTrue(contatore.contains("0 byte di"), "tenere non libera: \(contatore)")
+        app.buttons["elimina"].tap(); pausa(0.8); XCTAssertFalse(contatore.contains("0 byte di") && !app.buttons["conferma-elimina"].exists, "eliminare non conta: \(contatore)"); scatta("92-obiettivo-avanza")
+        var giri = 0; while !app.buttons["conferma-elimina"].exists, giri < 60 { app.buttons["elimina"].tap(); giri += 1; pausa(0.15) }
+        pausa(1); scatta("93-obiettivo-raggiunto"); XCTAssertTrue(app.buttons["conferma-elimina"].exists); XCTAssertTrue(app.navigationBars["Traguardo raggiunto"].exists)
+    }
+
+    /// Gli screenshot vengono letti davvero: il testo è disegnato nelle immagini di prova.
+    func testSchermate() {
+        apri(["-senzaAnalisi", "YES"]); scheda("Spazio"); XCTAssertTrue(app.buttons["categoria-screenshot"].waitForExistence(timeout: 150))
+        let letti = NSPredicate(format: "label CONTAINS 'scadut'"), fine = Date().addingTimeInterval(150)
+        while Date() < fine, !letti.evaluate(with: app.buttons["categoria-screenshot"]) { pausa(1) }
+        pausa(3); cerca("categoria-screenshot"); pausa(1.5); scatta("36-screenshot")
+        for t in ["Non servono più", "Biglietti e prenotazioni"] { XCTAssertTrue(app.staticTexts[t].exists, "manca \(t)") }
+        app.buttons["seleziona-Non servono più"].tap(); pausa(0.6); scatta("36-screenshot-scelti")
+        // Codice, treno, pacco e sconto: il concerto deve ancora venire.
+        XCTAssertTrue(app.buttons["griglia-elimina"].label.contains("4 foto"), app.buttons["griglia-elimina"].label)
+    }
+
+    func testCerca() {
+        apri(); scheda("Cerca"); let c = app.searchFields.firstMatch; XCTAssertTrue(c.waitForExistence(timeout: 8), "manca il campo di ricerca")
+        _ = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'argomento-'")).firstMatch.waitForExistence(timeout: 200); pausa(4); scatta("94-cerca"); app.swipeUp(); pausa(0.8); scatta("94-cerca-2"); app.swipeDown(); app.swipeDown()
+        c.tap(); pausa(0.6); c.typeText("treno roma"); pausa(2.5); scatta("95-cerca-testo"); XCTAssertEqual(app.buttons.matching(identifier: "casella").count, 1, "il biglietto del treno si trova dal testo")
+        app.buttons["casella"].firstMatch.tap(); pausa(0.8); scatta("96-cerca-scelta"); XCTAssertTrue(app.buttons["griglia-elimina"].exists)
+        c.tap(); pausa(0.3); c.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12)); c.typeText("video più di 1 mb"); pausa(2.5); scatta("97-cerca-video"); XCTAssertGreaterThan(app.buttons.matching(identifier: "casella").count, 0, "nessun video trovato")
+        c.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20)); c.typeText("qwertyzz"); pausa(3); scatta("98-cerca-niente"); XCTAssertEqual(app.buttons.matching(identifier: "casella").count, 0)
     }
 
     /// Unire elimina delle schede: si controlla che tocchi solo quelle giuste e che non perda recapiti.
@@ -197,7 +229,7 @@ import XCTest
         XCTAssertTrue(v.waitForExistence(timeout: 12), "il selettore è vuoto"); scatta("69-selettore"); v.tap(); pausa(1.5)
     }
 
-    func testTaglia() { apri(); scheda("Strumenti"); pausa(1.5); scatta("70-strumenti"); XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'strumento-'")).count, 2, "restano solo Comprimi e Taglia"); strumento("taglia"); pausa(4); scatta("74-taglia"); XCTAssertFalse(app.buttons["strumento-comprimi"].isHittable, "sotto si vede la schermata Strumenti"); app.segmentedControls.buttons["Dividi"].tap(); pausa(0.8); scatta("75-dividi") }
+    func testTaglia() { apri(); scheda("Spazio"); strumento("taglia"); pausa(4); scatta("74-taglia"); app.segmentedControls.buttons["Dividi"].tap(); pausa(0.8); scatta("75-dividi") }
 
     /// Luminosità media di una riga di sfondo in alto a sinistra, da 0 a 1.
     private func chiarore() -> Double {
@@ -217,7 +249,7 @@ import XCTest
         // Il tema si imposta nell'app: quello del simulatore non cambia sempre in tempo, e le schermate risultavano chiare.
         let grande = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
         apri(grande); pausa(2); scatta("80-casa-grande"); scheda("Spazio"); scatta("81-spazio-grande"); app.terminate()
-        apri(["-tema", "scuro"]); pausa(1.5); scatta("82-casa-scura"); scheda("Spazio"); pausa(1); scatta("83-spazio-scuro"); scheda("Strumenti"); scatta("84-strumenti-scuro"); scheda("Ricordi"); pausa(1.5); scatta("85-ricordi-scuro")
+        apri(["-tema", "scuro"]); pausa(1.5); scatta("82-casa-scura"); scheda("Spazio"); pausa(1); scatta("83-spazio-scuro"); scheda("Cerca"); pausa(1); scatta("84-cerca-scura"); scheda("Ricordi"); pausa(1.5); scatta("85-ricordi-scuro")
         XCTAssertLessThan(chiarore(), 0.5, "il tema scuro non è attivo")
     }
 }

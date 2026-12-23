@@ -3,7 +3,7 @@ import Nucleo
 
 /// Una sessione di swipe: le carte da decidere, dove sei arrivato e che cosa hai scelto.
 @MainActor @Observable final class Mazzo: Identifiable {
-    enum Origine: Hashable { case giorno, recenti, caso, mese(Mese), album(String, String), dopo, categoria(Categoria), luogo(String, [String]) }
+    enum Origine: Hashable { case giorno, recenti, caso, mese(Mese), album(String, String), dopo, categoria(Categoria), scelte(String, [String]), obiettivo(Navigatore.Traguardo) }
 
     enum Carta: Identifiable, Equatable {
         case singola(String), gruppo(Gruppo)
@@ -24,6 +24,11 @@ import Nucleo
     private(set) var giaFatte = 0
     private(set) var pronto = false
     private(set) var viste: [String] = []
+    /// Con un traguardo: quanto si è liberato finora, e il piano che si corregge a ogni scelta.
+    private(set) var liberati: Int64 = 0
+    private var piano = Piano()
+    private var passi: [String: Piano.Passo] = [:]
+    private var storia: [(piano: Piano, liberati: Int64)] = []
     private unowned let libreria: Libreria
 
     init(_ o: Origine, _ l: Libreria) {
@@ -36,15 +41,24 @@ import Nucleo
         case let .album(_, t): t
         case .dopo: "Da decidere"
         case let .categoria(c): c.titolo
-        case let .luogo(t, _): t
+        case let .scelte(t, _): t
+        case .obiettivo: "Libera spazio"
         }
         l.decisioni.chiudiPassi()
-        if case let .album(id, _) = o { Task { componi(await l.voci(album: id)) } } else { componi(ids()) }
+        switch o {
+        case let .album(id, _): Task { componi(await l.voci(album: id)) }
+        case .obiettivo:
+            piano = l.piano
+            passi = Dictionary(piano.passi.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+            carte = piano.ordina(piano.passi, mancano: mancano).map(Self.carta)
+            pronto = true
+        default: componi(ids())
+        }
     }
 
     /// Identifica la fascia da cui si apre, per l'animazione.
     var sorgente: String {
-        switch origine { case .giorno: "giorno"; case .recenti: "recenti"; case .caso: "caso"; case let .mese(m): m.id; case let .album(id, _): id; case .dopo: "dopo"; case let .categoria(c): c.id; case let .luogo(t, _): t }
+        switch origine { case .giorno: "giorno"; case .recenti: "recenti"; case .caso: "caso"; case let .mese(m): m.id; case let .album(id, _): id; case .dopo: "dopo"; case let .categoria(c): c.id; case let .scelte(t, _): t; case .obiettivo: "obiettivo" }
     }
 
     private func ids() -> [String] {
@@ -56,7 +70,8 @@ import Nucleo
         case .album: []
         case .dopo: libreria.dopo
         case let .categoria(c): libreria.inventario[c].voci
-        case let .luogo(_, v): v
+        case let .scelte(_, v): v
+        case .obiettivo: []
         }
     }
 
@@ -84,7 +99,26 @@ import Nucleo
     }
 
     var carta: Carta? { carte.indices.contains(indice) ? carte[indice] : nil }
-    var finito: Bool { pronto && indice >= carte.count }
+    var finito: Bool { pronto && (indice >= carte.count || raggiunto) }
+
+    // MARK: Traguardo
+
+    var traguardo: Int64? { if case let .obiettivo(.byte(b)) = origine { b } else { nil } }
+    var raggiunto: Bool { traguardo.map { liberati >= $0 } ?? false }
+    private var mancano: Int64 { traguardo.map { max(0, $0 - liberati) } ?? .max }
+    private static func carta(_ p: Piano.Passo) -> Carta { p.gruppo.map(Carta.gruppo) ?? .singola(p.voci[0]) }
+
+    /// Conta quanto si è liberato e rimette in ordine quello che manca. La carta che si sta già scoprendo resta dov'è.
+    private func aggiornaPiano(_ c: Carta, _ s: [(String, Scelta)]) {
+        guard let p = passi[c.voci[0]] else { return }
+        storia.append((piano, liberati))
+        let via = s.reduce(Int64(0)) { $0 + ($1.1 == .elimina ? libreria.voce($1.0)?.peso ?? 0 : 0) }
+        liberati += via
+        piano.registra(p, quota: Double(via) / Double(max(1, p.byte)))
+        guard indice + 1 < carte.count else { return }
+        let resto = carte.dropFirst(indice + 1).compactMap { passi[$0.voci[0]] }
+        carte = Array(carte.prefix(indice + 1)) + piano.ordina(resto, mancano: mancano).map(Self.carta)
+    }
     var decise: Int { giaFatte + carte.prefix(indice).reduce(0) { $0 + $1.voci.count } }
     var totale: Int { giaFatte + carte.reduce(0) { $0 + $1.voci.count } }
     /// Le carte da tenere sullo schermo: due già uscite, quella attuale e le due successive.
@@ -109,6 +143,7 @@ import Nucleo
         uscite[c.id] = v
         viste += c.voci
         indice += 1
+        if case .obiettivo = origine { aggiornaPiano(c, s) }
         if finito, origine == .giorno { libreria.completaGiorno() }
     }
 
@@ -119,12 +154,10 @@ import Nucleo
         libreria.annulla()
         indice -= 1
         let c = carte[indice]
+        if let x = storia.popLast() { piano = x.piano; liberati = x.liberati }
         viste.removeLast(min(c.voci.count, viste.count))
         uscite[c.id] = nil
     }
-
-    /// Altre foto a caso senza chiudere.
-    func continua() { guard origine == .caso else { return }; indice = 0; uscite = [:]; viste = []; libreria.decisioni.chiudiPassi(); componi(ids()) }
 
     /// Toglie dal mazzo ciò che è stato eliminato nel frattempo.
     func aggiorna() {

@@ -13,47 +13,43 @@ struct SchermataRicordi: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: Misure.fessura) {
+                VStack(alignment: .leading, spacing: 0) {
                     if let f = mesi.first {
                         Button { aperta = .film(f.mese) } label: {
-                            Striscia(copertina: f.copertina, altezza: 300) {
-                                HStack(alignment: .lastTextBaseline) {
-                                    VStack(alignment: .leading, spacing: 1) { Text("Il film di \(Formati.mese(f.mese.mese).minuscola)").font(.largo(.title, .heavy)); Text("I momenti migliori, montati a tempo di musica").font(.subheadline) }
-                                    Spacer(minLength: 8); Image(systemName: "play.fill").font(.title2)
+                            CartaFoto(copertina: f.copertina) {
+                                HStack(alignment: .bottom, spacing: 12) {
+                                    VStack(alignment: .leading, spacing: 2) { Text("Il film di \(Formati.mese(f.mese.mese).minuscola)").font(.largo(26, .heavy)); Text("I momenti migliori, a tempo di musica").font(.subheadline) }.lineLimit(1).minimumScaleFactor(0.7)
+                                    Spacer(minLength: 0); Image(systemName: "play.fill").font(.title2)
+                                }.padding(4)
+                            }.frame(height: 300)
+                        }.buttonStyle(Premuta()).padding(.horizontal, Misure.margine).accessibilityIdentifier("film-ultimo")
+                    }
+                    if mesi.count > 1 {
+                        TitoloSezione("Altri film").padding(.top, 32).padding(.bottom, 12)
+                        ScrollView(.horizontal) {
+                            LazyHStack(alignment: .top, spacing: Misure.spazio) {
+                                ForEach(mesi.dropFirst()) { f in
+                                    Button { aperta = .film(f.mese) } label: { Tessera(copertina: f.copertina, nome: Formati.mese(f.mese.mese), sotto: String(f.mese.anno)).frame(width: 142) }.buttonStyle(Premuta())
                                 }
-                            }
-                        }.buttonStyle(Premuta()).accessibilityIdentifier("film-ultimo")
-                        if mesi.count > 1 {
-                            ScrollView(.horizontal) {
-                                LazyHStack(spacing: Misure.fessura) {
-                                    ForEach(mesi.dropFirst()) { f in
-                                        Button { aperta = .film(f.mese) } label: {
-                                            Foto(id: f.copertina).frame(width: 118, height: 150).overlay { Velo(forza: 0.6) }
-                                                .overlay(alignment: .bottomLeading) { VStack(alignment: .leading, spacing: 0) { Text(Formati.mese(f.mese.mese)).font(.subheadline.weight(.semibold)); Text(String(f.mese.anno)).font(.caption) }.sopraFoto().lineLimit(1).padding(10) }
-                                                .contentShape(.rect).accessibilityElement(children: .combine)
-                                        }.buttonStyle(Premuta())
-                                    }
-                                }
-                            }.scrollIndicators(.hidden).frame(height: 150)
-                        }
+                            }.scrollTargetLayout()
+                        }.scrollIndicators(.hidden).contentMargins(.horizontal, Misure.margine, for: .scrollContent).scrollTargetBehavior(.viewAligned)
                     }
                     if libreria.voci.contains(where: { $0.latitudine != nil }) {
+                        TitoloSezione("Mappa").padding(.top, 32).padding(.bottom, 12)
                         NavigationLink { SchermataMappa() } label: {
-                            // Il titolo sta fuori: sulla cartina copriva i nomi delle città e le foto.
-                            VStack(alignment: .leading, spacing: 10) {
-                                HStack(alignment: .firstTextBaseline) { Text("Mappa").font(.largo(.title2, .heavy)); Spacer(); Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) }.padding(.horizontal, Misure.margine)
-                                FondoMappa().frame(height: 200).allowsHitTesting(false).accessibilityHidden(true)
-                            }.contentShape(.rect).accessibilityElement(children: .combine)
-                        }.buttonStyle(Premuta()).padding(.top, 26).accessibilityIdentifier("mappa")
+                            FondoMappa().frame(height: 220).allowsHitTesting(false).accessibilityHidden(true)
+                                .clipShape(.rect(cornerRadius: Misure.angolo, style: .continuous)).contentShape(.rect)
+                        }.buttonStyle(Premuta()).padding(.horizontal, Misure.margine).accessibilityLabel("Mappa").accessibilityIdentifier("mappa")
                     }
                     let anni = Dictionary(grouping: libreria.fasce, by: \.mese.anno)
-                    ForEach(anni.keys.sorted(by: >), id: \.self) { a in
-                        let f = anni[a] ?? [], n = f.reduce(0) { $0 + $1.voci.count }
-                        Button { aperta = .anno(a) } label: {
-                            Striscia(copertina: f.max { $0.voci.count < $1.voci.count }?.copertina, altezza: 116) {
-                                HStack(alignment: .lastTextBaseline) { Text("Il tuo \(String(a))").font(.largo(.title2, .heavy)); Spacer(); Text("\(Formati.numero(n)) foto").font(.subheadline) }
+                    if !anni.isEmpty {
+                        TitoloSezione("Anni").padding(.top, 32).padding(.bottom, 12)
+                        LazyVGrid(columns: [GridItem(.flexible(), spacing: Misure.spazio, alignment: .top), GridItem(.flexible(), alignment: .top)], spacing: 20) {
+                            ForEach(anni.keys.sorted(by: >), id: \.self) { a in
+                                let f = anni[a] ?? []
+                                Button { aperta = .anno(a) } label: { Tessera(copertina: f.max { $0.voci.count < $1.voci.count }?.copertina, nome: String(a), sotto: "\(Formati.numero(f.reduce(0) { $0 + $1.voci.count })) foto") }.buttonStyle(Premuta()).accessibilityIdentifier("anno-\(a)")
                             }
-                        }.buttonStyle(Premuta()).padding(.top, a == anni.keys.max() ? 26 : 0).accessibilityIdentifier("anno-\(a)")
+                        }.padding(.horizontal, Misure.margine)
                     }
                     if libreria.pronta, libreria.fasce.isEmpty { ContentUnavailableView("Ancora nessun ricordo", systemImage: "photo.stack", description: Text("Film, mappa e riepiloghi nascono dalle tue foto.")).padding(.top, 100) }
                 }.padding(.top, 8).padding(.bottom, 24)
@@ -173,7 +169,7 @@ struct SchermataMappa: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 1) { Text(nome ?? "Luogo").font(.headline); Text(Formati.elementi(foto: libreria.conta(l.voci).foto, video: libreria.conta(l.voci).video)).font(.subheadline).foregroundStyle(.secondary) }
                         Spacer()
-                        Button("Scorri") { guida.mazzo = Mazzo(.luogo(nome ?? "Luogo", l.voci), libreria) }.buttonStyle(.glassProminent).foregroundStyle(Color(.systemBackground)).accessibilityIdentifier("luogo-scorri")
+                        Button("Scorri") { guida.mazzo = Mazzo(.scelte(nome ?? "Luogo", l.voci), libreria) }.buttonStyle(.glassProminent).accessibilityIdentifier("luogo-scorri")
                         Button("Chiudi", systemImage: "xmark") { withAnimation(.quieta) { scelto = nil } }.labelStyle(.iconOnly).buttonStyle(.glass).buttonBorderShape(.circle)
                     }.padding(.horizontal, 18)
                     ScrollView(.horizontal) { LazyHStack(spacing: Misure.fessura) { ForEach(l.voci.prefix(60), id: \.self) { Foto(id: $0).frame(width: 84, height: 84) } } }.scrollIndicators(.hidden).frame(height: 84)

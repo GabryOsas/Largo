@@ -13,10 +13,10 @@ struct Disco: Equatable {
 struct SchermataSpazio: View {
     var spazio: Namespace.ID
     @Environment(Libreria.self) private var libreria
+    @Environment(Navigatore.self) private var guida
     @Environment(\.scenePhase) private var fase
     @State private var disco = Disco.leggi()
     @State private var percorso = NavigationPath()
-    @State private var obiettivo = false
     @State private var officina = Officina()
 
     enum Altro: Hashable { case file, contatti, guida }
@@ -28,7 +28,7 @@ struct SchermataSpazio: View {
                     VStack(alignment: .leading, spacing: 22) {
                         Capienza(disco: disco)
                         if libreria.piano.massimo > 0 {
-                            PulsanteGrande("Libera spazio") { obiettivo = true }.accessibilityIdentifier("libera")
+                            PulsanteGrande("Libera spazio") { guida.obiettivo = true }.accessibilityIdentifier("libera")
                                 .matchedTransitionSource(id: "obiettivo", in: spazio)
                         }
                         Analizzo()
@@ -58,7 +58,6 @@ struct SchermataSpazio: View {
             }
             .accessibilityIdentifier("spazio")
         }
-        .sheet(isPresented: $obiettivo) { SchermataObiettivo() }
         .officina(officina)
         .onChange(of: fase) { _, f in if f == .active { disco = Disco.leggi() } }
         .onChange(of: libreria.edizione) { disco = Disco.leggi() }
@@ -167,7 +166,7 @@ struct Analizzo: View {
 
     private func frase(_ s: StatoScansione) -> String {
         let n = "\(Formati.numero(s.fatte)) di \(Formati.numero(s.totale))"
-        return switch s.fase { case .peso: "Misuro lo spazio, \(n)"; case .sguardo: "Guardo le foto, \(n). Puoi già usare tutto."; default: "Cerco copie e scatti simili" }
+        return switch s.fase { case .peso: "Misuro lo spazio, \(n)"; case .sguardo: "Guardo le foto, \(n). Puoi già usare tutto."; case .lettura: "Leggo gli screenshot e gli argomenti, \(n)"; default: "Cerco copie e scatti simili" }
     }
 }
 

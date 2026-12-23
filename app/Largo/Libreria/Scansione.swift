@@ -3,11 +3,11 @@ import SwiftUI
 import Nucleo
 
 @MainActor @Observable final class StatoScansione {
-    enum Fase: Equatable { case ferma, peso, sguardo, confronto, finita }
+    enum Fase: Equatable { case ferma, peso, sguardo, confronto, lettura, finita }
     var fase = Fase.ferma
     var fatte = 0
     var totale = 0
-    var attiva: Bool { fase == .peso || fase == .sguardo || fase == .confronto }
+    var attiva: Bool { fase == .peso || fase == .sguardo || fase == .confronto || fase == .lettura }
     var quota: Double { totale == 0 ? 0 : Double(fatte) / Double(totale) }
 }
 
@@ -35,6 +35,8 @@ import Nucleo
         await raffina()
         guard !Task.isCancelled else { return }
         await libreria.imparaGusti()
+        await legge()
+        guard !Task.isCancelled else { return }
         if libreria.quotaLocale == nil {
             let tutti = Array(libreria.asset.values)
             libreria.ricevi(quota: await Task.detached(priority: .utility) { await Archivista.quotaLocale(tutti) }.value)
@@ -122,6 +124,31 @@ import Nucleo
             gruppi += perImpronta.values.filter { $0.count > 1 }.map(Copie.gruppo)
         }
         libreria.ricevi(copie: gruppi)
+    }
+
+    /// Argomenti e testo, per la ricerca e per capire quali screenshot non servono più: prima gli screenshot, poi tutto il resto dal più recente.
+    private func legge() async {
+        let note = libreria.archivio.contenuti, analisi = libreria.archivio.analisi, cal = libreria.calendario
+        let mancanti = libreria.tutte.filter { note[$0.id] == nil && !$0.tratti.contains(.interna) }
+        let fila = (mancanti.filter { $0.tratti.contains(.screenshot) } + mancanti.filter { !$0.tratti.contains(.screenshot) }).compactMap { v in libreria.asset[v.id].map { ($0, v, analisi[v.id]?.servizio == true) } }
+        guard !fila.isEmpty else { return }
+        stato.fase = .lettura; stato.totale = fila.count; stato.fatte = 0
+        for blocco in fila.pezzi(24) {
+            if Task.isCancelled { return }
+            await respira()
+            let nuovi = await withTaskGroup(of: [(String, Nucleo.Contenuto)].self) { g in
+                for parte in blocco.pezzi(8) {
+                    g.addTask(priority: .utility) {
+                        var x: [(String, Nucleo.Contenuto)] = []
+                        for (a, v, servizio) in parte where !Task.isCancelled { if let c = await Occhio.leggi(a, v, servizio: servizio, calendario: cal) { x.append((v.id, c)) } }
+                        return x
+                    }
+                }
+                return await g.reduce(into: []) { $0 += $1 }
+            }
+            libreria.ricevi(contenuti: nuovi)
+            stato.fatte += blocco.count
+        }
     }
 
     /// Le foto in gara si riguardano da vicino, poi si sceglie di nuovo la migliore.

@@ -23,7 +23,7 @@ public struct Gusti: Sendable {
     public let precisione: Double
     public let provate: Int
     private let pesi: [Double]
-    private let soglia: Double
+    public let soglia: Double
     private let memoria: [(v: Impronta, eliminata: Bool)]
 
     /// Restituisce nil finché non è abbastanza affidabile.
@@ -71,6 +71,11 @@ public struct Gusti: Sendable {
             .filter { $0.1 >= soglia }
             .sorted { ($0.1, $0.0) > ($1.1, $1.0) }
             .prefix(massimo).map(\.0)
+    }
+
+    /// Le probabilità di tutte le voci. Costa: si calcola quando cambia quello che si è imparato, non a ogni scelta.
+    public func previsioni(_ voci: [Voce], _ analisi: [String: Analisi]) -> [String: Double] {
+        Dictionary(voci.lazy.filter { !$0.protetta }.map { ($0.id, probabilita($0, analisi[$0.id])) }, uniquingKeysWith: { a, _ in a })
     }
 
     // MARK: Interni

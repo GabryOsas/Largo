@@ -29,6 +29,10 @@ struct Album: Identifiable, Hashable {
     private(set) var cestino: [String] = []
     private(set) var dopo: [String] = []
     private(set) var gusti: Gusti?
+    /// La strada più corta per liberare spazio, rifatta a ogni cambiamento.
+    private(set) var piano = Piano()
+    /// Argomenti presenti nella libreria, dal più ricco.
+    private(set) var argomenti: [(argomento: Vocabolario.Argomento, voci: [String])] = []
     private(set) var byteLibreria: Int64 = 0
     private(set) var pesiPronti = false
     /// Quota degli originali presente sul telefono, se diversa da tutto.
@@ -45,6 +49,8 @@ struct Album: Identifiable, Hashable {
     @ObservationIgnored private(set) var tutte: [Voce] = []
     @ObservationIgnored var gruppi: [Gruppo] = []
     @ObservationIgnored var copie: [Gruppo] = []
+    /// Quanto è probabile che tu elimini ogni foto, secondo le tue scelte passate.
+    @ObservationIgnored private var previsioni: [String: Double] = [:]
     @ObservationIgnored private var ricalcolo: Task<Void, Never>?
     @ObservationIgnored private var rilettura: Task<Void, Never>?
     @ObservationIgnored private var osservo = false
@@ -150,10 +156,10 @@ struct Album: Identifiable, Hashable {
 
     private func ricalcola() async {
         let pesi = archivio.pesi, analisi = archivio.analisi, scelte = decisioni.scelte, cal = calendario
-        let base = tutte, simili = gruppi, copie = copie, aggiunta = aggiunta, sceltaGusti = gusti
+        let base = tutte, simili = gruppi, copie = copie, aggiunta = aggiunta, soglia = gusti?.soglia ?? 2, previsioni = previsioni, contenuti = archivio.contenuti
         let oggi = Date()
         struct Esito: Sendable {
-            var voci: [Voce], mappa: [String: Voce], fasce: [Fascia], inventario: Inventario, recenti: [String], byte: Int64, pesate: Bool, giorno: [(anno: Int, voci: [Voce])], pieni: Set<Int>
+            var voci: [Voce], mappa: [String: Voce], fasce: [Fascia], inventario: Inventario, recenti: [String], byte: Int64, pesate: Bool, giorno: [(anno: Int, voci: [Voce])], pieni: Set<Int>, piano: Piano, argomenti: [(argomento: Vocabolario.Argomento, voci: [String])]
         }
         let e = await Task.detached(priority: .userInitiated) { () -> Esito in
             let intere = base.map { v -> Voce in
@@ -168,15 +174,18 @@ struct Album: Identifiable, Hashable {
             let inizio = oggi.addingTimeInterval(-30 * 86_400)
             let recenti = vive.filter { scelta($0.id) == .nessuna && (aggiunta[$0.id] ?? .distantPast) > inizio }
                 .sorted { (aggiunta[$0.id]!, $0.id) > (aggiunta[$1.id]!, $1.id) }.map(\.id)
-            let proposte = sceltaGusti?.proposte(vive.filter { scelta($0.id) == .nessuna }, analisi) ?? []
+            let proposte = vive.compactMap { v in previsioni[v.id].flatMap { $0 >= soglia && !v.protetta && scelta(v.id) == .nessuna ? (v.id, $0) : nil } }.sorted { ($0.1, $0.0) > ($1.1, $1.0) }.prefix(300).map(\.0)
+            let inventario = Inventario(voci: intere, analisi: analisi, simili: simili, copie: copie, proposte: proposte, scelta: scelta)
+            let piano = Piano(inventario, voce: { mappa[$0] }, scelta: scelta, scaduto: { contenuti[$0]?.appunto?.scaduto(oggi) ?? false }, abitudine: previsioni.isEmpty ? nil : { previsioni[$0.id] ?? 0.5 })
             return Esito(voci: vive, mappa: mappa, fasce: Raccolte.fasce(vive, scelte: scelta, analisi: analisi, calendario: cal),
-                         inventario: Inventario(voci: intere, analisi: analisi, simili: simili, copie: copie, proposte: proposte, scelta: scelta),
+                         inventario: inventario,
                          recenti: recenti, byte: intere.reduce(0) { $0 + $1.peso }, pesate: intere.allSatisfy { $0.byte != nil },
-                         giorno: Raccolte.inQuestoGiorno(vive, oggi: oggi, calendario: cal), pieni: Raccolte.giorniPieni(vive, oggi: oggi, calendario: cal))
+                         giorno: Raccolte.inQuestoGiorno(vive, oggi: oggi, calendario: cal), pieni: Raccolte.giorniPieni(vive, oggi: oggi, calendario: cal),
+                         piano: piano, argomenti: Ricerca.argomenti(vive.filter { scelta($0.id) != .elimina }, analisi: analisi, contenuti: contenuti))
         }.value
         guard !Task.isCancelled else { return }
         voci = e.voci; mappa = e.mappa; fasce = e.fasce; inventario = e.inventario; recenti = e.recenti
-        byteLibreria = e.byte; pesiPronti = e.pesate; giorno = e.giorno; giorniPieni = e.pieni
+        byteLibreria = e.byte; pesiPronti = e.pesate; giorno = e.giorno; giorniPieni = e.pieni; piano = e.piano; argomenti = e.argomenti
         sincronizza()
     }
 
@@ -187,6 +196,15 @@ struct Album: Identifiable, Hashable {
 
     func voce(_ id: String) -> Voce? { mappa[id] }
     func analisi(_ id: String) -> Analisi? { archivio.analisi[id] }
+    func appunto(_ id: String) -> Appunto? { archivio.contenuti[id]?.appunto }
+    /// Screenshot che ha già fatto il suo dovere: codice usato, biglietto passato, offerta finita.
+    func scaduto(_ id: String) -> Bool { appunto(id)?.scaduto(Date()) ?? false }
+
+    /// Risponde a una ricerca scritta con parole proprie.
+    func cerca(_ d: Domanda, vicine: [String: @Sendable (Voce) -> Bool] = [:]) async -> [String] {
+        let v = voci, a = archivio.analisi, k = archivio.contenuti, c = calendario, via = Set(cestino)
+        return await Task.detached(priority: .userInitiated) { Ricerca.trova(d, v.filter { !via.contains($0.id) }, analisi: a, contenuti: k, calendario: c, vicine: vicine) }.value
+    }
 
     // MARK: Scelte
 
@@ -225,7 +243,7 @@ struct Album: Identifiable, Hashable {
         Task { await Promemoria.aggiorna(self) }
     }
 
-    func ricominciaDaCapo() { decisioni.azzera(); gusti = nil; sincronizza(); programmaRicalcolo(dopo: .zero) }
+    func ricominciaDaCapo() { decisioni.azzera(); gusti = nil; previsioni = [:]; sincronizza(); programmaRicalcolo(dopo: .zero) }
 
     func peso(_ ids: some Sequence<String>) -> (byte: Int64, esatto: Bool) {
         ids.reduce(into: (Int64(0), true)) { r, id in if let v = mappa[id] { r.0 += v.peso; if v.byte == nil { r.1 = false } } }
@@ -281,7 +299,9 @@ struct Album: Identifiable, Hashable {
         let esempi = memoria.esempi + tenute.compactMap { id, d -> Gusti.Esempio? in
             mappa[id].map { .init(voce: $0, analisi: archivio.analisi[id], eliminata: d.scelta == .elimina, quando: d.quando, scarto: scarti.contains(id)) }
         }
-        gusti = await Task.detached(priority: .utility) { Gusti(esempi) }.value
+        let v = voci.filter { decisioni.scelta($0.id) == .nessuna }, an = archivio.analisi
+        let r = await Task.detached(priority: .utility) { () -> (Gusti?, [String: Double]) in let g = Gusti(esempi); return (g, g?.previsioni(v, an) ?? [:]) }.value
+        gusti = r.0; previsioni = r.1
         programmaRicalcolo()
     }
 
@@ -289,6 +309,7 @@ struct Album: Identifiable, Hashable {
 
     func ricevi(pesi: [(String, Peso)]) { archivio.salvaPesi(pesi); programmaRicalcolo(dopo: .milliseconds(700)) }
     func ricevi(analisi: [(String, Analisi)]) { archivio.salva(analisi); programmaRicalcolo(dopo: .milliseconds(700)) }
+    func ricevi(contenuti: [(String, Nucleo.Contenuto)]) { archivio.salva(contenuti: contenuti); programmaRicalcolo(dopo: .milliseconds(1_200)) }
     func ricevi(gruppi g: [Gruppo]) { gruppi = g; programmaRicalcolo() }
     func ricevi(copie c: [Gruppo]) { copie = c; programmaRicalcolo() }
     func ricevi(quota: Double?) { quotaLocale = quota }

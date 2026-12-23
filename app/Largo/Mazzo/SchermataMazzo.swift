@@ -7,6 +7,8 @@ struct SchermataMazzo: View {
     @Environment(Preferenze.self) private var prefs
     @Environment(\.dismiss) private var chiudi
     @Environment(\.accessibilityReduceMotion) private var fermo
+    /// L'aspetto scelto per l'app: il mazzo è sempre scuro, il riepilogo no.
+    @Environment(\.colorScheme) private var aspetto
     @State private var trascina = CGSize.zero
     @State private var presaInAlto = true
     @State private var oltre: Mazzo.Verso?
@@ -23,10 +25,11 @@ struct SchermataMazzo: View {
         ZStack {
             Fondale(id: mostrata)
             if mazzo.finito {
-                FineMazzo(mazzo: mazzo) { chiudi() }.transition(.opacity)
+                FineMazzo(mazzo: mazzo, aspetto: aspetto, prosegui: { m in withAnimation(.quieta) { mazzo = m } }) { chiudi() }.id(mazzo.id).transition(.opacity)
             } else {
                 VStack(spacing: 0) {
                     testa.padding(.horizontal, 16).padding(.top, 4)
+                    if let t = mazzo.traguardo { traguardo(t).padding(.horizontal, 20).padding(.top, 12) }
                     carte.padding(.vertical, 14)
                     comandi.padding(.horizontal, 16).padding(.bottom, 8)
                 }
@@ -82,7 +85,7 @@ struct SchermataMazzo: View {
                         Text(mostrata.flatMap { libreria.voce($0)?.data }?.giornoCompleto ?? mazzo.titolo).font(.subheadline.weight(.semibold))
                         Image(systemName: "info.circle").font(.footnote).foregroundStyle(.white.opacity(0.7))
                     }
-                    Text("\(Formati.numero(min(mazzo.decise + 1, mazzo.totale))) di \(Formati.numero(mazzo.totale))").font(.caption).foregroundStyle(.white.opacity(0.7)).monospacedDigit().contentTransition(.numericText())
+                    Text(conto).font(.caption).foregroundStyle(.white.opacity(0.7)).monospacedDigit().contentTransition(.numericText())
                 }.contentShape(.rect)
             }
             .buttonStyle(.plain).accessibilityHint("Mostra le informazioni").accessibilityIdentifier("contatore")
@@ -98,6 +101,18 @@ struct SchermataMazzo: View {
         }
         .buttonStyle(.glass).buttonBorderShape(.capsule).foregroundStyle(.white)
         .animation(.quieta, value: libreria.cestino.count)
+    }
+
+    private var conto: String {
+        if let t = mazzo.traguardo { return "\(Formati.byte(mazzo.liberati)) di \(Formati.byte(t))" }
+        return "\(Formati.numero(min(mazzo.decise + 1, mazzo.totale))) di \(Formati.numero(mazzo.totale))"
+    }
+
+    /// Quanto manca al traguardo: si riempie con quello che scegli di eliminare.
+    private func traguardo(_ t: Int64) -> some View {
+        Capsule().fill(.white.opacity(0.22)).frame(height: 5)
+            .overlay(alignment: .leading) { GeometryReader { g in Capsule().fill(Color.libera).frame(width: g.size.width * min(1, CGFloat(mazzo.liberati) / CGFloat(max(1, t)))) } }
+            .animation(.quieta, value: mazzo.liberati).accessibilityHidden(true)
     }
 
     // MARK: Carte
@@ -254,6 +269,8 @@ private struct Fondale: View {
 
 private struct FineMazzo: View {
     var mazzo: Mazzo
+    var aspetto: ColorScheme
+    var prosegui: (Mazzo) -> Void
     var chiudi: () -> Void
     @Environment(Libreria.self) private var libreria
     private enum Finale { case vuoto, tenute, riepilogo }
@@ -269,26 +286,48 @@ private struct FineMazzo: View {
     @ViewBuilder private var contenuto: some View {
         switch finale {
         case nil: Color.clear
-        case .vuoto:
-            VStack(spacing: 14) {
-                Text(mazzo.origine == .dopo ? "Niente in sospeso" : "Già tutto visto").font(.largo(.title))
-                Text(mazzo.origine == .giorno ? "Domani ci saranno altri ricordi." : "Qui non restano foto da decidere.").foregroundStyle(.white.opacity(0.7))
-                Button("Chiudi", action: chiudi).buttonStyle(.glass).controlSize(.large).padding(.top, 10)
-            }.foregroundStyle(.white).multilineTextAlignment(.center).padding(32)
-        case .tenute:
-            VStack(spacing: 14) {
-                Text(mazzo.titolo).font(.title3.weight(.semibold)).foregroundStyle(.white.opacity(0.7))
-                Text(mazzo.origine == .giorno && libreria.serieAttuale > 1 ? "\(libreria.serieAttuale) giorni di fila" : "Finito").font(.largo(40, .heavy))
-                Text(testoTenute).foregroundStyle(.white.opacity(0.7))
-                HStack(spacing: 12) {
-                    Button("Annulla l'ultima") { withAnimation(.gesto) { mazzo.annulla() } }.buttonStyle(.glass)
-                    if mazzo.origine == .caso { Button("Altre 30") { withAnimation(.quieta) { mazzo.continua() } }.buttonStyle(.glass) }
-                    Button("Chiudi", action: chiudi).buttonStyle(.glassProminent).tint(.white).foregroundStyle(.black).accessibilityIdentifier("fine-chiudi")
-                }.controlSize(.large).padding(.top, 14)
-            }.foregroundStyle(.white).multilineTextAlignment(.center).padding(24)
+        case .vuoto: chiusura(mazzo.origine == .dopo ? "Niente in sospeso" : "Già tutto visto", mazzo.origine == .giorno ? "Domani ci saranno altri ricordi." : "Qui non restano foto da decidere.", foto: [])
+        case .tenute: chiusura(titoloFine, testoTenute, foto: Array(mazzo.viste.filter { libreria.decisioni.scelta($0) == .tieni }.suffix(3)))
         case .riepilogo:
-            Riepilogo(sessione: mazzo.viste, titolo: mazzo.titolo, indietro: { withAnimation(.gesto) { mazzo.annulla() } }, chiudi: chiudi)
+            Riepilogo(sessione: mazzo.viste, titolo: mazzo.raggiunto ? "Traguardo raggiunto" : mazzo.titolo, indietro: { withAnimation(.gesto) { mazzo.annulla() } }, chiudi: chiudi)
+                .environment(\.colorScheme, aspetto).tint(.blue)
         }
+    }
+
+    private func chiusura(_ t: String, _ s: String, foto: [String]) -> some View {
+        VStack(spacing: 0) {
+            HStack {
+                if !mazzo.viste.isEmpty { Button("Annulla l'ultima", systemImage: "arrow.uturn.backward") { withAnimation(.gesto) { mazzo.annulla() } }.labelStyle(.iconOnly) }
+                Spacer()
+            }.buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large).frame(height: 50)
+            Spacer()
+            if !foto.isEmpty {
+                HStack(spacing: 10) { ForEach(foto, id: \.self) { Foto(id: $0).frame(width: 104, height: 138).clipShape(.rect(cornerRadius: Misure.angoloMedio, style: .continuous)) } }.padding(.bottom, 30)
+            }
+            Image(systemName: "checkmark.circle.fill").font(.system(size: 44)).symbolRenderingMode(.palette).foregroundStyle(.white, .green).accessibilityHidden(true)
+            Text(t).font(.largo(30, .heavy)).padding(.top, 14)
+            Text(s).font(.title3).foregroundStyle(.white.opacity(0.75)).padding(.top, 4)
+            Spacer()
+            VStack(spacing: 10) {
+                if let f = seguente { PulsanteGrande("Continua con \(Formati.mese(f.mese.mese).minuscola)\(f.mese.anno == annoOra ? "" : " \(f.mese.anno)")") { prosegui(Mazzo(.mese(f.mese), libreria)) }.accessibilityIdentifier("fine-continua") }
+                else if mazzo.origine == .caso { PulsanteGrande("Altre 30") { prosegui(Mazzo(.caso, libreria)) }.accessibilityIdentifier("fine-continua") }
+                PulsanteSecondario("Chiudi", azione: chiudi).accessibilityIdentifier("fine-chiudi")
+            }
+        }
+        .foregroundStyle(.white).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7).padding(.horizontal, Misure.margine).padding(.vertical, 8)
+    }
+
+    private var annoOra: Int { if case let .mese(m) = mazzo.origine { m.anno } else { 0 } }
+
+    /// Il mese più vicino andando indietro che ha ancora qualcosa da vedere.
+    private var seguente: Fascia? {
+        guard case let .mese(m) = mazzo.origine else { return nil }
+        return libreria.fasce.first { $0.mese < m && !$0.finita } ?? libreria.fasce.first { $0.mese != m && !$0.finita }
+    }
+
+    private var titoloFine: String {
+        if mazzo.origine == .giorno, libreria.serieAttuale > 1 { return "\(libreria.serieAttuale) giorni di fila" }
+        return "\(mazzo.titolo): finito"
     }
 
     private var testoTenute: String {

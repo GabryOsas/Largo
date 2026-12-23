@@ -37,6 +37,7 @@ struct Riepilogo: View {
                         Button("Mostra anche le altre \(Formati.numero(altre)) già segnate") { withAnimation(.quieta) { tutte = true; riempi() } }.font(.subheadline).padding(.vertical, 22)
                     }
                 }
+                .background(Color(.systemBackground))
                 .safeAreaBar(edge: .bottom) { piede }
                 .toolbar {
                     if let indietro { ToolbarItem(placement: .topBarLeading) { Button("Annulla l'ultima", systemImage: "arrow.uturn.backward", action: indietro) } }

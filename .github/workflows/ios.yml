@@ -23,16 +23,21 @@ jobs:
     needs: campioni
     runs-on: xcode-27
     timeout-minutes: 25
+    # Quattro Mac insieme: le prove complete finiscono in un quarto del tempo. Con nomi scelti a mano ne basta uno.
+    strategy:
+      fail-fast: false
+      matrix:
+        gruppo: ${{ fromJSON(inputs.prove == 'tutte' && '["testSpazio testCasa testCollegamento testGiorno", "testMazzo testMetaGesto testFineMese testFile testContatti", "testVideo testTaglia testSchermate testCerca", "testObiettivo testRicordi testFilm testScuroEGrande"]' || format('["{0}"]', inputs.prove)) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: campioni, path: campioni }
       - run: bash strumenti/progetto.sh
         env: { GH_TOKEN: "${{ github.token }}" }
-      - run: bash strumenti/simulatore.sh "${{ inputs.prove }}"
+      - run: bash strumenti/simulatore.sh "${{ matrix.gruppo }}"
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: schermate, path: schermate/, retention-days: 3 }
+        with: { name: "schermate-${{ strategy.job-index }}", path: schermate/, retention-days: 3 }
   ipa:
     if: inputs.ipa
     runs-on: xcode-27

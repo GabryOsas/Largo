@@ -38,7 +38,7 @@ struct SchermataImpostazioni: View {
                 Section {
                     Button("Dimentica tutte le scelte", role: .destructive) { azzera = true }
                 } footer: { Text("I mesi tornano da rivedere e Largo dimentica che cosa elimini di solito. Le foto non si toccano.") }
-                Section { NavigationLink("Riconoscimenti e licenze") { Licenze() } } footer: { Text("Le tue foto non lasciano mai l'iPhone. Largo usa la rete solo per scaricare i tuoi originali da iCloud e per i nomi dei luoghi sulla mappa di Apple.") }
+                Section { NavigationLink("Riconoscimenti e licenze") { Licenze() } } footer: { Text("Le tue foto non lasciano mai l'iPhone. Largo usa la rete solo per scaricare i tuoi originali da iCloud e per la mappa e i nomi dei luoghi di Apple.") }
             }
             .navigationTitle("Impostazioni").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") { esci() }.accessibilityIdentifier("chiudi-impostazioni") } }

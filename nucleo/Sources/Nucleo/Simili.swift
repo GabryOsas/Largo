@@ -14,6 +14,20 @@ public struct Gruppo: Identifiable, Hashable, Sendable {
     }
 }
 
+extension Gruppo {
+    /// Le foto che si può proporre di eliminare: copie della stessa immagine, o scatti dello stesso momento della migliore.
+    /// Due foto simili di giorni diversi si mostrano insieme, ma la scelta resta a chi guarda.
+    public func superflue(_ voce: (String) -> Voce?) -> [String] {
+        let quando = voce(migliore)?.data
+        return voci.filter { id in
+            guard id != migliore, let v = voce(id), !v.protetta else { return false }
+            if stessaImmagine { return true }
+            guard let quando, let d = v.data else { return false }
+            return abs(d.timeIntervalSince(quando)) <= 600
+        }
+    }
+}
+
 public enum Motivo: String, Sendable, Hashable {
     case preferita = "È tra le preferite"
     case modificata = "L'hai modificata"
@@ -50,6 +64,21 @@ public enum Simili {
         return min(0.98, s + severita.scarto)
     }
 
+    /// Impronte di foto prese a caso non devono somigliarsi. Se succede, Vision su questo telefono non sta distinguendo niente
+    /// e qualunque gruppo sarebbe inventato: meglio non proporne nessuno. Misurato su foto vere: mediana 0,42.
+    static func affidabili(_ v: [(impronta: Impronta, firma: UInt64, tempo: Double)]) -> Bool {
+        guard v.count >= 12 else { return true }
+        var caso = Caso(seme: 11), s: [Float] = []
+        for _ in 0..<3_000 where s.count < 600 {
+            let a = Int.random(in: 0..<v.count, using: &caso), b = Int.random(in: 0..<v.count, using: &caso)
+            // Solo coppie che anche i pixel danno per diverse, scattate in momenti lontani.
+            guard a != b, abs(v[a].tempo - v[b].tempo) > 3_600, (v[a].firma ^ v[b].firma).nonzeroBitCount >= 20 else { continue }
+            s.append(v[a].impronta.somiglianza(v[b].impronta))
+        }
+        guard s.count >= 30 else { return true }
+        return s.sorted()[s.count / 2] < 0.8
+    }
+
     struct Arco { var a: Int32, b: Int32, margine: Float }
 
     /// Trova i gruppi in tutta la libreria. Ogni coppia viene confrontata davvero, senza scorciatoie:
@@ -63,7 +92,7 @@ public enum Simili {
             return Nodo(voce: v, a: a, t: v.data?.timeIntervalSince1970 ?? 0, servizio: schermo || a.servizio)
         }.sorted { ($0.t, $0.voce.id) < ($1.t, $1.voce.id) }
         let n = nodi.count
-        guard n > 1 else { return [] }
+        guard n > 1, affidabili(nodi.filter { !$0.servizio }.map { ($0.a.impronta!, $0.a.firma, $0.t) }) else { return [] }
 
         let lati = Impronta.lati
         var tavola = [Int8](); tavola.reserveCapacity(n * lati)
@@ -94,6 +123,8 @@ public enum Simili {
                         let distanza = (firme[i] ^ firme[j]).nonzeroBitCount
                         // Due pagine di appunti sono la stessa solo se combaciano anche nella disposizione.
                         if servizio, distanza > 3 { continue }
+                        // A più di dieci minuti di distanza la sola impronta non basta: deve combaciare anche la disposizione.
+                        if tempi[j] - tempi[i] > 600, distanza > 20 { continue }
                         // La disposizione uguale è una prova in più, quella opposta un sospetto.
                         if distanza <= 6 { limite -= 0.02 } else if distanza >= 28 { limite += 0.02 }
                         if s >= limite { miei.append(Arco(a: Int32(i), b: Int32(j), margine: s - limite)) }
@@ -136,6 +167,28 @@ public enum Simili {
             }
             return Gruppo(voci: g.map(\.0.id), migliore: migliore, motivi: motivi, stessaImmagine: stessa)
         }.sorted { a, b in (quando[a.voci.last!] ?? 0, a.id) > (quando[b.voci.last!] ?? 0, b.id) }
+    }
+}
+
+extension Simili {
+    /// Controllo finale sui pixel veri. Le pagine e le schermate restano insieme solo se sono la stessa immagine;
+    /// alle foto si toglie la dicitura "stessa foto" quando non è vera. `griglia` restituisce nil se l'immagine non è disponibile.
+    public static func verifica(_ gruppi: [Gruppo], pagina: (String) -> Bool, schermata: (String) -> Bool, griglia: (String) async -> Griglia?) async -> [Gruppo] {
+        var esito: [Gruppo] = []
+        for g in gruppi {
+            let pagine = g.voci.contains(where: pagina)
+            guard pagine || g.stessaImmagine else { esito.append(g); continue }
+            guard let base = await griglia(g.migliore) else { if !pagine { var x = g; x.stessaImmagine = false; esito.append(x) }; continue }
+            var uguali: [String] = []
+            for v in g.voci {
+                if v == g.migliore { uguali.append(v); continue }
+                if let x = await griglia(v), base.stessa(x, schermata: schermata(v) && schermata(g.migliore)) { uguali.append(v) }
+            }
+            if uguali.count == g.voci.count { var x = g; x.stessaImmagine = true; esito.append(x) }
+            else if pagine { if uguali.count > 1 { esito.append(Gruppo(voci: uguali, migliore: g.migliore, motivi: g.motivi, stessaImmagine: true)) } }
+            else { var x = g; x.stessaImmagine = false; esito.append(x) }
+        }
+        return esito
     }
 }
 

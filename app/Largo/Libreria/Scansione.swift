@@ -91,7 +91,15 @@ import Nucleo
     private func confronta(finale: Bool = true) async {
         if finale { stato.fase = .confronto; stato.totale = 0 }
         let voci = libreria.tutte, analisi = libreria.archivio.analisi, severita = Preferenze.condivise.severita
-        let g = await Task.detached(priority: .utility) { Simili.gruppi(voci, analisi, severita: severita, annullato: { Task.isCancelled }) }.value
+        let asset = libreria.asset, mappa = Dictionary(voci.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let schermo: @Sendable (String) -> Bool = { !(mappa[$0]?.tratti.isDisjoint(with: [.screenshot, .registrazioneSchermo]) ?? true) }
+        let lavoro = Task.detached(priority: .utility) { () -> [Gruppo] in
+            let g = Simili.gruppi(voci, analisi, severita: severita, annullato: { Task.isCancelled })
+            return await Simili.verifica(g, pagina: { schermo($0) || analisi[$0]?.servizio == true }, schermata: schermo) { id in
+                Task.isCancelled ? nil : asset[id].flatMap { Archivista.miniatura($0, lato: Occhio.latoGrande) }.flatMap(Occhio.griglia)
+            }
+        }
+        let g = await withTaskCancellationHandler { await lavoro.value } onCancel: { lavoro.cancel() }
         if !Task.isCancelled { libreria.ricevi(gruppi: g) }
     }
 

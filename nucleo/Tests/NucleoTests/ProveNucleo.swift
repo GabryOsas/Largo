@@ -183,6 +183,90 @@ import Testing
     }
 }
 
+/// Impronte calcolate da Vision su 106 immagini vere (azione Misura): le soglie devono reggere su queste, non su numeri inventati.
+@Suite struct ProveImpronteVere {
+    struct Riga: Decodable { var nome: String, v: String, firma: String, servizio: Bool, nitidezza: Float, estetica: Float, contrasto: Float, luce: Float }
+    static let righe: [Riga] = try! JSONDecoder().decode([Riga].self, from: Data(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Dati/impronte-vere.json")))
+    static let analisi: [String: Analisi] = Dictionary(uniqueKeysWithValues: righe.map { r in
+        var a = Analisi(modifica: .distantPast)
+        a.impronta = Impronta(v: Data(base64Encoded: r.v)!.map { Int8(bitPattern: $0) }); a.firma = UInt64(r.firma)!
+        a.servizio = r.servizio; a.nitidezza = r.nitidezza; a.estetica = r.estetica; a.contrasto = r.contrasto; a.luce = r.luce
+        return (r.nome, a)
+    })
+    /// Quale scena ritrae: due immagini con la stessa scena possono stare insieme, le altre mai.
+    static func scena(_ n: String) -> String {
+        if n.hasPrefix("simile") { return String(n.prefix(7)) }
+        return ["IMG-20260912-WA0007": "mese12", "bianconero": "giorno4", "sfocata": "mese10", "buia": "mese11"][n] ?? n.replacingOccurrences(of: " copia.*", with: "", options: .regularExpression)
+    }
+    /// `passo`: secondi fra una foto e la successiva. Gli scatti simili sono sempre a due secondi fra loro.
+    static func libreria(passo: Double) -> [Voce] {
+        var t = giorno(2026, 1, 1).timeIntervalSince1970, ultima = ""
+        return righe.map { r in
+            t += r.nome.hasPrefix("simile") && scena(r.nome) == ultima ? 2 : passo
+            ultima = scena(r.nome)
+            return Voce(id: r.nome, data: Date(timeIntervalSince1970: t), tratti: r.nome.hasPrefix("schermata") ? .screenshot : [])
+        }
+    }
+
+    @Test(arguments: [86_400.0, 3_600, 60, 20])
+    func maiFotoDiverseInsieme(passo: Double) {
+        let v = Self.libreria(passo: passo)
+        for s in [Severita.prudente, .equilibrata] {
+            let g = Simili.gruppi(v, Self.analisi, severita: s)
+            for k in g { #expect(Set(k.voci.map(Self.scena)).count == 1 || k.voci.allSatisfy { $0.hasPrefix("schermata") }, "passo \(passo): \(k.voci)") }
+            for n in 0..<3 { #expect(g.contains { $0.voci.filter { $0.hasPrefix("simile\(n)") }.count >= 3 }, "passo \(passo), \(s): manca la serie \(n)") }
+        }
+        let mappa = Dictionary(uniqueKeysWithValues: v.map { ($0.id, $0) })
+        let via = Simili.gruppi(v, Self.analisi).filter { !$0.voci[0].hasPrefix("schermata") }.flatMap { $0.superflue { mappa[$0] } }
+        #expect(via.count <= 16, "proposte: \(via)")
+    }
+
+    /// Nel film ogni scena compare una volta sola, con l'analisi e anche senza.
+    @Test func filmSenzaRipetizioni() {
+        let v = Self.libreria(passo: 3_600).filter { $0.tratti.isEmpty }
+        let f = Montaggio.scegli(v, Self.analisi, quante: 200)
+        for n in 0..<3 { #expect(f.filter { $0.hasPrefix("simile\(n)") }.count == 1, "serie \(n): \(f.filter { $0.hasPrefix("simile\(n)") })") }
+        #expect(Set(f.map(Self.scena)).count >= f.count - 1); #expect(f.count > 70, "\(f.count)")
+        #expect(Montaggio.scegli(v, [:], quante: 200).filter { $0.hasPrefix("simile") }.count == 3)
+    }
+
+    /// Impronte tutte uguali, come succede nel simulatore: nessun gruppo, invece di uno solo con tutta la libreria.
+    @Test func impronteInutilizzabili() {
+        let v = Self.libreria(passo: 86_400), base = vettore(5)
+        let a = Self.analisi.mapValues { x in var y = x; let r = vettore(x.firma % 9_973, rumore: 0); y.impronta = Impronta(originale: zip(base, r).map { $0 + 0.12 * $1 }); return y }
+        #expect(Simili.gruppi(v, a).isEmpty)
+        #expect(!Simili.gruppi(v, Self.analisi).isEmpty)
+    }
+}
+
+@Suite struct ProveGriglia {
+    private func pagina(_ parole: [Int], fondo: UInt8 = 250) -> Griglia {
+        let r = 208; var c = [UInt8](repeating: fondo, count: r * Griglia.colonne * 3)
+        for (i, w) in parole.enumerated() { for y in (20 + i * 9)..<(23 + i * 9) { for x in 6..<(6 + w) { for k in 0..<3 { c[(y * Griglia.colonne + x) * 3 + k] = 140 } } } }
+        return Griglia(celle: c, righe: r)!
+    }
+
+    @Test func pagineQuasiUguali() {
+        let a = pagina([60, 40, 71, 30])
+        #expect(a.stessa(a, schermata: true)); #expect(!a.stessa(pagina([60, 40, 71, 45]), schermata: true), "una riga più lunga"); #expect(!a.stessa(pagina([60, 40, 71, 30, 20]), schermata: true), "un messaggio in più")
+        #expect(!a.stessa(pagina([60, 40, 71, 30], fondo: 235), schermata: true), "sfondo diverso")
+        var ora = a.celle; for i in 0..<(6 * Griglia.colonne * 3) { ora[i] = 90 }
+        let b = Griglia(celle: ora, righe: a.righe)!
+        #expect(a.stessa(b, schermata: true), "cambia solo l'ora"); #expect(!a.stessa(b, schermata: false))
+        var rumore = Caso(seme: 4); let jpeg = Griglia(celle: a.celle.map { UInt8(clamping: Int($0) + Int.random(in: -4...4, using: &rumore)) }, righe: a.righe)!
+        #expect(a.stessa(jpeg, schermata: false), "stessa immagine ricompressa")
+    }
+
+    @Test func verificaDivideLePagine() async {
+        let g = [Gruppo(voci: ["a", "b", "c"], migliore: "a", stessaImmagine: true), Gruppo(voci: ["x", "y"], migliore: "x", stessaImmagine: true), Gruppo(voci: ["p", "q"], migliore: "p")]
+        let t = ["a": pagina([60, 40]), "b": pagina([60, 40]), "c": pagina([20, 70]), "x": pagina([10]), "y": pagina([80, 80, 80])]
+        let e = await Simili.verifica(g, pagina: { "abc".contains($0) }, schermata: { _ in false }) { t[$0] }
+        #expect(e.map(\.voci) == [["a", "b"], ["x", "y"], ["p", "q"]]); #expect(e.map(\.stessaImmagine) == [true, false, false])
+        // Senza l'immagine non si afferma niente.
+        #expect(await Simili.verifica(Array(g.prefix(2)), pagina: { "abc".contains($0) }, schermata: { _ in false }) { _ in nil }.map(\.stessaImmagine) == [false])
+    }
+}
+
 @Suite struct ProvePixel {
     func scena(_ w: Int, _ h: Int, sfoca r: Int = 0, mosso: Int = 0, sfondo: Bool = false) -> [UInt8] {
         var c = Caso(seme: 11)
@@ -421,9 +505,16 @@ import Testing
         for n in ["IMG-20260812-WA0003.jpg", "3F2504E0-4F89-41D3-9A0C-0305E82C3301.jpg", "WhatsApp Image 2026.jpeg", "FB_IMG_16.jpg"] { #expect(Peso.daFuori(nome: n), "\(n)") }
     }
 
+    /// Due foto simili di giorni diversi si vedono insieme, ma non si propone di eliminarle.
+    @Test func proposteSoloDelloStessoMomento() {
+        let v = ["m": Voce(id: "m", data: giorno(2026, 5, 1, 10)), "v": Voce(id: "v", data: giorno(2026, 5, 1, 10, 4)), "l": Voce(id: "l", data: giorno(2026, 5, 2, 10)), "p": Voce(id: "p", data: giorno(2026, 5, 1, 10, 1), tratti: .preferita), "s": Voce(id: "s")]
+        #expect(Gruppo(voci: ["m", "v", "l", "p", "s"], migliore: "m").superflue { v[$0] } == ["v"])
+        #expect(Gruppo(voci: ["m", "v", "l", "p", "s"], migliore: "m", stessaImmagine: true).superflue { v[$0] } == ["v", "l", "s"])
+    }
+
     @Test func categorie() {
         let v = [Voce(id: "s1", tratti: .screenshot, byte: 10), Voce(id: "s2", tratti: .screenshot, byte: 10), Voce(id: "s3", tratti: [.screenshot, .preferita], byte: 10),
-                 Voce(id: "g1", byte: 100), Voce(id: "g2", byte: 90), Voce(id: "g3", byte: 80), Voce(id: "v", tratti: .video, durata: 60, byte: 200_000_000), Voce(id: "vv", tratti: .video, durata: 2, byte: 2_000_000),
+                 Voce(id: "g1", data: giorno(2026, 5, 1, 10, 0, 0), byte: 100), Voce(id: "g2", data: giorno(2026, 5, 1, 10, 0, 3), byte: 90), Voce(id: "g3", data: giorno(2026, 5, 1, 10, 0, 6), byte: 80), Voce(id: "v", tratti: .video, durata: 60, byte: 200_000_000), Voce(id: "vv", tratti: .video, durata: 2, byte: 2_000_000),
                  Voce(id: "b", byte: 7), Voce(id: "c1", byte: 50), Voce(id: "c2", byte: 50)]
         let a = ["b": analisi(1) { $0.nitidezza = 0.02; $0.estetica = -0.3 }]
         let simili = [Gruppo(voci: ["g1", "g2", "g3"], migliore: "g1")], copie = [Gruppo(voci: ["c1", "c2"], migliore: "c1", stessaImmagine: true)]

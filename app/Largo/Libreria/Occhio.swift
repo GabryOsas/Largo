@@ -100,6 +100,23 @@ enum Occhio {
 
     // MARK: Pixel
 
+    static func griglia(_ cg: CGImage) -> Griglia? {
+        let w = Griglia.colonne, h = Griglia.righe(larghezza: cg.width, altezza: cg.height)
+        // Prima una riduzione a un multiplo esatto, poi la media vera delle celle: ridurre in un colpo solo salterebbe dei pixel.
+        let k = 6, W = w * k, H = h * k
+        var b = [UInt8](repeating: 0, count: W * H * 4)
+        let ok = b.withUnsafeMutableBytes { p -> Bool in
+            guard let c = CGContext(data: p.baseAddress, width: W, height: H, bitsPerComponent: 8, bytesPerRow: W * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return false }
+            c.interpolationQuality = .high
+            c.draw(cg, in: CGRect(x: 0, y: 0, width: W, height: H))
+            return true
+        }
+        guard ok else { return nil }
+        var s = [Int](repeating: 0, count: w * h * 3)
+        for y in 0..<H { for x in 0..<W { let i = (y * W + x) * 4, q = (y / k * w + x / k) * 3; s[q] += Int(b[i]); s[q + 1] += Int(b[i + 1]); s[q + 2] += Int(b[i + 2]) } }
+        return Griglia(celle: s.map { UInt8($0 / (k * k)) }, righe: h)
+    }
+
     static func misure(_ cg: CGImage, lato: Int) -> MisurePixel? {
         let k = min(1, Double(lato) / Double(max(cg.width, cg.height)))
         let w = Int(Double(cg.width) * k), h = Int(Double(cg.height) * k)

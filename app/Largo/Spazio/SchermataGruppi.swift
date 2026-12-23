@@ -15,7 +15,7 @@ struct SchermataGruppi: View {
 
     private var gruppi: [Gruppo] { categoria == .copie ? libreria.inventario.copie : libreria.inventario.simili }
 
-    private func via(_ id: String, _ g: Gruppo) -> Bool { cambi[id] ?? (id != g.migliore && libreria.voce(id)?.protetta != true) }
+    private func via(_ id: String, _ g: Gruppo) -> Bool { cambi[id] ?? g.superflue(libreria.voce).contains(id) }
 
     private var scelte: [String] {
         var viste = Set<String>()

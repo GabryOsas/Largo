@@ -44,7 +44,7 @@ public struct Inventario: Sendable, Equatable {
         // Un gruppo di sole copie identiche non va mostrato due volte.
         simili = vivi(tuttiSimili).filter { g in !g.voci.allSatisfy(giaCopie.contains) }
 
-        func inPiu(_ g: [Gruppo]) -> [String] { g.flatMap { k in k.voci.filter { $0 != k.migliore && !(mappa[$0]?.protetta ?? true) } } }
+        func inPiu(_ g: [Gruppo]) -> [String] { g.flatMap { $0.superflue { mappa[$0] } } }
         var liste: [Categoria: [String]] = [.copie: inPiu(copie), .simili: inPiu(simili)]
         for v in voci where !v.tratti.contains(.interna) {
             let s = scelta(v.id)

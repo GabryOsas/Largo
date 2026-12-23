@@ -32,9 +32,20 @@ public enum Montaggio {
                 }
                 if c.voto - malus > meglio { meglio = c.voto - malus; k = i }
             }
-            presi.append(resto.remove(at: k))
+            let preso = resto.remove(at: k)
+            presi.append(preso)
+            // Lo stesso scatto non compare due volte, nemmeno se restano posti liberi.
+            resto.removeAll { ripete($0.v, $0.a, $0.t, preso.v, preso.a, preso.t) }
         }
         return presi.sorted { ($0.t, $0.v.id) < ($1.t, $1.v.id) }.map(\.v.id)
+    }
+
+    private static func ripete(_ v: Voce, _ a: Analisi?, _ t: Double, _ w: Voce, _ b: Analisi?, _ u: Double) -> Bool {
+        guard !v.video, !w.video else { return false }
+        let secondi = abs(t - u)
+        guard let a, let b, let x = a.impronta, let y = b.impronta else { return secondi <= 20 }
+        let distanza = (a.firma ^ b.firma).nonzeroBitCount
+        return distanza <= 3 || (distanza <= 27 && x.somiglianza(y) >= Simili.soglia(secondi: secondi, servizio: false, severita: .ampia))
     }
 
     public struct Taglio: Equatable, Sendable {

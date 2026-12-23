@@ -163,9 +163,14 @@ struct GrigliaScelta<Testa: View>: View {
             } else if s.isEmpty, let mazzo {
                 PulsanteGrande("Scorri una alla volta") { guida.mazzo = Mazzo(mazzo, libreria) }.accessibilityIdentifier("scorri-categoria")
             } else {
-                HStack(spacing: 10) {
-                    if modo == .video { PulsanteGrande("Comprimi") { comprimi = Voluti(video: s) }.accessibilityIdentifier("comprimi") }
-                    PulsanteGrande(modo == .video ? "Elimina, \(Formati.byte(p.byte))" : "Elimina \(Formati.elementi(foto: n.foto, video: n.video)), \(Formati.byte(p.byte))", ruolo: .destructive, lavora: lavora) { elimina(s) }.accessibilityIdentifier("griglia-elimina")
+                // Un solo pulsante pieno per volta: con i video la scelta che non fa perdere niente è comprimere.
+                if modo == .video {
+                    HStack(spacing: 10) {
+                        PulsanteSecondario("Elimina, \(Formati.byte(p.byte))", ruolo: .destructive) { elimina(s) }.disabled(lavora).accessibilityIdentifier("griglia-elimina")
+                        PulsanteGrande("Comprimi", lavora: lavora) { comprimi = Voluti(video: s) }.accessibilityIdentifier("comprimi")
+                    }
+                } else {
+                    PulsanteGrande("Elimina \(Formati.elementi(foto: n.foto, video: n.video)), \(Formati.byte(p.byte))", ruolo: .destructive, lavora: lavora) { elimina(s) }.accessibilityIdentifier("griglia-elimina")
                 }
             }
         }.padding(.horizontal, Misure.margine).padding(.vertical, 8)

@@ -108,6 +108,8 @@ struct Casella: View {
         let v = libreria.voce(id)
         Button(action: azione) {
             Foto(id: id).aspectRatio(1, contentMode: .fit)
+                // Senza un velo la scritta bianca sparisce sugli screenshot chiari.
+                .overlay { if etichetta != nil || v?.video == true { LinearGradient(colors: [.clear, .black.opacity(0.5)], startPoint: .center, endPoint: .bottom) } }
                 .overlay { if segnata, !sbiadisce { Color.black.opacity(0.28) } else if !segnata, sbiadisce { Color(.systemBackground).opacity(0.6) } }
                 .overlay(alignment: .bottomLeading) {
                     if let t = etichetta ?? (v?.video == true ? Formati.durata(v!.durata) : nil) { Text(t).font(.caption.weight(.semibold)).monospacedDigit().sopraFoto().padding(7).lineLimit(1) }
@@ -116,7 +118,7 @@ struct Casella: View {
                     Group {
                         if segnata { Image(systemName: simbolo).font(.system(size: 12, weight: .bold)).foregroundStyle(.white).frame(width: 26, height: 26).background(colore, in: .circle) }
                         else if sbiadisce { Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(.white).frame(width: 26, height: 26).background(.green, in: .circle) }
-                        else { Circle().strokeBorder(.white, lineWidth: 1.5).frame(width: 24, height: 24).shadow(color: .black.opacity(0.4), radius: 3).padding(1) }
+                        else { Circle().fill(.black.opacity(0.24)).overlay { Circle().strokeBorder(.white, lineWidth: 1.5) }.frame(width: 24, height: 24).padding(1) }
                     }.padding(6)
                 }
                 .contentShape(.rect)

@@ -54,13 +54,14 @@ struct SchermataCerca: View {
     // MARK: Sfogliare
 
     private var sfoglia: some View {
-        ScrollView {
+        let copertine = copertine
+        return ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
                 if !libreria.argomenti.isEmpty {
                     TitoloSezione("Argomenti")
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Misure.spazio, alignment: .top), count: corpo.isAccessibilitySize ? 1 : 2), spacing: 20) {
                         ForEach(libreria.argomenti, id: \.argomento) { a in
-                            NavigationLink(value: a.argomento) { Tessera(copertina: copertina(a.voci), nome: a.argomento.nome, sotto: Formati.numero(a.voci.count)) }
+                            NavigationLink(value: a.argomento) { Tessera(copertina: copertine[a.argomento.nome], nome: a.argomento.nome, sotto: Formati.numero(a.voci.count)) }
                                 .buttonStyle(Premuta()).accessibilityIdentifier("argomento-\(a.argomento.nome)")
                         }
                     }.padding(.horizontal, Misure.margine)
@@ -78,7 +79,15 @@ struct SchermataCerca: View {
         }
     }
 
-    private func copertina(_ v: [String]) -> String? { Raccolte.copertina(v.prefix(60).compactMap { libreria.voce($0) }, libreria.archivio.analisi) }
+    /// La foto migliore di ogni argomento, senza mostrare due volte la stessa.
+    private var copertine: [String: String] {
+        var usate = Set<String>()
+        return libreria.argomenti.reduce(into: [:]) { r, a in
+            let v = a.voci.prefix(80).compactMap { libreria.voce($0) }
+            guard let c = Raccolte.copertina(v.filter { !usate.contains($0.id) }, libreria.archivio.analisi) ?? v.first?.id else { return }
+            usate.insert(c); r[a.argomento.nome] = c
+        }
+    }
 
     // MARK: Trovare
 

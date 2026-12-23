@@ -27,6 +27,8 @@ struct SchermataTaglia: View {
             VStack(spacing: 0) {
                 ZStack {
                     Color.black
+                    // La copertina subito: aprire un video lungo richiede qualche istante.
+                    Foto(id: id, riempi: false)
                     VistaLettore(lettore: lettore)
                     if video == nil { ProgressView().tint(.white) }
                 }.contentShape(.rect).onTapGesture { suona() }

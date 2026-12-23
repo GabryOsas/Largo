@@ -92,11 +92,12 @@ struct PulsanteGrande: View {
 /// La scelta meno comune accanto a quella principale: stesse misure, senza fondo pieno.
 struct PulsanteSecondario: View {
     var testo: String
+    var ruolo: ButtonRole?
     var azione: () -> Void
     @Environment(\.isEnabled) private var attivo
-    init(_ testo: String, azione: @escaping () -> Void) { self.testo = testo; self.azione = azione }
+    init(_ testo: String, ruolo: ButtonRole? = nil, azione: @escaping () -> Void) { self.testo = testo; self.ruolo = ruolo; self.azione = azione }
     var body: some View {
-        Button(action: azione) { Text(testo).font(.headline).foregroundStyle(attivo ? .primary : .tertiary).frame(maxWidth: .infinity).lineLimit(1).minimumScaleFactor(0.7) }
+        Button(role: ruolo, action: azione) { Text(testo).font(.headline).foregroundStyle(!attivo ? AnyShapeStyle(.tertiary) : ruolo == .destructive ? AnyShapeStyle(Color.red) : AnyShapeStyle(.primary)).frame(maxWidth: .infinity).lineLimit(1).minimumScaleFactor(0.7) }
             .buttonStyle(.glass).buttonBorderShape(.capsule).controlSize(.large)
     }
 }

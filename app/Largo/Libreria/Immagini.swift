@@ -70,9 +70,9 @@ struct Foto: View {
         let k = max(s.width / max(1, i.size.width), s.height / max(1, i.size.height))
         let w = i.size.width * k, h = i.size.height * k
         let a = id.flatMap { libreria.analisi($0) }
-        let cx = CGFloat(a?.centroX ?? 0.5) * w, cy = CGFloat(a?.centroY ?? 0.5) * h
-        // Il soggetto va al centro, ma l'immagine non deve mai scoprire il fondo.
-        let ox = min(0, max(s.width - w, s.width / 2 - cx)), oy = min(0, max(s.height - h, s.height / 2 - cy))
+        let cx = CGFloat(a?.centroX ?? 0.5) * w, cy = CGFloat(a?.centroY ?? 0.5) * h, cima = id.flatMap { libreria.voce($0) }?.tratti.contains(.screenshot) == true
+        // Uno screenshot si riconosce dal titolo, che sta in alto. Nelle altre foto il soggetto va al centro, ma l'immagine non deve mai scoprire il fondo.
+        let ox = min(0, max(s.width - w, s.width / 2 - cx)), oy = cima ? 0 : min(0, max(s.height - h, s.height / 2 - cy))
         return Image(uiImage: i).resizable().frame(width: w, height: h).offset(x: ox - (s.width - w) / 2, y: oy - (s.height - h) / 2)
     }
 

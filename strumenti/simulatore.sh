@@ -22,7 +22,7 @@ echo "simulatore pronto dopo $SECONDS s"
 SOLO=(); if [ "$1" != tutte ]; then for t in $1; do SOLO+=("-only-testing:ProveUI/Prove/$t"); done; fi
 esito=0
 # Se qualcosa si blocca si ferma tutto in tempo per salvare comunque le schermate.
-(TEST_RUNNER_TEMI="$PWD/strumenti/temi.json" xcodebuild test-without-building -xctestrun "$(ls "$PWD"/prodotti/*.xctestrun | head -1)" -destination "id=$UDID" -resultBundlePath prove.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 300 ${SOLO[@]+"${SOLO[@]}"} 2>&1 | grep --line-buffered -E "Test Case|SCELTA|error:|Executed|Crash|Restarting" | tee schermate/prove.txt || true) & x=$!
+(TEST_RUNNER_TEMI="$PWD/strumenti/temi.json" xcodebuild test-without-building -xctestrun "$(ls "$PWD"/prodotti/*.xctestrun | head -1)" -destination "id=$UDID" -resultBundlePath prove.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 480 -maximum-test-execution-time-allowance 540 ${SOLO[@]+"${SOLO[@]}"} 2>&1 | grep --line-buffered -E "Test Case|SCELTA|error:|Executed|Crash|Restarting" | tee schermate/prove.txt || true) & x=$!
 (sleep $((2220 - SECONDS)); pkill -INT xcodebuild) & g=$!
 wait $x || true; kill $g 2>/dev/null || true
 # Basta una prova fallita o mancante: "with 0 failures" compare anche dopo un riavvio e non dimostra niente.

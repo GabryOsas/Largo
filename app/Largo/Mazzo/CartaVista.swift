@@ -11,6 +11,7 @@ struct CartaVista: View {
     @Binding var scelta: String?
     var spinta: CGSize
     var soglia: CGFloat
+    @Binding var zooma: Bool
     @Environment(Libreria.self) private var libreria
 
     private static let striscia: CGFloat = 104
@@ -34,7 +35,7 @@ struct CartaVista: View {
         let v = libreria.voce(id)
         let r = CGFloat(max(1, v?.larghezza ?? 3)) / CGFloat(max(1, v?.altezza ?? 4))
         let w = min(s.width, s.height * r), h = min(s.height, s.width / r)
-        return Contenuto(id: id, attiva: attiva)
+        return Contenuto(id: id, attiva: attiva, zooma: $zooma)
             .frame(width: w, height: h)
             .clipShape(.rect(cornerRadius: Misure.angolo, style: .continuous))
             .overlay { Giudizio(spinta: spinta, soglia: soglia, quante: quante).clipShape(.rect(cornerRadius: Misure.angolo, style: .continuous)) }
@@ -109,6 +110,8 @@ private struct Giudizio: View {
 private struct Contenuto: View {
     var id: String
     var attiva: Bool
+    /// Mentre si ingrandisce con due dita la carta non deve scivolare via.
+    @Binding var zooma: Bool
     @Environment(Libreria.self) private var libreria
     @GestureState private var zoom: (scala: CGFloat, ancora: UnitPoint) = (1, .center)
 
@@ -125,6 +128,7 @@ private struct Contenuto: View {
         .scaleEffect(zoom.scala, anchor: zoom.ancora)
         .animation(.gesto, value: zoom.scala)
         .simultaneousGesture(MagnifyGesture().updating($zoom) { g, s, _ in s = (max(1, min(5, g.magnification)), g.startAnchor) })
+        .onChange(of: zoom.scala != 1) { _, si in if attiva { zooma = si } }
     }
 }
 
@@ -157,8 +161,6 @@ private struct Filmato: View {
             }
             .foregroundStyle(.white).buttonStyle(.plain).padding(.horizontal, 12).padding(.vertical, 6)
             .glassEffect(.regular, in: .capsule).padding(10)
-            // Il cursore del video non deve trascinare la carta.
-            .highPriorityGesture(DragGesture(minimumDistance: 0), including: .subviews)
             if carica { ProgressView().tint(.white).frame(maxWidth: .infinity, maxHeight: .infinity) }
         }
         .onChange(of: tempo) { if cerca { lettore.seek(to: CMTime(seconds: tempo, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: CMTime(value: 1, timescale: 20)) } }

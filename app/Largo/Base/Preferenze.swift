@@ -20,7 +20,6 @@ import Nucleo
     var promemoria: Bool { didSet { d.set(promemoria, forKey: "promemoria") } }
     /// Minuti dalla mezzanotte.
     var oraPromemoria: Int { didSet { d.set(oraPromemoria, forKey: "oraPromemoria") } }
-    var benvenutoVisto: Bool { didSet { d.set(benvenutoVisto, forKey: "benvenutoVisto") } }
     var totali: Totali { didSet { salva(totali, "totali") } }
     var serie: Serie { didSet { salva(serie, "serie") } }
 
@@ -39,7 +38,6 @@ import Nucleo
         tema = Tema(rawValue: d.string(forKey: "tema") ?? "") ?? .sistema
         promemoria = d.bool(forKey: "promemoria")
         oraPromemoria = d.integer(forKey: "oraPromemoria")
-        benvenutoVisto = d.bool(forKey: "benvenutoVisto")
         totali = Self.leggi("totali") ?? Totali()
         serie = Self.leggi("serie") ?? Serie()
     }

@@ -67,9 +67,8 @@ enum Compressore {
         let scrittore = try AVAssetWriter(outputURL: u, fileType: .mov)
         scrittore.metadata = meta
         scrittore.shouldOptimizeForNetworkUse = true
-        var compressione: [String: Any] = [AVVideoAverageBitRateKey: bitrate(w, h, fps: fps, q), AVVideoExpectedSourceFrameRateKey: Int(fps.rounded()), AVVideoMaxKeyFrameIntervalDurationKey: 2,
+        let compressione: [String: Any] = [AVVideoAverageBitRateKey: bitrate(w, h, fps: fps, q), AVVideoExpectedSourceFrameRateKey: Int(fps.rounded()), AVVideoMaxKeyFrameIntervalDurationKey: 2,
                                            AVVideoProfileLevelKey: (hdr ? kVTProfileLevel_HEVC_Main10_AutoLevel : kVTProfileLevel_HEVC_Main_AutoLevel) as String]
-        if hdr { compressione[kVTCompressionPropertyKey_HDRMetadataInsertionMode as String] = kVTHDRMetadataInsertionMode_Auto as String }
         var regole: [String: Any] = [AVVideoCodecKey: AVVideoCodecType.hevc, AVVideoWidthKey: w, AVVideoHeightKey: h, AVVideoScalingModeKey: AVVideoScalingModeResizeAspectFill, AVVideoCompressionPropertiesKey: compressione]
         if let c = colori(formati.first) { regole[AVVideoColorPropertiesKey] = c }
         let iv = AVAssetWriterInput(mediaType: .video, outputSettings: regole)

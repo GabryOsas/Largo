@@ -15,6 +15,9 @@ struct SchermataMazzo: View {
     @State private var cestino = false
     @State private var condividi: Condiviso?
     @State private var attesa: Task<Void, Never>?
+    @State private var zooma = false
+    /// Con due dita il trascinamento già iniziato si annulla fino al prossimo tocco.
+    @State private var annullato = false
 
     var body: some View {
         ZStack {
@@ -31,7 +34,8 @@ struct SchermataMazzo: View {
         }
         .animation(.quieta, value: mazzo.finito)
         .environment(\.colorScheme, .dark)
-        .statusBarHidden(false)
+        // La chiusura trascinando in giù si confonderebbe con lo swipe: c'è il pulsante.
+        .interactiveDismissDisabled()
         .onAppear { Vibra.prepara(); prepara() }
         .onChange(of: mazzo.indice) { prepara() }
         .onChange(of: mazzo.pronto) { prepara() }
@@ -49,13 +53,12 @@ struct SchermataMazzo: View {
 
     private func prepara() {
         scelta = nil
-        // Le prossime foto si caricano prima che servano.
-        let prossime = mazzo.carte.dropFirst(mazzo.indice + 1).prefix(6).flatMap { $0.voci.prefix(1) }.compactMap { libreria.asset[$0] }
-        Immagini.gestore.startCachingImages(for: Array(prossime), targetSize: CGSize(width: 1200, height: 1200), contentMode: .aspectFit, options: Immagini.opzioni())
         attesa?.cancel()
-        guard prefs.avanzamento > 0, case .singola? = mazzo.carta else { return }
+        guard prefs.avanzamento > 0, case let .singola(id)? = mazzo.carta else { return }
+        // Un video si guarda fino in fondo, se non è lungo.
+        let secondi = max(Double(prefs.avanzamento), libreria.voce(id).map { $0.video ? min(30, $0.durata) : 0 } ?? 0)
         attesa = Task {
-            try? await Task.sleep(for: .seconds(prefs.avanzamento))
+            try? await Task.sleep(for: .seconds(secondi))
             guard !Task.isCancelled, trascina == .zero, info == nil, !cestino, condividi == nil else { return }
             esegui(.tieni)
         }
@@ -98,7 +101,7 @@ struct SchermataMazzo: View {
         GeometryReader { g in
             ZStack {
                 ForEach(mazzo.finestra, id: \.carta.id) { p, c in
-                    CartaVista(carta: c, attiva: p == 0, scelta: p == 0 ? $scelta : .constant(nil), spinta: p == 0 ? trascina : .zero, soglia: soglia(g.size))
+                    CartaVista(carta: c, attiva: p == 0, scelta: p == 0 ? $scelta : .constant(nil), spinta: p == 0 ? trascina : .zero, soglia: soglia(g.size), zooma: $zooma)
                         .scaleEffect(p > 0 ? 0.94 : 1)
                         .brightness(p > 0 ? -0.18 : 0)
                         .opacity(p > 1 ? 0 : 1)
@@ -133,6 +136,8 @@ struct SchermataMazzo: View {
     private func gesto(_ s: CGSize) -> some Gesture {
         DragGesture(minimumDistance: 8)
             .onChanged { v in
+                if zooma { annullato = true; oltre = nil }
+                guard !annullato else { if trascina != .zero { withAnimation(.gesto) { trascina = .zero } }; return }
                 if trascina == .zero { presaInAlto = v.startLocation.y < s.height * 0.6; attesa?.cancel() }
                 trascina = v.translation
                 let o = verso(v.translation, v.translation, s)
@@ -140,6 +145,7 @@ struct SchermataMazzo: View {
             }
             .onEnded { v in
                 oltre = nil
+                if annullato { annullato = false; withAnimation(.gesto) { trascina = .zero }; return }
                 guard let o = verso(v.translation, v.predictedEndTranslation, s) else { withAnimation(.gesto) { trascina = .zero }; return }
                 esegui(o == .sinistra ? .elimina : o == .destra ? .tieni : .dopo)
             }
@@ -242,16 +248,26 @@ private struct FineMazzo: View {
     var mazzo: Mazzo
     var chiudi: () -> Void
     @Environment(Libreria.self) private var libreria
+    private enum Finale { case vuoto, tenute, riepilogo }
+    /// Si decide una volta sola: dopo l'eliminazione le foto segnate non ci sono più, ma l'esito va mostrato.
+    @State private var finale: Finale?
 
     var body: some View {
-        let daEliminare = mazzo.viste.filter { libreria.decisioni.scelta($0) == .elimina }
-        if mazzo.viste.isEmpty {
+        Group { contenuto }.onAppear {
+            if finale == nil { finale = mazzo.viste.isEmpty ? .vuoto : mazzo.viste.contains { libreria.decisioni.scelta($0) == .elimina } ? .riepilogo : .tenute }
+        }
+    }
+
+    @ViewBuilder private var contenuto: some View {
+        switch finale {
+        case nil: Color.clear
+        case .vuoto:
             VStack(spacing: 14) {
                 Text(mazzo.origine == .dopo ? "Niente in sospeso" : "Già tutto visto").font(.largo(.title))
                 Text(mazzo.origine == .giorno ? "Domani ci saranno altri ricordi." : "Qui non restano foto da decidere.").foregroundStyle(.white.opacity(0.7))
                 Button("Chiudi", action: chiudi).buttonStyle(.glass).controlSize(.large).padding(.top, 10)
             }.foregroundStyle(.white).multilineTextAlignment(.center).padding(32)
-        } else if daEliminare.isEmpty {
+        case .tenute:
             VStack(spacing: 14) {
                 Text(mazzo.titolo).font(.title3.weight(.semibold)).foregroundStyle(.white.opacity(0.7))
                 Text(mazzo.origine == .giorno && libreria.serieAttuale > 1 ? "\(libreria.serieAttuale) giorni di fila" : "Finito").font(.largo(40, .heavy))
@@ -262,7 +278,7 @@ private struct FineMazzo: View {
                     Button("Chiudi", action: chiudi).buttonStyle(.glassProminent).tint(.white).foregroundStyle(.black).accessibilityIdentifier("fine-chiudi")
                 }.controlSize(.large).padding(.top, 14)
             }.foregroundStyle(.white).multilineTextAlignment(.center).padding(24)
-        } else {
+        case .riepilogo:
             Riepilogo(sessione: mazzo.viste, titolo: mazzo.titolo, indietro: { withAnimation(.gesto) { mazzo.annulla() } }, chiudi: chiudi)
         }
     }

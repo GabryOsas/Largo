@@ -68,7 +68,7 @@ struct SchermataFile: View {
 
     @ViewBuilder private var piede: some View {
         if !scelti.isEmpty {
-            PulsanteGrande("Elimina \(scelti.count) file, \(Formati.byte(stanza.peso(scelti)))", ruolo: .destructive) { conferma = true }.padding(.horizontal, Misure.margine).padding(.vertical, 10)
+            PulsanteGrande("Elimina \(scelti.count) file, \(Formati.byte(stanza.peso(scelti)))", ruolo: .destructive) { conferma = true }.padding(.horizontal, Misure.margine).padding(.vertical, 10).accessibilityIdentifier("file-elimina")
         }
     }
 
@@ -84,7 +84,7 @@ struct SchermataFile: View {
         HStack(spacing: 14) {
             Button { if scelti.remove(d.id) == nil { scelti.insert(d.id) } } label: {
                 Image(systemName: scelti.contains(d.id) ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(scelti.contains(d.id) ? AnyShapeStyle(Color.accentoScelta) : AnyShapeStyle(.tertiary)).frame(width: 28, height: 36).contentShape(.rect)
-            }.accessibilityLabel(scelti.contains(d.id) ? "Selezionato" : "Seleziona")
+            }.accessibilityLabel(scelti.contains(d.id) ? "Selezionato" : "Seleziona").accessibilityIdentifier("scegli-\(d.nome)")
             Button { vista = URL(fileURLWithPath: d.percorso) } label: {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
@@ -115,6 +115,16 @@ struct SchermataFile: View {
 
     func riapri() {
         guard cartelle.isEmpty else { return }
+        #if DEBUG
+        // Il selettore di sistema non si può guidare dalle prove: qui si apre una cartella finta dentro l'app.
+        if UserDefaults.standard.bool(forKey: "cartellaDiProva") {
+            let u = URL.documentsDirectory.appendingPathComponent("Download di prova")
+            try? FileManager.default.removeItem(at: u); try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+            let a = Data((0..<300_000).map { UInt8(truncatingIfNeeded: $0 &* 31 >> 3) }); var b = a; b[299_999] ^= 1
+            for (n, d) in [("Bolletta.pdf", a), ("Bolletta copia.pdf", a), ("Quasi uguale.pdf", b)] { try? d.write(to: u.appendingPathComponent(n)) }
+            cartelle.append(Cartella(url: u, nome: u.lastPathComponent, segnalibro: Data())); leggi(); return
+        }
+        #endif
         for b in UserDefaults.standard.array(forKey: Self.chiave) as? [Data] ?? [] {
             var vecchio = false
             guard let u = try? URL(resolvingBookmarkData: b, bookmarkDataIsStale: &vecchio), u.startAccessingSecurityScopedResource() else { continue }

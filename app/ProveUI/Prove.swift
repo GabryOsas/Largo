@@ -136,6 +136,29 @@ import XCTest
         for (n, f) in [("File e download", "38-file"), ("Contatti doppi", "39-contatti"), ("Le altre app", "40-guida")] { cerca("altro-\(n)"); pausa(1.5); scatta(f); indietro() }
     }
 
+    /// Unire elimina delle schede: si controlla che tocchi solo quelle giuste e che non perda recapiti.
+    func testContatti() {
+        apri(); scheda("Spazio"); cerca("altro-Contatti doppi"); XCTAssertTrue(app.staticTexts["Stesso numero o email"].waitForExistence(timeout: 15), "Marta non risulta doppia"); pausa(0.5); scatta("45-contatti")
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == 'Marta Prova'")).count, 2)
+        XCTAssertTrue(app.staticTexts["Solo lo stesso nome"].exists, "i due Luca vanno segnalati a parte")
+        XCTAssertFalse(app.staticTexts["Anna Esempio"].exists); XCTAssertFalse(app.staticTexts["Paolo Campione"].exists)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Aggiunge' AND label CONTAINS '@example.com'")).firstMatch.exists, "l'email in più si perderebbe")
+        app.buttons["Unisci"].firstMatch.tap(); pausa(1); scatta("46-contatti-conferma")
+        let si = app.buttons.matching(NSPredicate(format: "label == 'Unisci'")).allElementsBoundByIndex.last { $0.isHittable }
+        si?.tap(); XCTAssertTrue(app.alerts["Contatto unito."].waitForExistence(timeout: 20), "l'unione non arriva in fondo"); app.alerts.buttons.firstMatch.tap(); pausa(1.5); scatta("47-contatti-uniti")
+        XCTAssertFalse(app.staticTexts["Stesso numero o email"].exists); XCTAssertTrue(app.staticTexts["Solo lo stesso nome"].exists, "i due Luca non andavano toccati")
+    }
+
+    /// Fra i doppi deve comparire solo il file davvero identico; quello diverso di un byte no.
+    func testFile() {
+        apri(["-cartellaDiProva", "YES"]); scheda("Spazio"); cerca("altro-File e download"); XCTAssertTrue(app.staticTexts["Doppi"].waitForExistence(timeout: 15)); pausa(0.5); scatta("48-file")
+        XCTAssertTrue(app.buttons["scegli-Bolletta copia.pdf"].exists); XCTAssertTrue(app.buttons["scegli-Bolletta.pdf"].exists); XCTAssertFalse(app.buttons["scegli-Quasi uguale.pdf"].exists, "un file diverso passa per doppio")
+        app.buttons["scegli-Bolletta copia.pdf"].tap(); pausa(0.4); app.buttons["file-elimina"].tap(); pausa(1); scatta("49-file-conferma")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Bolletta copia.pdf'")).count > 1, "la conferma non dice quale file")
+        app.buttons["Elimina"].firstMatch.tap(); XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10)); XCTAssertTrue(app.alerts.firstMatch.label.contains("Eliminati 1 file"), app.alerts.firstMatch.label)
+        app.alerts.buttons.firstMatch.tap(); pausa(1.5); XCTAssertFalse(app.staticTexts["Doppi"].exists, "la copia c'è ancora")
+    }
+
     private func indietro() { app.navigationBars.buttons.firstMatch.tap(); pausa(0.9) }
     private func cerca(_ id: String) {
         let b = app.buttons[id].firstMatch

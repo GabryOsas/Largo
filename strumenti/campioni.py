@@ -73,6 +73,12 @@ for nome, im, quando, luogo, commento, q in scatti:
 # Copie identiche, byte per byte.
 shutil.copy(casa / "mese9.jpg", casa / "mese9 copia.jpg"); shutil.copy(casa / "mese20.jpg", casa / "mese20 copia.jpg"); shutil.copy(casa / "mese20.jpg", casa / "mese20 copia 2.jpg")
 
+# Contatti inventati: Marta due volte con lo stesso numero, due omonimi senza recapiti in comune, una scheda senza nome che tocca due persone diverse.
+def scheda(nome, cognome, tel=(), mail=()):
+    return "BEGIN:VCARD\nVERSION:3.0\n" + f"N:{cognome};{nome};;;\nFN:{(nome + ' ' + cognome).strip() or 'Sconosciuto'}\n" + "".join(f"TEL;TYPE=CELL:{t}\n" for t in tel) + "".join(f"EMAIL:{m}\n" for m in mail) + "END:VCARD\n"
+(casa / "contatti.vcf").write_text(scheda("Marta", "Prova", ["+39 333 000 1111"], ["marta@example.com"]) + scheda("Marta", "Prova", ["3330001111"], ["marta.lavoro@example.com"]) + scheda("Luca", "Finto", ["3330002222"])
+    + scheda("Luca", "Finto", ["3330003333"]) + scheda("Anna", "Esempio", ["3330004444"]) + scheda("Paolo", "Campione", ["3330005555"]), encoding="utf8")
+
 # Video: una foto che si muove lentamente. Uno pesante, per provare la compressione.
 def video(nome, k, secondi, quando, w, h, bit, luogo):
     im = foto[k]; im.save(casa / ".v.jpg", quality=95)

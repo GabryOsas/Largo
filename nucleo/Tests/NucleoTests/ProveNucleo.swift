@@ -221,6 +221,26 @@ import Testing
         #expect(via.count <= 16, "proposte: \(via)")
     }
 
+    /// Fotogrammi di sette video veri (azione Scene), con persone e animali che si muovono. Campione piccolo: serve ad accorgersi di un peggioramento.
+    @Test func raffiche() {
+        struct Fotogramma: Decodable { var nome: String, v: String, firma: String }
+        let f = try! JSONDecoder().decode([Fotogramma].self, from: Data(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Dati/raffiche-vere.json")))
+        var v: [Voce] = [], a: [String: Analisi] = [:]
+        for x in f {
+            let p = x.nome.dropFirst(5).split(separator: "-").map { Double($0)! }
+            v.append(Voce(id: x.nome, data: Date(timeIntervalSince1970: 1_700_000_000 + p[0] * 86_400 + p[1])))
+            var y = Analisi(modifica: .distantPast); y.impronta = Impronta(v: Data(base64Encoded: x.v)!.map { Int8(bitPattern: $0) }); y.firma = UInt64(x.firma)!; y.nitidezza = 0.7; a[x.nome] = y
+        }
+        let g = Simili.gruppi(v, a)
+        // I primi due video riprendono la stessa strada lo stesso giorno: fra loro possono somigliarsi.
+        func scena(_ n: String) -> String { let s = String(n.prefix(7)); return s == "scena01" ? "scena00" : s }
+        for k in g { #expect(Set(k.voci.map(scena)).count == 1, "\(k.voci)") }
+        func insieme(_ x: String, _ y: String) -> Bool { g.contains { $0.voci.contains(x) && $0.voci.contains(y) } }
+        let scene = Set(v.map { String($0.id.prefix(7)) }).sorted(), presi = scene.filter { insieme("\($0)-0", "\($0)-1") }
+        print("raffiche: a un secondo insieme \(presi.count) su \(scene.count); gruppi \(g.map(\.voci))")
+        #expect(presi.count == scene.count)
+    }
+
     /// Nel film ogni scena compare una volta sola, con l'analisi e anche senza.
     @Test func filmSenzaRipetizioni() {
         let v = Self.libreria(passo: 3_600).filter { $0.tratti.isEmpty }

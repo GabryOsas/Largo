@@ -35,7 +35,6 @@ struct SchermataSpazio: View {
                     if libreria.piano.massimo > 0 {
                         Lastra("Fai largo") { guida.libera(libreria) }.accessibilityLabel("Libera spazio").accessibilityIdentifier("libera").matchedTransitionSource(id: "obiettivo", in: spazio)
                     }
-                    if libreria.scansione.visibile { Analizzo() }
                     categorie
                     TitoloSezione("Video").padding(.top, 8)
                     strumento("Comprimi", "Stesso video, meno spazio", pesanti.prefix(2), "strumento-comprimi") { officina.scegli(.comprimi) }
@@ -77,10 +76,14 @@ struct SchermataSpazio: View {
         VStack(alignment: .leading, spacing: 0) {
             RigaLarga(parola: Formati.byte(disco.libero), sotto: "liberi su \(Formati.byte(disco.totale))", quota: disco.totale == 0 ? 0 : Double(disco.libero) / Double(disco.totale), foto: superflue, grande: true)
                 .accessibilityRemoveTraits(.isButton).opacity(disco.totale == 0 ? 0 : 1)
-            if disco.totale > 0, foto > 0 {
-                Text("Foto e video occupano \(Formati.byte(foto).unito)" + (via > 0 ? ", \(Formati.byte(via).unito) sono da rivedere." : ".") + (quota <= 0.95 ? " Molti originali stanno solo su iCloud: eliminandoli liberi soprattutto iCloud." : ""))
-                    .font(.subheadline.weight(.medium)).fixedSize(horizontal: false, vertical: true).padding(.horizontal, Misure.margine).padding(.vertical, 12)
-            }
+            // Mentre analizza la frase lascia il posto all'avanzamento, nello stesso spazio: se la riga comparisse e sparisse, la lista salterebbe sotto il dito.
+            let lavora = libreria.scansione.visibile, nota = disco.totale > 0 && foto > 0
+            if lavora || nota { ZStack(alignment: .topLeading) {
+                Text(" \n ").font(.subheadline.weight(.medium)).hidden().accessibilityHidden(true)
+                if lavora { Analizzo().transition(.opacity) }
+                if nota { Text("Foto e video occupano \(Formati.byte(foto).unito)" + (via > 0 ? ", \(Formati.byte(via).unito) sono da rivedere." : ".") + (quota <= 0.95 ? " Molti originali stanno solo su iCloud: eliminandoli liberi soprattutto iCloud." : ""))
+                    .font(.subheadline.weight(.medium)).fixedSize(horizontal: false, vertical: true).opacity(lavora ? 0 : 1).accessibilityHidden(lavora) }
+            }.padding(.horizontal, Misure.margine).padding(.vertical, 12) }
         }
     }
 
@@ -147,7 +150,7 @@ struct Analizzo: View {
             Text(frase(s)).font(.subheadline.weight(.medium)).monospacedDigit()
             // Nel confronto finale non si sa quanto manca: la linea resta piena invece di sparire e tornare.
             Avanzamento(quota: s.totale == 0 ? 1 : s.quota)
-        }.foregroundStyle(Color.inchiostro).padding(.horizontal, Misure.margine).padding(.vertical, 16).accessibilityElement(children: .combine)
+        }.foregroundStyle(Color.inchiostro).accessibilityElement(children: .combine)
     }
 
     private func frase(_ s: StatoScansione) -> String {

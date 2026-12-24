@@ -1,6 +1,7 @@
 <p align="center"><img src="sito/icona.png" width="112" alt="Icona di Largo"></p>
 <h1 align="center">Largo</h1>
 <p align="center">Libera spazio sull'iPhone. Gratis, senza abbonamento, a codice aperto.</p>
+<p align="center"><a href="README.en.md">English</a></p>
 <p align="center"><img src="docs/schermate/largo.jpg" width="860" alt="Le foto da rivedere, una foto da eliminare o tenere, il riepilogo prima di eliminare e quello che occupa spazio"></p>
 
 Scorri le foto: a sinistra le elimini, a destra le tieni. Prima che sparisca qualcosa rivedi tutto e puoi cambiare idea.

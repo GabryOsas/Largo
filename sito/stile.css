@@ -94,6 +94,8 @@ summary { list-style: none; display: flex; justify-content: space-between; gap: 
 summary::-webkit-details-marker { display: none; }
 summary::after { content: "Leggi"; flex: none; font-size: 17px; font-weight: 500; text-decoration: underline; text-underline-offset: .2em; line-height: 1.6; }
 details[open] summary::after { content: "Chiudi"; }
+:lang(en) summary::after { content: "Read"; }
+:lang(en) details[open] summary::after { content: "Close"; }
 details p { padding: 0 0 24px; max-width: 36em; }
 details p + p { margin-top: -10px; }
 
@@ -138,3 +140,5 @@ code { font: 600 .94em ui-monospace, SFMono-Regular, Consolas, monospace; overfl
   footer p { margin-left: 0; width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } html { scroll-behavior: auto; } }
+/* Sul telefono la testata sta su una riga: il codice si trova anche in fondo alla pagina. */
+@media (max-width: 480px) { .cima a { white-space: nowrap; } .cima a[href*="github.com"] { display: none; } }

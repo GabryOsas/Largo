@@ -1,5 +1,6 @@
 import { traccia, estremi, larga } from "./lettere.js";
 
+const en = document.documentElement.lang === "en";
 const fermo = matchMedia("(prefers-reduced-motion: reduce)");
 await document.fonts.load('900 100px Anybody', "LARGO");
 
@@ -69,14 +70,16 @@ function apertura(scena) {
     };
     moto = requestAnimationFrame(passo);
   }
-  const peso = (n) => (n >= 1000 ? (n / 1000).toLocaleString("it-IT", { maximumFractionDigits: 1 }) + " MB" : n + " KB");
+  const peso = (n) => (n >= 1000 ? (n / 1000).toLocaleString(en ? "en-US" : "it-IT", { maximumFractionDigits: 1 }) + " MB" : n + " KB");
   function racconta() {
     const ora = foto.find((f) => !scelte.some((s) => s.f === f)), via = scelte.filter((s) => s.via), libero = via.reduce((t, s) => t + +s.f.dataset.kb, 0);
     for (const f of foto) f.classList.toggle("ora", f === ora);
     for (const b of prova) b.hidden = !ora; for (const b of dopo) b.hidden = !!ora;
     annulla.disabled = !scelte.length;
-    const [forte, testo] = ora ? [`Foto ${foto.indexOf(ora) + 1} di ${foto.length}.`, `${ora.dataset.dice} ${peso(+ora.dataset.kb)}.`]
-      : via.length ? [`Hai liberato ${peso(libero)}.`, "Adesso tocca alle foto vere."] : ["Le hai tenute tutte.", "Largo non insiste: decidi tu."];
+    const n = foto.indexOf(ora) + 1, tolto = peso(libero);
+    const [forte, testo] = ora ? [en ? `Photo ${n} of ${foto.length}.` : `Foto ${n} di ${foto.length}.`, `${ora.dataset.dice} ${peso(+ora.dataset.kb)}.`]
+      : via.length ? (en ? [`You freed ${tolto}.`, "Now for the real photos."] : [`Hai liberato ${tolto}.`, "Adesso tocca alle foto vere."])
+      : (en ? ["You kept them all.", "Largo does not insist: you decide."] : ["Le hai tenute tutte.", "Largo non insiste: decidi tu."]);
     stato.replaceChildren(Object.assign(document.createElement("strong"), { textContent: forte }), " " + testo);
   }
   function decidi(via) { const f = foto.find((x) => !scelte.some((s) => s.f === x)); if (!f) return; scelte.push({ f, via }); f.meta = via ? 0 : piena; racconta(); muovi(); }

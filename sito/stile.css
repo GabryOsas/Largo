@@ -120,9 +120,9 @@ code { font: 600 .94em ui-monospace, SFMono-Regular, Consolas, monospace; overfl
 @media (max-width: 820px) {
   body { font-size: 17px; }
   .cima { gap: 0 20px; font-size: 16px; }
-  .scena { max-height: 250px; }
-  .apertura { grid-template-rows: auto auto auto auto 1fr; }
-  .comandi { height: auto; min-height: 92px; max-height: 150px; }
+  .scena { height: clamp(250px, 48vw, 400px); }
+  .apertura { min-height: 0; grid-template-rows: none; }
+  .comandi { height: clamp(92px, 17vw, 140px); }
   .comandi > * { --h: clamp(18px, 6vw, 40px); }
   .foto.larga { display: none; }
   .trova { display: block; }

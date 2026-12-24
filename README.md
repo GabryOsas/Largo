@@ -37,7 +37,7 @@ Con un Apple ID gratuito l'app dura sette giorni, poi si reinstalla sopra: le sc
 
 ## Com'è fatta
 
-SwiftUI, senza librerie esterne.
+SwiftUI, senza librerie esterne. Il codice della versione 2 è nel ramo [`largo-2`](https://github.com/GabryOsas/Largo/tree/largo-2).
 
 | Cartella | Che cosa c'è |
 |---|---|
@@ -55,4 +55,4 @@ SwiftUI, senza librerie esterne.
 
 ## Licenza
 
-[MIT](LICENSE). Il carattere [Anybody](app/Comune/Anybody-OFL.txt) è sotto SIL Open Font License. Gmail e Google Drive sono marchi di Google, che non ha niente a che fare con Largo.
+[MIT](LICENSE). Il carattere [Anybody](sito/Anybody-OFL.txt) è sotto SIL Open Font License. Gmail e Google Drive sono marchi di Google, che non ha niente a che fare con Largo.

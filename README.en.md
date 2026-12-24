@@ -39,7 +39,7 @@ With a free Apple ID the app lasts seven days, then you install it again on top:
 
 ## Building it
 
-SwiftUI, no third-party libraries. On a Mac with Xcode 27 and [XcodeGen](https://github.com/yonaskolb/XcodeGen): `cd app && xcodegen`, then open `Largo.xcodeproj`. Without a Mac, a copy of this repo is enough: the **Largo iOS** job in GitHub Actions prepares the file for the iPhone. The tests of the core run anywhere Swift does, with `swift test` inside `nucleo/`.
+SwiftUI, no third-party libraries. The code of version 2 is in the [`largo-2`](https://github.com/GabryOsas/Largo/tree/largo-2) branch. On a Mac with Xcode 27 and [XcodeGen](https://github.com/yonaskolb/XcodeGen): `cd app && xcodegen`, then open `Largo.xcodeproj`. Without a Mac, a copy of this repo is enough: the **Largo iOS** job in GitHub Actions prepares the file for the iPhone. The tests of the core run anywhere Swift does, with `swift test` inside `nucleo/`.
 
 Names and comments in the code are in Italian. The folders are listed in the [Italian page](README.md#comè-fatta).
 
@@ -47,4 +47,4 @@ Names and comments in the code are in Italian. The folders are listed in the [It
 
 ## Licence
 
-[MIT](LICENSE). The [Anybody](app/Comune/Anybody-OFL.txt) typeface is under the SIL Open Font License. Gmail and Google Drive are trademarks of Google, which has nothing to do with Largo.
+[MIT](LICENSE). The [Anybody](sito/Anybody-OFL.txt) typeface is under the SIL Open Font License. Gmail and Google Drive are trademarks of Google, which has nothing to do with Largo.

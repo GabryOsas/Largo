@@ -104,7 +104,10 @@ public struct Documento: Identifiable, Hashable, Sendable {
     public var percorso: String, nome: String
     public var byte: Int64
     public var modificato: Date
-    public init(percorso: String, nome: String, byte: Int64, modificato: Date) { self.percorso = percorso; self.nome = nome; self.byte = byte; self.modificato = modificato }
+    /// Dove sta un file di iCloud Drive.
+    public enum Nuvola: Sendable { case no, caricato, inAttesa, soloLi }
+    public var nuvola: Nuvola
+    public init(percorso: String, nome: String, byte: Int64, modificato: Date, nuvola: Nuvola = .no) { self.percorso = percorso; self.nome = nome; self.byte = byte; self.modificato = modificato; self.nuvola = nuvola }
 }
 
 public enum Documenti {
@@ -121,13 +124,16 @@ public enum Documenti {
         return esito.sorted { ($0[0].byte * Int64($0.count - 1), $1[0].percorso) > ($1[0].byte * Int64($1.count - 1), $0[0].percorso) }
     }
 
+    /// File già al sicuro su iCloud e fermi da tre mesi: togliendo la copia dall'iPhone si libera spazio e non si perde niente.
+    public static func daLasciareSuICloud(_ file: [Documento], adesso: Date) -> [Documento] {
+        file.filter { $0.nuvola == .caricato && $0.byte >= 5_000_000 && $0.modificato < adesso.addingTimeInterval(-90 * 86_400) }.sorted { ($0.byte, $1.percorso) > ($1.byte, $0.percorso) }
+    }
+
     /// L'originale è quello senza "copia" o "(2)" nel nome, poi il più vecchio.
-    static func originale(_ a: Documento, _ b: Documento) -> Bool {
-        func copia(_ d: Documento) -> Int {
-            let n = (d.nome as NSString).deletingPathExtension.lowercased()
-            return n.range(of: #"( copia| copy|\(\d+\)|[ -]\d)$"#, options: .regularExpression) == nil ? 0 : 1
-        }
-        return (copia(a), a.modificato, a.percorso) < (copia(b), b.modificato, b.percorso)
+    static func originale(_ a: Documento, _ b: Documento) -> Bool { (copia(a.nome) ? 1 : 0, a.modificato, a.percorso) < (copia(b.nome) ? 1 : 0, b.modificato, b.percorso) }
+    static func copia(_ nome: String) -> Bool {
+        let n = (nome as NSString).deletingPathExtension.lowercased()
+        return n.hasPrefix("copia di ") || n.hasPrefix("copy of ") || n.range(of: #"( copia| copy|\(\d+\)|[ -]\d)$"#, options: .regularExpression) != nil
     }
 }
 

@@ -237,6 +237,58 @@ struct Libero<C: View>: View {
     }
 }
 
+/// Poche alternative scritte in fila: quella scelta sta sopra un tratto d'inchiostro, che scorre da una parola all'altra.
+struct Scelte<V: Hashable>: View {
+    var voci: [(V, String)]
+    @Binding var scelta: V
+    @Namespace private var spazio
+    @Environment(\.isEnabled) private var attiva
+    @Environment(\.accessibilityReduceMotion) private var fermo
+    init(_ voci: [(V, String)], _ scelta: Binding<V>) { self.voci = voci; _scelta = scelta }
+    var body: some View {
+        HStack(spacing: 28) {
+            ForEach(voci, id: \.0) { v in
+                let questa = v.0 == scelta
+                Button { withAnimation(fermo ? nil : .gesto) { scelta = v.0 } } label: {
+                    Text(v.1).font(.subheadline.weight(questa ? .bold : .medium)).lineLimit(1).minimumScaleFactor(0.8).padding(.vertical, 7)
+                        .overlay(alignment: .bottom) { if questa { Rectangle().fill(Color.inchiostro).frame(height: 4).matchedGeometryEffect(id: "tratto", in: spazio) } }
+                        .frame(minWidth: 44, minHeight: Misure.testata, alignment: .leading).contentShape(.rect)
+                }.accessibilityAddTraits(questa ? .isSelected : [])
+            }
+            Spacer(minLength: 0)
+        }.buttonStyle(.plain).foregroundStyle(Color.inchiostro.opacity(attiva ? 1 : 0.4))
+    }
+}
+
+/// A che punto è un video: una linea e una tacca, la stessa del taglio. Trascinando la tacca si alza.
+struct Cursore: View {
+    var valore: Double
+    var fino: Double
+    /// Dice quando si comincia e si smette di trascinare.
+    var preso: (Bool) -> Void
+    var vai: (Double) -> Void
+    @GestureState private var trascina = false
+    @Environment(\.accessibilityReduceMotion) private var fermo
+    private let tacca: CGFloat = 4
+    var body: some View {
+        GeometryReader { g in
+            let w = max(1, g.size.width - tacca), x = w * CGFloat(min(1, max(0, valore / max(0.1, fino))))
+            ZStack(alignment: .leading) {
+                Rectangle().opacity(0.35).frame(height: 2)
+                Rectangle().frame(width: x, height: 2)
+                Rectangle().frame(width: tacca, height: trascina ? 30 : 18).offset(x: x)
+            }
+            .frame(maxHeight: .infinity).contentShape(.rect)
+            .animation(fermo ? nil : .gesto, value: trascina)
+            .highPriorityGesture(DragGesture(minimumDistance: 0).updating($trascina) { _, s, _ in s = true }.onChanged { v in vai(fino * Double(min(1, max(0, (v.location.x - tacca / 2) / w)))) })
+        }
+        .onChange(of: trascina) { _, si in preso(si) }
+        .frame(height: 44).foregroundStyle(Color.sullaLastra)
+        .accessibilityElement().accessibilityLabel("Posizione").accessibilityValue(Formati.durata(valore))
+        .accessibilityAdjustableAction { vai(min(fino, max(0, valore + fino * ($0 == .increment ? 0.1 : -0.1)))) }
+    }
+}
+
 /// Un passo numerato di una spiegazione.
 struct Passo: View {
     var numero: Int
@@ -247,6 +299,24 @@ struct Passo: View {
     }
 }
 
+/// Sinistra, titolo, destra. Il titolo sta al centro della pagina; se un comando è lungo si sposta quanto basta per non toccarlo.
+private struct TrePosti: Layout {
+    var aria: CGFloat = 16
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let m = subviews.map { $0.sizeThatFits(.unspecified) }
+        return CGSize(width: proposal.replacingUnspecifiedDimensions(by: CGSize(width: m.reduce(0) { $0 + $1.width }, height: 0)).width, height: m.map(\.height).max() ?? 0)
+    }
+    func placeSubviews(in b: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 3 else { return }
+        let destra = subviews[2].sizeThatFits(.unspecified).width, sinistra = min(subviews[0].sizeThatFits(.unspecified).width, max(0, b.width - destra - aria))
+        subviews[0].place(at: CGPoint(x: b.minX, y: b.midY), anchor: .leading, proposal: ProposedViewSize(width: sinistra, height: b.height))
+        subviews[2].place(at: CGPoint(x: b.maxX, y: b.midY), anchor: .trailing, proposal: ProposedViewSize(width: destra, height: b.height))
+        let da = b.minX + sinistra + (sinistra > 0 ? aria : 0), a = b.maxX - destra - (destra > 0 ? aria : 0)
+        let larga = min(subviews[1].sizeThatFits(.unspecified).width, max(0, a - da)), x = max(da, min(b.midX - larga / 2, a - larga))
+        subviews[1].place(at: CGPoint(x: x, y: b.midY), anchor: .leading, proposal: ProposedViewSize(width: larga, height: b.height))
+    }
+}
+
 // MARK: Pagine
 
 /// I comandi in cima: parole, sulla stessa riga dappertutto.
@@ -254,14 +324,17 @@ struct Testata<D: View>: View {
     var indietro: String?
     var id = "indietro"
     var titolo: String?
+    /// Il titolo occupa il suo posto anche quando non si vede: comparendo non sposta niente.
+    var mostra = true
     /// Una scritta a sinistra, dove non c'è niente a cui tornare.
     var sinistra: String?
     var torna: () -> Void = {}
     @ViewBuilder var destra: D
     var body: some View {
-        ZStack {
-            if let titolo { Text(titolo).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 96).accessibilityAddTraits(.isHeader) }
-            HStack { if let indietro { Comando(indietro, azione: torna).accessibilityIdentifier(id) } else if let sinistra { Text(sinistra).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8) }; Spacer(minLength: 12); destra }
+        TrePosti {
+            HStack { if let indietro { Comando(indietro, azione: torna).accessibilityIdentifier(id) } else if let sinistra { Text(sinistra).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8) } }
+            HStack { if let titolo { Text(titolo).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8).opacity(mostra ? 1 : 0).accessibilityHidden(!mostra).accessibilityAddTraits(.isHeader) } }
+            HStack { destra }
         }
         .foregroundStyle(Color.inchiostro).padding(.horizontal, Misure.margine).frame(height: Misure.testata).background(Color.carta)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
@@ -291,7 +364,7 @@ private struct Cornice<D: View>: ViewModifier {
     var destra: D
     @State private var scorso = false
     func body(content: Content) -> some View {
-        guardato(content).safeAreaInset(edge: .top, spacing: 0) { Testata(indietro: indietro, id: id, titolo: dopo && !scorso ? nil : titolo, sinistra: sinistra, torna: torna, destra: { destra }) }
+        guardato(content).safeAreaInset(edge: .top, spacing: 0) { Testata(indietro: indietro, id: id, titolo: titolo, mostra: !dopo || scorso, sinistra: sinistra, torna: torna, destra: { destra }) }
     }
     @ViewBuilder private func guardato(_ c: Content) -> some View {
         if dopo { c.onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 60 } action: { _, x in withAnimation(.quieta) { scorso = x } } } else { c }
@@ -318,6 +391,8 @@ private struct TornaDalBordo: UIViewControllerRepresentable {
 // MARK: Testi
 
 extension String {
+    /// Il numero non si stacca dalla sua unità quando la frase va a capo.
+    var unito: String { replacingOccurrences(of: " ", with: "\u{A0}") }
     var minuscola: String { prefix(1).lowercased() + dropFirst() }
     var iniziale: String { prefix(1).uppercased() + dropFirst() }
 }

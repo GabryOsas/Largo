@@ -279,7 +279,9 @@ struct RigaDaScegliere: View {
         }
         Preferenze.condivise.totali.compressi += byte
         if via > 0 { Vibra.riuscito() }
-        esito = "Eliminati \(via) file, \(Formati.byte(byte))." + (no > 0 ? " \(no) non si possono eliminare." : "")
+        let fatti = via > 0 ? "\(via == 1 ? "Eliminato" : "Eliminati") \(via) file, \(Formati.byte(byte))." : ""
+        let rimasti = no == 0 ? "" : "\(no == 1 ? "Un file è rimasto" : "\(no) file sono rimasti") dov'\(no == 1 ? "era" : "erano"): qui iOS non offre un cestino e Largo non elimina per sempre. Puoi farlo tu dall'app File."
+        esito = [fatti, rimasti].filter { !$0.isEmpty }.joined(separator: " ")
         leggi()
     }
 }

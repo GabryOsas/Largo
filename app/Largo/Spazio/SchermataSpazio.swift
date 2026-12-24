@@ -78,7 +78,7 @@ struct SchermataSpazio: View {
             RigaLarga(parola: Formati.byte(disco.libero), sotto: "liberi su \(Formati.byte(disco.totale))", quota: disco.totale == 0 ? 0 : Double(disco.libero) / Double(disco.totale), foto: superflue, grande: true)
                 .accessibilityRemoveTraits(.isButton).opacity(disco.totale == 0 ? 0 : 1)
             if disco.totale > 0, foto > 0 {
-                Text("Foto e video occupano \(Formati.byte(foto))" + (via > 0 ? ", \(Formati.byte(via)) sono da rivedere." : ".") + (quota <= 0.95 ? " Molti originali stanno solo su iCloud: eliminandoli liberi soprattutto iCloud." : ""))
+                Text("Foto e video occupano \(Formati.byte(foto).unito)" + (via > 0 ? ", \(Formati.byte(via).unito) sono da rivedere." : ".") + (quota <= 0.95 ? " Molti originali stanno solo su iCloud: eliminandoli liberi soprattutto iCloud." : ""))
                     .font(.subheadline.weight(.medium)).fixedSize(horizontal: false, vertical: true).padding(.horizontal, Misure.margine).padding(.vertical, 12)
             }
         }

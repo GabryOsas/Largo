@@ -245,7 +245,7 @@ import XCTest
         XCTAssertTrue(app.buttons["scegli-Bolletta copia.pdf"].exists); XCTAssertTrue(app.buttons["scegli-Bolletta.pdf"].exists); XCTAssertFalse(app.buttons["scegli-Quasi uguale.pdf"].exists, "un file diverso passa per doppio")
         app.buttons["scegli-Bolletta copia.pdf"].tap(); pausa(0.4); app.buttons["file-elimina"].tap(); pausa(1); scatta("49-file-conferma")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Bolletta copia.pdf'")).count > 1, "la conferma non dice quale file")
-        app.buttons["Elimina"].firstMatch.tap(); XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10)); XCTAssertTrue(app.alerts.firstMatch.label.contains("Eliminati 1 file"), app.alerts.firstMatch.label)
+        app.buttons["Elimina"].firstMatch.tap(); XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10)); XCTAssertTrue(app.alerts.firstMatch.label.contains("Eliminato 1 file"), app.alerts.firstMatch.label)
         app.alerts.buttons.firstMatch.tap(); pausa(1.5); XCTAssertFalse(app.staticTexts["Doppi"].exists, "la copia c'è ancora")
         // Un file già su iCloud: si può togliere solo dall'iPhone. Il comando compare solo se vale per tutti quelli scelti.
         app.buttons["scegli-Regata finta.mov"].tap(); pausa(0.5); scatta("49-file-icloud"); XCTAssertTrue(app.buttons["file-elimina"].exists)
@@ -320,7 +320,7 @@ import XCTest
         app.buttons["scorri-categoria"].tap(); pausa(3); scatta("41-video-mazzo"); app.buttons["chiudi"].tap(); pausa(1)
         app.buttons["casella"].firstMatch.tap(); pausa(0.4); scatta("42-video-griglia"); app.buttons["comprimi"].tap()
         // Cambiare idea a metà: l'anteprima di prima si annulla mentre sta ancora leggendo il video, e l'app cadeva.
-        let q = app.segmentedControls.buttons; XCTAssertTrue(q["720p"].waitForExistence(timeout: 10)); pausa(4); q["720p"].tap(); pausa(3); q["1080p"].tap()
+        let q = app.buttons; XCTAssertTrue(q["720p"].waitForExistence(timeout: 10)); pausa(4); q["720p"].tap(); pausa(3); q["1080p"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["confronto"].firstMatch.waitForExistence(timeout: 120), "manca l'anteprima della compressione"); pausa(0.5); scatta("43-comprimi")
         app.buttons["avvia-comprimi"].tap(); pausa(4); if app.buttons["Interrompi"].exists { app.buttons["Interrompi"].tap(); XCTAssertTrue(app.buttons["avvia-comprimi"].waitForExistence(timeout: 60), "non si interrompe"); pausa(1); app.buttons["avvia-comprimi"].tap() }
         XCTAssertTrue(sistema.alerts.firstMatch.waitForExistence(timeout: 260), "la compressione non arriva in fondo, " + messaggio); conferma(); pausa(2.5); scatta("44-compresso")
@@ -337,6 +337,7 @@ import XCTest
     /// Accorciare deve sostituire il video, dopo la conferma di iOS, e dire quanto si recupera.
     func testVideoTaglia() {
         apri(); scheda("Spazio"); strumento("taglia"); let b = app.buttons["taglia-salva"]; XCTAssertTrue(b.waitForExistence(timeout: 15)); pausa(4); scatta("74-taglia"); XCTAssertFalse(b.isEnabled, "senza accorciare non c'è niente da fare")
+        XCTAssertGreaterThan(app.buttons["taglia-chiudi"].frame.minY, 50, "la testata finisce sotto l'orologio")
         let m = app.descendants(matching: .any)["taglia-fine"].firstMatch, c = m.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         c.press(forDuration: 0.1, thenDragTo: c.withOffset(CGVector(dx: -150, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.2); pausa(1); scatta("75-taglia-accorciato")
         XCTAssertTrue(b.isEnabled, "la maniglia non accorcia"); XCTAssertTrue(b.label.contains("recupera"), b.label)

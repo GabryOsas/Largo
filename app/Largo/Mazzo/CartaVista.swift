@@ -119,11 +119,13 @@ private struct Filmato: View {
             VistaLettore(lettore: lettore)
             HStack(spacing: 14) {
                 Button { gira.toggle(); gira ? lettore?.play() : lettore?.pause() } label: { Text(gira ? "Pausa" : "Riprendi").frame(width: 64, height: 44, alignment: .leading).contentShape(.rect) }
-                Slider(value: $tempo, in: 0...max(0.1, durata)) { m in
+                Cursore(valore: tempo, fino: durata, preso: { m in
                     cerca = m
                     if m { lettore?.pause() } else if gira { lettore?.play() }
-                }
-                .tint(.sullaLastra).accessibilityLabel("Posizione")
+                }, vai: { t in
+                    tempo = t
+                    lettore?.seek(to: CMTime(seconds: t, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: CMTime(value: 1, timescale: 20))
+                })
                 Text(Formati.durata(max(0, durata - tempo))).monospacedDigit().frame(minWidth: 34, alignment: .trailing)
                 Button { prefs.videoMuti.toggle(); lettore?.isMuted = prefs.videoMuti; suono() } label: { Text(prefs.videoMuti ? "Audio" : "Muto").frame(width: 44, height: 44, alignment: .trailing).contentShape(.rect) }
                     .accessibilityLabel(prefs.videoMuti ? "Attiva audio" : "Togli audio")
@@ -131,7 +133,6 @@ private struct Filmato: View {
             .font(.footnote.weight(.semibold)).foregroundStyle(Color.sullaLastra).buttonStyle(.plain).padding(.horizontal, 12).background(Color.lastra).dynamicTypeSize(...DynamicTypeSize.xLarge)
             if carica { ProgressView().tint(.white).frame(maxWidth: .infinity, maxHeight: .infinity) }
         }
-        .onChange(of: tempo) { if cerca { lettore?.seek(to: CMTime(seconds: tempo, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: CMTime(value: 1, timescale: 20)) } }
         .task { await prepara() }
         .onDisappear { lettore?.pause(); lettore?.replaceCurrentItem(with: nil) }
     }

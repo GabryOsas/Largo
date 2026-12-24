@@ -27,19 +27,19 @@ struct SchermataComprimi: View {
                 anteprima.frame(maxWidth: .infinity, maxHeight: .infinity)
                 VStack(alignment: .leading, spacing: 14) {
                     cifre(u)
-                    Picker("Risoluzione", selection: $qualita) { ForEach(Compressore.Qualita.allCases) { Text($0.nome).tag($0) } }.pickerStyle(.segmented).disabled(passo != nil)
+                    Scelte(Compressore.Qualita.allCases.map { ($0, $0.nome) }, $qualita).disabled(passo != nil).accessibilityElement(children: .contain).accessibilityLabel("Risoluzione")
                     if let passo {
                         Avanzamento(quota: (Double(passo.quale) + passo.quota) / Double(max(1, u.count)))
                         HStack { Text("Video \(min(passo.quale + 1, u.count)) di \(u.count). Lascia Largo aperto."); Spacer(); Comando("Interrompi") { lavoro?.cancel() } }.font(.subheadline.weight(.medium))
                     } else {
-                        Text("Data, luogo e album restano. Alla fine iOS ti chiede di eliminare gli originali.").didascalia().frame(maxWidth: .infinity, alignment: .leading)
+                        Text("Data, luogo e album restano. Alla fine iOS ti chiede di eliminare \(ids.count == 1 ? "l'originale" : "gli originali").").didascalia().frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }.padding(.horizontal, Misure.margine).padding(.top, 16).padding(.bottom, 14)
             }
         }
         .fondo {
             if esito != nil { Lastra("Fine") { esci() } }
-            else if passo == nil { Lastra(u.isEmpty ? "Sono già leggeri" : "Comprimi \(Formati.elementi(foto: 0, video: u.count))") { comprimi(u) }.disabled(u.isEmpty).accessibilityIdentifier("avvia-comprimi") }
+            else if passo == nil { Lastra(u.isEmpty ? (ids.count == 1 ? "È già leggero" : "Sono già leggeri") : "Comprimi \(Formati.elementi(foto: 0, video: u.count))") { comprimi(u) }.disabled(u.isEmpty).accessibilityIdentifier("avvia-comprimi") }
         }
         .pagina("Comprimi", indietro: passo == nil ? "Chiudi" : nil, id: "comprimi-chiudi", torna: { esci() })
         .interactiveDismissDisabled(passo != nil)
@@ -79,7 +79,7 @@ struct SchermataComprimi: View {
             Scritta(testo: Formati.byte(e.prima - e.dopo), larga: Misure.piena, alta: 74).padding(.top, 18)
             Text("in meno, \(Formati.elementi(foto: 0, video: e.video)) da \(Formati.byte(e.prima)) a \(Formati.byte(e.dopo))").font(.title3.weight(.semibold)).accessibilityLabel("\(Formati.byte(e.prima - e.dopo)) in meno")
             if e.saltati > 0 { Text(e.saltati == 1 ? "Un video è rimasto com'era: comprimerlo non conveniva." : "\(e.saltati) video sono rimasti com'erano: comprimerli non conveniva.") }
-            Text("Gli originali sono in Eliminati di recente: svuotalo da Foto per avere subito lo spazio.")
+            Text("\(e.video == 1 ? "L'originale è" : "Gli originali sono") in Eliminati di recente: svuotalo da Foto per avere subito lo spazio.")
             Spacer()
         }.font(.body.weight(.medium)).padding(.horizontal, Misure.margine).frame(maxWidth: .infinity, alignment: .leading)
     }

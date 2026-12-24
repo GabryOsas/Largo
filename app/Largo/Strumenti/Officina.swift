@@ -30,12 +30,20 @@ private struct ConOfficina: ViewModifier {
                 let ids = p.compactMap(\.itemIdentifier).filter { libreria.asset[$0] != nil }, a = officina.attrezzo
                 officina.presi = []
                 guard !ids.isEmpty else { officina.fuori = true; return }
-                // Il selettore deve prima chiudersi, altrimenti la schermata successiva non si apre.
-                Task { try? await Task.sleep(for: .milliseconds(450)); officina.lavoro = .init(attrezzo: a, video: ids) }
+                Task { await sgombero(); officina.lavoro = .init(attrezzo: a, video: ids) }
             }
             .alert("Largo non può aprirlo", isPresented: $officina.fuori) { Button("OK") {} } message: { Text("Non è nella tua libreria: forse sta in un album condiviso, oppure Largo vede solo alcune foto.") }
             .fullScreenCover(item: $officina.lavoro) { l in
                 Group { switch l.attrezzo { case .comprimi: SchermataComprimi(ids: l.video); case .taglia: SchermataTaglia(id: l.video[0]) } }
             }
+    }
+
+    /// Il selettore deve essersi chiuso del tutto: aperta prima, la schermata successiva non sa dove finiscono l'orologio e il fondo dello schermo.
+    private func sgombero() async {
+        for _ in 0..<60 {
+            try? await Task.sleep(for: .milliseconds(100))
+            let radice = UIApplication.shared.connectedScenes.lazy.compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController }.first
+            if radice?.presentedViewController == nil { return }
+        }
     }
 }

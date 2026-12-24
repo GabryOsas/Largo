@@ -279,7 +279,7 @@ import XCTest
         for _ in 0..<4 where !campo.isHittable { app.swipeUp(velocity: .slow); pausa(0.4) }
         campo.tap(); campo.typeText("ciao"); app.buttons["servizio-codice"].tap(); pausa(0.8); scatta("66-collega-errore"); XCTAssertTrue(app.staticTexts["servizio-guaio"].exists, "accetta un codice sbagliato")
         for _ in 0..<4 where !campo.isHittable { app.swipeUp(velocity: .slow); pausa(0.4) }
-        campo.tap(); campo.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "1234567890-abcdef.apps.googleusercontent.com"); app.buttons["servizio-codice"].tap(); pausa(0.8)
+        campo.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap(); campo.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "1234567890-abcdef.apps.googleusercontent.com"); app.buttons["servizio-codice"].tap(); pausa(0.8)
         XCTAssertTrue(app.buttons["servizio-collega"].waitForExistence(timeout: 5), "il codice giusto non basta"); scatta("67-collega-pronto")
     }
 

@@ -17,7 +17,7 @@ struct SchermataServizio: View {
 
     var body: some View {
         Group { if google.collegati.contains(s) { elenco } else { Collegamento(stanza: stanza) } }
-            .pagina(s.nome, indietro: "Spazio", torna: { esci() }) {
+            .pagina(google.collegati.contains(s) ? s.nome : nil, indietro: "Spazio", torna: { esci() }) {
                 if google.collegati.contains(s) { if !google.finti { Comando("Scollega") { scollega = true } } }
                 // Un codice scritto bene ma di un altro progetto si scopre solo sulla pagina di Google: si deve poter cambiare.
                 else if google.accesso != nil { Comando("Cambia codice") { withAnimation(.quieta) { google.cliente = "" } } }
@@ -178,6 +178,8 @@ private struct Collegamento: View {
             HStack(spacing: 12) {
                 TextField("ID client", text: $testo, prompt: Text("ID client").foregroundStyle(Color.inchiostro.opacity(0.5)), axis: .vertical).lineLimit(1...3)
                     .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.asciiCapable).focused($scrive).accessibilityIdentifier("servizio-id")
+                    // Il campo va a capo da solo: il tasto Invio conferma.
+                    .submitLabel(.done).onChange(of: testo) { if testo.contains("\n") { usa(testo) } }
                 Comando("Incolla") { if let t = UIPasteboard.general.string { usa(t) } }
             }
             Rectangle().fill(Color.inchiostro).frame(height: 2)

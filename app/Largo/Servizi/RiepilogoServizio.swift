@@ -24,13 +24,13 @@ struct RiepilogoServizio: View {
             List {
                 VStack(alignment: .leading, spacing: 12) {
                     Scritta(testo: scelti.isEmpty ? "0 MB" : Formati.byte(b), larga: Misure.piena, alta: 74)
-                    Text(scelti.isEmpty ? "Hai tenuto tutto." : "\(scelti.allSatisfy(\.esatto) ? "" : "Circa, in ")\(s.quanti(n))" + (scelti.count > 1 ? ". Togli quello che vuoi tenere." : ".")).font(.subheadline.weight(.semibold))
+                    Text(scelti.isEmpty ? "Hai tenuto tutto." : "\(scelti.allSatisfy(\.esatto) ? "" : "Circa, in ")\(s.quanti(n))").font(.subheadline.weight(.semibold))
                 }.voceElenco().listRowSeparator(.hidden).accessibilityElement(children: .combine).accessibilityLabel("\(Formati.byte(b)), \(s.quanti(n))")
                 ForEach(scelti) { m in
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 1) { Text(m.titolo).font(.body.weight(.semibold)).lineLimit(2); Text("\(m.sotto()), \(m.peso)").font(.footnote.weight(.medium)).lineLimit(2) }
                         Spacer(minLength: 0)
-                        Comando("Tieni") { Vibra.tieni(); withAnimation(fermo ? nil : .gesto) { stanza.decidi(m.id, .tieni); tenuti.append(m.id) } }.accessibilityLabel("Tieni \(m.titolo)").accessibilityIdentifier("riepilogo-tieni").disabled(fermi != nil)
+                        Comando("Tieni", lato: .trailing) { Vibra.tieni(); withAnimation(fermo ? nil : .gesto) { stanza.decidi(m.id, .tieni); tenuti.append(m.id) } }.accessibilityLabel("Tieni \(m.titolo)").accessibilityIdentifier("riepilogo-tieni").disabled(fermi != nil)
                     }.voceElenco()
                 }
             }
@@ -78,7 +78,7 @@ private struct FattoServizio: View {
             VStack(alignment: .leading, spacing: 0) {
                 Parola(Formati.byte(esito.byte)).fill(Color.inchiostro).frame(width: largo ? Misure.piena : Muro.stretto, height: 74).padding(.top, 18)
                     .accessibilityElement().accessibilityLabel(Formati.byte(esito.byte)).accessibilityAddTraits(.isStaticText).accessibilityIdentifier("fatto")
-                Text("\(esito.esatto ? "" : "Circa, in ")\(s.quanti(esito.quanti)) nel Cestino di \(s.nome)").font(.subheadline.weight(.semibold)).padding(.top, 14)
+                Text("\(esito.esatto ? "" : "Circa, in ")\(s.quanti(esito.quanti)) nel Cestino di \(s.nome)").font(.subheadline.weight(.semibold)).padding(.top, 26)
                 if esito.rimasti > 0 { Text(s == .posta ? "\(s.quanti(esito.rimasti)) \(esito.rimasti == 1 ? "è rimasta" : "sono rimaste") al loro posto: adesso sono protette." : "\(s.quanti(esito.rimasti)) non si \(esito.rimasti == 1 ? "può" : "possono") spostare.").font(.subheadline.weight(.medium)).padding(.top, 8) }
                 Text("Il Cestino occupa ancora spazio. Google lo svuota da solo fra 30 giorni, oppure lo svuoti tu adesso.").font(.body.weight(.medium)).padding(.top, 28)
                 HStack(spacing: 24) {

@@ -71,7 +71,7 @@ enum Lettere {
         let t = testo.uppercased(with: Locale(identifier: "it_IT")), p = t.split(separator: " ").map(String.init)
         guard spazio.height > 0, p.count > 1 else { return [t] }
         func regge(_ r: [String]) -> CGFloat {
-            let h = altezza(spazio.height, righe: r.count), larga = r.map { sagoma($0, 50).larga }.max() ?? 0
+            let h = altezza(spazio.height, righe: r), larga = r.map { sagoma($0, 50).larga }.max() ?? 0
             return larga > 0 ? spazio.width / h / larga : 1
         }
         if regge([t]) >= 0.86 { return [t] }
@@ -91,8 +91,12 @@ enum Lettere {
         return migliore
     }
 
+    /// L'altezza oltre la quale la riga più lunga, già al suo più stretto, si schiaccerebbe.
+    static func massima(_ r: [String], larga: CGFloat) -> CGFloat { larga / max(0.01, r.map { sagoma($0, 50).larga }.max() ?? 1) / altezza(1, righe: r) }
+    /// Quanto dista una riga da quella sotto, in altezze di maiuscola: di più se ha una virgola, che scende.
+    static func distacco(_ riga: String) -> CGFloat { riga.contains(",") ? 0.34 : 0.16 }
     /// Altezza di una riga quando più righe occupano insieme l'altezza data.
-    static func altezza(_ h: CGFloat, righe n: Int) -> CGFloat { h / (CGFloat(n) + CGFloat(n - 1) * 0.16) }
+    static func altezza(_ h: CGFloat, righe r: [String]) -> CGFloat { h / (CGFloat(r.count) + r.dropLast().reduce(0) { $0 + distacco($1) }) }
 }
 
 /// Una parola come forma: riempie il rettangolo che riceve, dalla linea di base alla cima delle maiuscole. Cambiando la larghezza cambia il disegno delle lettere.
@@ -103,9 +107,9 @@ struct Parola: Shape {
     init(righe: [String]) { self.righe = righe }
     nonisolated func path(in r: CGRect) -> Path {
         guard righe.count > 1 else { return Lettere.traccia(righe.first ?? "", in: r, tira: tira) }
-        let h = Lettere.altezza(r.height, righe: righe.count)
-        var p = Path()
-        for (i, t) in righe.enumerated() { p.addPath(Lettere.traccia(t, in: CGRect(x: r.minX, y: r.minY + CGFloat(i) * h * 1.16, width: r.width, height: h), tira: tira)) }
+        let h = Lettere.altezza(r.height, righe: righe)
+        var p = Path(), y = r.minY
+        for t in righe { p.addPath(Lettere.traccia(t, in: CGRect(x: r.minX, y: y, width: r.width, height: h), tira: tira)); y += h * (1 + Lettere.distacco(t)) }
         return p
     }
 }

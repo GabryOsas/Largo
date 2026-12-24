@@ -14,7 +14,7 @@ struct Informazioni: View {
         ScrollView {
             VStack(spacing: 0) {
                 if let v {
-                    if let d = v.data { riga("Data", "\(d.giornoCompleto), \(d.ora)") }
+                    if let d = v.data { riga("Data", "\(d.giornoBreve), \(d.ora)") }
                     riga("Spazio", v.testoPeso)
                     riga("Dimensioni", "\(v.larghezza) × \(v.altezza)" + (v.video ? "" : ", \(megapixel(v))"))
                     if v.video { riga("Durata", Formati.durata(v.durata)) }

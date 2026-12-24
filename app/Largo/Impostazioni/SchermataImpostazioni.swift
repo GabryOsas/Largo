@@ -13,10 +13,11 @@ struct SchermataImpostazioni: View {
     var body: some View {
         @Bindable var prefs = prefs
         List {
-            Section {
+            // Finché non hai guardato niente non c'è niente da contare.
+            if prefs.totali.viste > 0 { Section {
                 Scritta(testo: Formati.byte(prefs.totali.liberati), larga: Misure.piena).voceElenco().listRowSeparator(.hidden)
                 Text("recuperati, \(Formati.numero(prefs.totali.foto + prefs.totali.video)) foto e video eliminati su \(Formati.numero(prefs.totali.viste)) riviste. Serie più lunga: \(Formati.quanti(prefs.serie.record, "giorno", "giorni")).").fontWeight(.medium).voceElenco().accessibilityLabel("\(Formati.byte(prefs.totali.liberati)) recuperati")
-            }
+            } }
             Section {
                 Toggle("Raggruppa gli scatti simili", isOn: $prefs.raggruppaSimili).voceElenco()
                 scelta("Quanto devono somigliarsi", $prefs.severita, [(.prudente, "Quasi identici"), (.equilibrata, "Equilibrato"), (.ampia, "Stessa scena")]).onChange(of: prefs.severita) { libreria.rifaiGruppi() }

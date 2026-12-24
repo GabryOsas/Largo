@@ -34,7 +34,7 @@ struct MazzoServizio: View {
                         Spacer(minLength: 0)
                         Comando("Dopo") { esegui(.dopo) }.accessibilityIdentifier("dopo")
                         Spacer(minLength: 0)
-                        Comando("Guarda") { dentro = ora }.accessibilityHint("Mostra che cosa c'è dentro")
+                        Comando("Guarda", lato: .trailing) { dentro = ora }.accessibilityHint("Mostra che cosa c'è dentro")
                     }.padding(.horizontal, Misure.margine).dynamicTypeSize(...DynamicTypeSize.xxLarge)
                     Bilancia(nastro: nastro, via: "Cestina", elimina: { esegui(.elimina) }, tieni: { esegui(.tieni) })
                 }.transition(fermo ? .opacity : .move(edge: .leading))
@@ -122,10 +122,11 @@ private struct Foglio: View {
 
     var body: some View {
         GeometryReader { g in
-            let alta = min(g.size.height * 0.36, 190), righe = Lettere.spezza(mucchio.titolo, in: CGSize(width: Misure.piena, height: alta))
+            // Senza esempi da mostrare il nome prende il posto che c'è.
+            let solo = mucchio.esempi.isEmpty, alta = min(g.size.height * 0.36, 190), righe = Lettere.spezza(mucchio.titolo, in: CGSize(width: Misure.piena, height: alta))
             VStack(alignment: .leading, spacing: 0) {
                 // Un nome corto resta basso e largo: non si gonfia per riempire lo spazio.
-                Parola(righe: righe).fill(Color.sullaLastraDue).frame(width: Misure.piena, height: min(alta, CGFloat(righe.count) * 84)).accessibilityHidden(true)
+                Parola(righe: righe).fill(Color.sullaLastraDue).frame(width: Misure.piena, height: solo ? max(alta, min(g.size.height * 0.7, Lettere.massima(righe, larga: Misure.piena))) : min(alta, CGFloat(righe.count) * 84)).accessibilityHidden(true)
                 Text(mucchio.peso.iniziale).font(.title2.weight(.bold)).padding(.top, 18)
                 Text(mucchio.sotto()).font(.body.weight(.medium))
                 if !mucchio.esempi.isEmpty {

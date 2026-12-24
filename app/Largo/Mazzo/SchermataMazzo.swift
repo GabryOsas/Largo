@@ -199,7 +199,7 @@ struct SchermataMazzo: View {
                 Button("Condividi") { preparo = true; Task { condividi = await Condiviso.prepara(id, libreria); preparo = false } }
                 Button("Informazioni") { info = Voluta(id: id) }
             }
-        } label: { Text(preparo ? "Preparo" : "Altro").comando(!preparo) }
+        } label: { Text(preparo ? "Preparo" : "Altro").comando(!preparo, .trailing) }
             .buttonStyle(.plain).disabled(preparo)
     }
 }

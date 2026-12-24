@@ -101,7 +101,7 @@ struct Riepilogo: View {
             if !tenute.isEmpty { let t = libreria.conta(tenute.joined()); RigaAnnulla(testo: "Hai tenuto \(Formati.elementi(foto: t.foto, video: t.video))", azione: rimetti) }
             avviso(segnate)
             if !segnate.isEmpty { Text("\(segnate.count == 1 ? "Resta" : "Restano") 30 giorni in Eliminati di recente.").didascalia().padding(.horizontal, Misure.margine) }
-        }.padding(.vertical, 12)
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
         Lastra(segnate.isEmpty ? "Fine" : "Elimina \(Formati.elementi(foto: n.foto, video: n.video))", ruolo: segnate.isEmpty ? nil : .destructive, lavora: ferme != nil) {
             if segnate.isEmpty { fine() } else { elimina(segnate) }
         }.accessibilityIdentifier("conferma-elimina")

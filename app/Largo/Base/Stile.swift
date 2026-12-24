@@ -63,7 +63,9 @@ struct Scritta: View {
     /// Le righe si decidono sulla larghezza più stretta, così allargandosi la parola non cambia disposizione.
     var minima: CGFloat?
     var body: some View {
-        Parola(righe: Lettere.spezza(testo, in: CGSize(width: minima ?? larga, height: alta))).fill(colore).frame(width: max(0, larga), height: alta).accessibilityHidden(true)
+        let righe = Lettere.spezza(testo, in: CGSize(width: minima ?? larga, height: alta))
+        // La virgola scende sotto la riga: le si lascia il posto, così non tocca quello che viene dopo.
+        Parola(righe: righe).fill(colore).frame(width: max(0, larga), height: alta).padding(.bottom, righe.last?.contains(",") == true ? Lettere.altezza(alta, righe: righe) * 0.2 : 0).accessibilityHidden(true)
     }
 }
 
@@ -151,13 +153,15 @@ struct RigaLarga: View {
 /// Un comando scritto: niente cornici, ma abbastanza grande da toccarlo senza mirare.
 struct Comando: View {
     var testo: String
+    /// Una parola corta si appoggia al bordo su cui sta, altrimenti resta staccata dal margine.
+    var lato = Alignment.center
     var azione: () -> Void
     @Environment(\.isEnabled) private var attivo
-    init(_ testo: String, azione: @escaping () -> Void) { self.testo = testo; self.azione = azione }
-    var body: some View { Button(action: azione) { Text(testo).comando(attivo) }.buttonStyle(Premuta()) }
+    init(_ testo: String, lato: Alignment = .center, azione: @escaping () -> Void) { self.testo = testo; self.lato = lato; self.azione = azione }
+    var body: some View { Button(action: azione) { Text(testo).comando(attivo, lato) }.buttonStyle(Premuta()) }
 }
 extension View {
-    func comando(_ attivo: Bool = true) -> some View { font(.subheadline.weight(.semibold)).lineLimit(1).foregroundStyle(Color.inchiostro.opacity(attivo ? 1 : 0.4)).frame(minWidth: 44, minHeight: Misure.testata).contentShape(.rect) }
+    func comando(_ attivo: Bool = true, _ lato: Alignment = .center) -> some View { font(.subheadline.weight(.semibold)).lineLimit(1).foregroundStyle(Color.inchiostro.opacity(attivo ? 1 : 0.4)).frame(minWidth: 44, minHeight: Misure.testata, alignment: lato).contentShape(.rect) }
     /// Le didascalie: stesso inchiostro, un po' più leggero.
     func didascalia() -> some View { font(.footnote.weight(.medium)).foregroundStyle(Color.inchiostro.opacity(0.75)) }
 }
@@ -315,5 +319,6 @@ extension Voce {
 extension Date {
     var giornoMese: String { formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "it_IT"))) }
     var giornoCompleto: String { formatted(.dateTime.day().month(.wide).year().locale(Locale(identifier: "it_IT"))) }
+    var giornoBreve: String { formatted(.dateTime.day().month(.abbreviated).year().locale(Locale(identifier: "it_IT"))) }
     var ora: String { formatted(.dateTime.hour().minute().locale(Locale(identifier: "it_IT"))) }
 }

@@ -60,7 +60,7 @@ struct Nome: View {
     /// Lo spazio che c'è: oltre, la parola si stringe, e se è un nome lungo va su due righe.
     var entro: CGFloat
     var colore = Color.inchiostro
-    init(_ testo: String, alta: CGFloat = Misure.nome, entro: CGFloat = Misure.piena, colore: Color = .inchiostro) { self.testo = testo; self.alta = alta; self.entro = entro; self.colore = colore }
+    @MainActor init(_ testo: String, alta: CGFloat = Misure.nome, entro: CGFloat = Misure.piena, colore: Color = .inchiostro) { self.testo = testo; self.alta = alta; self.entro = entro; self.colore = colore }
     var body: some View {
         let righe = divise
         VStack(alignment: .leading, spacing: alta * 0.3) {

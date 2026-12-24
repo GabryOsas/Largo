@@ -131,6 +131,22 @@ struct RigaDaScegliere: View {
     func riapri() {
         guard cartelle.isEmpty else { return }
         #if DEBUG
+        if UserDefaults.standard.bool(forKey: "provaCestino") {
+            let casa = URL(fileURLWithPath: NSHomeDirectory()), gruppi = casa.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Shared/AppGroup")
+            var posti = [("documenti", URL.documentsDirectory)]
+            for g in (try? FileManager.default.contentsOfDirectory(at: gruppi, includingPropertiesForKeys: nil)) ?? [] {
+                let f = g.appendingPathComponent("File Provider Storage"); if FileManager.default.fileExists(atPath: f.path) { posti.append(("suIPhone", f)) }
+            }
+            var r = ["posti \(posti.count)"]
+            for (n, p) in posti {
+                let c = p.appendingPathComponent("Prova cestino"), u = c.appendingPathComponent("a.txt")
+                do { try FileManager.default.createDirectory(at: c, withIntermediateDirectories: true); try Data("a".utf8).write(to: u) } catch { r.append("\(n): non scrive \((error as NSError).code)"); continue }
+                var dove: NSURL?
+                do { try FileManager.default.trashItem(at: u, resultingItemURL: &dove); r.append("\(n): cestino \(dove?.path?.suffix(90) ?? "?")") } catch { let e = error as NSError; r.append("\(n): \(e.domain) \(e.code) \(e.userInfo[NSUnderlyingErrorKey].map { "\($0)" } ?? "")") }
+                try? FileManager.default.removeItem(at: c)
+            }
+            esito = r.joined(separator: " | "); return
+        }
         // Il selettore di sistema non si può guidare dalle prove: qui si apre una cartella finta dentro l'app.
         if UserDefaults.standard.bool(forKey: "cartellaDiProva") {
             let u = URL.documentsDirectory.appendingPathComponent("Download di prova")

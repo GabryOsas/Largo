@@ -234,6 +234,11 @@ import XCTest
         XCTAssertFalse(app.staticTexts["Stesso numero o email"].exists); XCTAssertTrue(app.staticTexts["Solo lo stesso nome"].exists, "i due Luca non andavano toccati")
     }
 
+    /// Che cosa risponde iOS a chi chiede il cestino, posto per posto. Serve solo a leggerlo: fallisce sempre.
+    func testCestino() {
+        apri(["-provaCestino", "YES"]); scheda("Spazio"); cerca("altro-File e download"); XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 15)); XCTFail("CESTINO " + app.alerts.firstMatch.label)
+    }
+
     /// Fra i doppi deve comparire solo il file davvero identico; quello diverso di un byte no.
     func testFile() {
         apri(["-cartellaDiProva", "YES"]); scheda("Spazio"); cerca("altro-File e download"); XCTAssertTrue(app.staticTexts["Doppi"].waitForExistence(timeout: 15)); pausa(0.5); scatta("48-file")

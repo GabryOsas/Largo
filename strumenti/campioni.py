@@ -111,7 +111,7 @@ def scheda(nome, cognome, tel=(), mail=()):
 (casa / "contatti.vcf").write_text(scheda("Marta", "Prova", ["+39 333 000 1111"], ["marta@example.com"]) + scheda("Marta", "Prova", ["3330001111"], ["marta.lavoro@example.com"]) + scheda("Luca", "Finto", ["3330002222"])
     + scheda("Luca", "Finto", ["3330003333"]) + scheda("Anna", "Esempio", ["3330004444"]) + scheda("Paolo", "Campione", ["3330005555"]), encoding="utf8")
 
-# Video: una foto che si muove lentamente. Uno pesante, per provare la compressione.
+# Video: una foto che si muove lentamente. Uno pesante, per provare la compressione. Un fotogramma completo al secondo, come i video dell'iPhone: con uno ogni otto l'anteprima deve prima decodificare tutto quello che viene prima.
 def video(nome, k, secondi, quando, w, h, bit, luogo):
     im = foto[k]; im.save(casa / ".v.jpg", quality=95)
     z = f"scale={w * 2}:{h * 2}:force_original_aspect_ratio=increase,crop={w * 2}:{h * 2},zoompan=z='1+0.0012*on':d={secondi * 30}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={w}x{h}:fps=30"
@@ -119,7 +119,7 @@ def video(nome, k, secondi, quando, w, h, bit, luogo):
     meta = ["-metadata", "creation_time=" + (quando - dt.timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")]
     if luogo: meta += ["-metadata", f"location={luogo[0]:+.4f}{luogo[1]:+.4f}/"]
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(casa / ".v.jpg"), "-f", "lavfi", "-i", "sine=frequency=330:sample_rate=44100", "-filter_complex", f"[0]{z},format=yuv420p[v];[1]volume=0.05[a]", "-map", "[v]", "-map", "[a]", "-t", str(secondi),
-                    "-c:v", "libx264", "-preset", "veryfast", "-b:v", f"{bit}M", "-minrate", f"{bit}M", "-maxrate", f"{bit}M", "-bufsize", f"{bit}M", "-x264-params", "nal-hrd=cbr", "-c:a", "aac", *meta, "-movflags", "+faststart", str(casa / f"{nome}.mp4")], check=True)
+                    "-c:v", "libx264", "-preset", "veryfast", "-g", "30", "-b:v", f"{bit}M", "-minrate", f"{bit}M", "-maxrate", f"{bit}M", "-bufsize", f"{bit}M", "-x264-params", "nal-hrd=cbr", "-c:a", "aac", *meta, "-movflags", "+faststart", str(casa / f"{nome}.mp4")], check=True)
 
 scorso = (oggi.replace(day=1) - dt.timedelta(days=1)).replace(day=14)
 lavori = [("video1", 30, 12, ora(oggi - dt.timedelta(days=8)), 1080, 1920, 45, luoghi[1]), ("video2", 32, 6, ora(scorso), 1080, 1920, 10, luoghi[2]), ("video3", 33, 5, ora(scorso), 1920, 1080, 10, luoghi[3])]

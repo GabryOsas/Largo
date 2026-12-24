@@ -49,7 +49,8 @@ struct MazzoServizio: View {
     }
 
     private var testa: some View {
-        let n = stanza.scrutinio.scelti.count
+        // Si contano le mail e i file, non i mittenti: è lo stesso numero che si legge sul comando in fondo al riepilogo.
+        let n = stanza.scrutinio.scelti.reduce(0) { $0 + $1.quanti }
         return ZStack {
             Text("\(Formati.numero(min(indice + 1, max(1, fila.count)))) di \(Formati.numero(fila.count))").font(.subheadline.weight(.semibold)).monospacedDigit().contentTransition(.numericText()).accessibilityIdentifier("contatore")
             HStack {

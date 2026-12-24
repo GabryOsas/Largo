@@ -289,7 +289,7 @@ import XCTest
         trascina(-230, 20); XCTAssertTrue(conto.hasPrefix("2 di"), "sinistra: \(conto)"); trascina(230, 20); XCTAssertTrue(conto.hasPrefix("3 di"), "destra: \(conto)"); trascina(0, -330); XCTAssertTrue(conto.hasPrefix("4 di"), "su: \(conto)")
         XCTAssertTrue(app.buttons["apri-cestino"].label.contains("1"), app.buttons["apri-cestino"].label)
         app.buttons["annulla"].tap(); pausa(0.5); app.buttons["annulla"].tap(); pausa(0.5); XCTAssertTrue(conto.hasPrefix("2 di"), "annulla: \(conto)"); app.buttons["elimina"].tap(); pausa(0.6); scatta("55-posta-mazzo-dopo")
-        app.buttons["apri-cestino"].tap(); pausa(1.2); scatta("56-posta-riepilogo")
+        let alto = app.buttons["apri-cestino"].label.filter(\.isNumber); app.buttons["apri-cestino"].tap(); pausa(1.2); scatta("56-posta-riepilogo"); XCTAssertEqual(alto, app.buttons["servizio-cestina"].label.filter(\.isNumber), "il conto in alto e quello sul comando sono diversi")
         let t = app.buttons.matching(identifier: "riepilogo-tieni"), prima = app.buttons["servizio-cestina"].label; XCTAssertEqual(t.count, 2); t.element(boundBy: 1).tap(); pausa(0.6); XCTAssertEqual(t.count, 1, "la lista non si aggiorna"); XCTAssertNotEqual(prima, app.buttons["servizio-cestina"].label)
         app.buttons["rimetti"].tap(); pausa(0.6); XCTAssertEqual(t.count, 2); XCTAssertEqual(prima, app.buttons["servizio-cestina"].label)
         app.buttons["servizio-cestina"].tap(); pausa(1); scatta("57-posta-conferma"); app.buttons["Sposta nel Cestino"].firstMatch.tap()

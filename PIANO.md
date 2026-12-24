@@ -144,9 +144,11 @@ Compilazione su GitHub (`GabryOsas/Largo`, **pubblico** dal 23 dicembre: i Mac s
 | `Largo iOS`, `ipa` | Prepara `Largo.ipa` per iloader | 3-4 |
 | `Misura` | Impronte vere di Vision su macOS e nel simulatore, per scegliere le soglie. | 3-9 |
 
-**Seconda strada, Codemagic** (`codemagic.yaml`), per quando GitHub non ha Mac liberi (anche solo per il controllo dei tipi, un minuto): 250 minuti gratuiti al mese su Mac mini M2, un lavoro per volta, fatturazione spenta. Si avvia dal sito, app Largo: `ipa` prepara il file, `prove` usa l'app nel simulatore dell'iPhone 17 Pro con le prove elencate in `QUALI`. Legge il repository dal suo indirizzo pubblico, senza permessi su GitHub. Lì il simulatore non esporta i video e l'analisi è lenta: `testVideo`, `testVideoTaglia` e `testObiettivo` si provano solo su GitHub. Scartati Bitrise (vuole una carta) e, per ora, CircleCI (circa 150 minuti).
+**Seconda strada, Codemagic** (`codemagic.yaml`), per quando GitHub non ha Mac liberi (anche solo per il controllo dei tipi, un minuto): 250 minuti gratuiti al mese su Mac mini M2, un lavoro per volta, fatturazione spenta. Si avvia dal sito, app Largo: `ipa` prepara il file, `prove` usa l'app nel simulatore dell'iPhone 17 Pro con le prove elencate in `QUALI`. Legge il repository dal suo indirizzo pubblico, senza permessi su GitHub. Lì `testVideo` e `testObiettivo` passano, `testVideoTaglia` si prova solo su GitHub. Scartati Bitrise (vuole una carta) e, per ora, CircleCI (circa 150 minuti).
 
 Le schermate si guardano con `strumenti/foglio.py` (tutte, dopo una prova) e `strumenti/anteprima.py` (fogli ordinati da far vedere, in `schermate/`).
+
+**Pubblicare**: il file per tutti è `Largo.ipa` nell'ultima versione su GitHub (`gh release create vX.Y Largo.ipa --latest`). Il nome non cambia, perché il sito punta a `releases/latest/download/Largo.ipa`; `risorse` resta una versione preliminare. Il sito sta in `sito/`, italiano e inglese, e va online con `bash strumenti/sito.sh`.
 
 ## 6. Regole di sicurezza dell'app
 

@@ -48,7 +48,8 @@ workflows:
           bash strumenti/progetto.sh
           cd app && xcodebuild build-for-testing -project Largo.xcodeproj -scheme Largo -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build-sim \
             ARCHS=arm64 CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO SWIFT_OPTIMIZATION_LEVEL=-O -quiet 2>&1 | grep -E "error:|warning: .*Assets" || true
-          ls build-sim/Build/Products/*.xctestrun && test -d build-sim/Build/Products/Debug-iphonesimulator/Largo.app
+          ls build-sim/Build/Products/*.xctestrun || exit 1
+          test -d build-sim/Build/Products/Debug-iphonesimulator/Largo.app || exit 1
           tar -C build-sim/Build/Products --exclude='*.swiftmodule' --exclude='*.o' --exclude='*.dSYM' -czf ../prodotti.tgz .
       - name: Prove
         script: bash strumenti/simulatore.sh "$QUALI"

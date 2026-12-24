@@ -31,7 +31,8 @@ jobs:
         run: |
           cd app && xcodebuild build-for-testing -project Largo.xcodeproj -scheme Largo -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build-sim \
             ARCHS=arm64 CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO SWIFT_OPTIMIZATION_LEVEL=-O -quiet 2>&1 | grep -E "error:|warning: .*Assets" || true
-          ls build-sim/Build/Products/*.xctestrun && test -d build-sim/Build/Products/Debug-iphonesimulator/Largo.app
+          ls build-sim/Build/Products/*.xctestrun
+          test -d build-sim/Build/Products/Debug-iphonesimulator/Largo.app
           tar -C build-sim/Build/Products --exclude='*.swiftmodule' --exclude='*.o' --exclude='*.dSYM' -czf ../prodotti.tgz .
           ls -la ../prodotti.tgz
       - uses: actions/upload-artifact@v4

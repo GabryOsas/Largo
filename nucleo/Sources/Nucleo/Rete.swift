@@ -37,6 +37,8 @@ public enum Guasto: Error, Equatable, Sendable {
     case spento
     case troppeRichieste, assente, annullato, incomprensibile, senzaRete
     case server(Int)
+    /// Una risposta riuscita che però non si legge. Il dettaglio dice quale, senza niente di personale.
+    case illeggibile(String)
 
     public var testo: String {
         switch self {
@@ -47,6 +49,7 @@ public enum Guasto: Error, Equatable, Sendable {
         case .assente: "Non c'è più."
         case .annullato: "Collegamento annullato."
         case .incomprensibile: "Google ha risposto in un modo che Largo non capisce. Non è stato toccato niente."
+        case let .illeggibile(d): "Google ha risposto in un modo che Largo non capisce (\(d)). Non è stato toccato niente."
         case .senzaRete: "Non c'è rete. Riprova quando torna."
         case let .server(n): "Google non risponde (errore \(n)). Riprova più tardi."
         }
@@ -100,7 +103,9 @@ public struct Cliente: Sendable {
         var prova = 0
         while true {
             try await ritmo.spendi(costo)
-            let e = try await trasporto.manda(r)
+            let e: Risposta
+            // Per leggere una casella grande servono centinaia di richieste: un attimo senza rete non deve buttare via tutto. Ripeterle non fa danni.
+            do { e = try await trasporto.manda(r) } catch Guasto.senzaRete where prova < 3 { try await dormi(pow(2, Double(prova))); prova += 1; continue }
             if (200..<300).contains(e.stato) { return e.dati }
             let g = Guasto.leggi(e)
             guard g.passeggero, prova < 5 else { throw g }
@@ -110,7 +115,8 @@ public struct Cliente: Sendable {
 
     public func chiedi<T: Decodable>(_ r: Richiesta, costo: Int, _ tipo: T.Type = T.self) async throws -> T {
         let d = try await manda(r, costo: costo)
-        do { return try JSONDecoder().decode(T.self, from: d) } catch { throw Guasto.incomprensibile }
+        // Con `fields`, quando non trova niente Gmail risponde 204 senza corpo invece di un elenco vuoto.
+        do { return try JSONDecoder().decode(T.self, from: d.isEmpty ? Data("{}".utf8) : d) } catch { throw Guasto.illeggibile("\(r.indirizzo.lastPathComponent), \(d.count) byte") }
     }
 }
 

@@ -12,7 +12,7 @@ public struct Gmail: Cassetta {
     private struct Profilo: Decodable { var emailAddress: String }
     private struct Elenco: Decodable { struct Voce: Decodable { var id: String }; var messages: [Voce]?, nextPageToken: String? }
     private struct Grezzo: Decodable {
-        struct Riga: Decodable { var name: String, value: String }; struct Corpo: Decodable { var headers: [Riga]? }
+        struct Riga: Decodable { var name: String, value: String? }; struct Corpo: Decodable { var headers: [Riga]? }
         var id: String, labelIds: [String]?, internalDate: String?, sizeEstimate: Int64?, payload: Corpo?
     }
 
@@ -28,7 +28,7 @@ public struct Gmail: Cassetta {
         let u = Richiesta.url(Self.base + "/messages/" + Richiesta.codifica(id), [("format", "metadata")] + Self.righe.map { ("metadataHeaders", $0) } + [("fields", "id,labelIds,internalDate,sizeEstimate,payload/headers")])
         let g: Grezzo = try await cliente.chiedi(Richiesta(u), costo: 20)
         guard let ms = g.internalDate.flatMap(Double.init) else { throw Guasto.incomprensibile }
-        let h = (g.payload?.headers ?? []).map { (nome: $0.name, valore: $0.value) }
+        let h = (g.payload?.headers ?? []).map { (nome: $0.name, valore: $0.value ?? "") }
         func una(_ n: String) -> String? { h.first { $0.nome.caseInsensitiveCompare(n) == .orderedSame }?.valore }
         return Messaggio(id: g.id, mittente: una("From").flatMap { Mittente($0) }, oggetto: Codificate.sciogli(una("Subject") ?? "").split(whereSeparator: \.isWhitespace).joined(separator: " "),
                          data: Date(timeIntervalSince1970: ms / 1000), byte: g.sizeEstimate ?? 0, etichette: Set(g.labelIds ?? []), iscrizione: Iscrizione.leggi(h))

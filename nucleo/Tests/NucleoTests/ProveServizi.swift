@@ -177,7 +177,7 @@ private func cliente(_ t: Finto) -> Cliente { Cliente(t, ritmo: Ritmo(alMinuto: 
     }
     @Test func errori() async {
         func prova(_ r: Risposta, _ g: Guasto) async { await #expect(throws: g) { try await Gmail(cliente(Finto([r]))).indirizzo() } }
-        await prova(json("{}", 401), .accesso); await prova(json("no"), .incomprensibile); await prova(json(#"{"error":{"message":"Request had insufficient authentication scopes.","status":"PERMISSION_DENIED"}}"#, 403), .permesso)
+        await prova(json("{}", 401), .accesso); await prova(json("no"), .illeggibile("profile, 2 byte")); await prova(json(#"{"error":{"message":"Request had insufficient authentication scopes.","status":"PERMISSION_DENIED"}}"#, 403), .permesso)
         await prova(json(#"{"error":{"message":"Gmail API has not been used in project 1 before","errors":[{"reason":"accessNotConfigured"}]}}"#, 403), .spento)
     }
     @Test func ritmoSottoIlLimite() async throws {
@@ -207,6 +207,60 @@ private func cliente(_ t: Finto) -> Cliente { Cliente(t, ritmo: Ritmo(alMinuto: 
         #expect(try Gettoni.leggi(json(#"{"access_token":"B","expires_in":3599}"#), ambito: Accesso.posta, ora: oggi, prima: g).rinnovo == "R")
         #expect(throws: Guasto.permesso) { try Gettoni.leggi(json(#"{"access_token":"A","refresh_token":"R","scope":"openid"}"#), ambito: Accesso.posta, ora: oggi) }
         #expect(throws: Guasto.accesso) { try Gettoni.leggi(json(#"{"error":"invalid_grant"}"#, 400), ambito: Accesso.posta, ora: oggi, prima: g) }
+    }
+}
+
+/// Una casella che risponde come Gmail vera, testo per testo: quando una ricerca non trova niente arriva un 204 senza corpo, non un elenco vuoto.
+private actor GmailFinta: Trasporto {
+    let quante: Int, mittenti: Int
+    private(set) var vuote = 0, senzaRete = 0
+    /// Ogni quante richieste cade la rete, e per quante volte di fila.
+    let cade: (ogni: Int, volte: Int)?
+    private var fatte = 0, giu = 0
+    init(quante: Int, mittenti: Int, cade: (ogni: Int, volte: Int)? = nil) { self.quante = quante; self.mittenti = mittenti; self.cade = cade }
+    /// Pochi mittenti mandano quasi tutto, come nelle caselle vere.
+    private func chi(_ i: Int) -> Int { let x = Double((i &* 7_919) % quante) / Double(quante); return Int(x * x * x * Double(mittenti)) }
+    func manda(_ r: Richiesta) async throws -> Risposta {
+        if let cade { if giu > 0 { giu -= 1; senzaRete += 1; throw Guasto.senzaRete }; fatte += 1; if fatte % cade.ogni == 0 { giu = cade.volte - 1; senzaRete += 1; throw Guasto.senzaRete } }
+        let v = URLComponents(url: r.indirizzo, resolvingAgainstBaseURL: false)!.queryItems ?? [], q = v.first { $0.name == "q" }?.value
+        guard let q else {
+            let i = Int(r.indirizzo.lastPathComponent)!
+            return json(#"{"id":"\#(i)","labelIds":["CATEGORY_PROMOTIONS"],"internalDate":"1600000000000","sizeEstimate":\#(40_000 + chi(i)),"payload":{"headers":[{"name":"Subject"},{"name":"From","value":"N\#(chi(i)) <n\#(chi(i))@posta.example>"}]}}"#)
+        }
+        let da = Int(v.first { $0.name == "pageToken" }?.value ?? "0")!, quanti = Int(v.first { $0.name == "maxResults" }!.value!)!
+        let trovate: [Int]
+        if q.hasPrefix("in:sent") { trovate = q == "in:sent to:n3@posta.example" ? [quante + 1] : [] }
+        else if let m = q.matches(#"from:n(\d+)@"#).first { let n = Int(m[1])!; trovate = (0..<quante).filter { chi($0) == n } }
+        else { trovate = Array(0..<quante) }
+        if trovate.isEmpty { vuote += 1; return Risposta(stato: 204) }
+        let fine = min(trovate.count, da + quanti), ids = trovate[da..<fine].map { #"{"id":"\#($0)"}"# }.joined(separator: ",")
+        return json(#"{"messages":[\#(ids)]\#(fine < trovate.count ? #","nextPageToken":"\#(fine)""# : "")}"#)
+    }
+    func mittente(_ i: Int) -> Int { chi(i) }
+}
+
+@Suite struct ProveGmailVera {
+    @Test func ventiduemilaMail() async throws {
+        let t = GmailFinta(quante: 22_000, mittenti: 300), s = Spoglio(Gmail(Cliente(t, ritmo: Ritmo(alMinuto: 100_000_000), dormi: { _ in })), adesso: oggi)
+        let g = try await s.mittenti(.pubblicita)
+        #expect(await t.vuote > 250, "le ricerche senza risultati non sono mai capitate")
+        // Tutte divise, tranne quelle della persona a cui hai scritto.
+        var persona = 0; for i in 0..<22_000 where await t.mittente(i) == 3 { persona += 1 }
+        #expect(persona > 0); #expect(g.reduce(0) { $0 + $1.messaggi.count } == 22_000 - persona); #expect(!g.contains { $0.mittente.indirizzo == "n3@posta.example" })
+        for m in g.prefix(5) { for id in m.messaggi { #expect("n\(await t.mittente(Int(id)!))@posta.example" == m.mittente.indirizzo) } }
+    }
+    @Test func laReteCheVaEVieneNonFermaTutto() async throws {
+        func spoglio(_ t: GmailFinta) -> Spoglio { Spoglio(Gmail(Cliente(t, ritmo: Ritmo(alMinuto: 100_000_000), dormi: { _ in })), adesso: oggi) }
+        let t = GmailFinta(quante: 2_000, mittenti: 40, cade: (25, 2)); #expect(try await !spoglio(t).mittenti(.pubblicita).isEmpty); #expect(await t.senzaRete > 4)
+        // Se la rete non torna, invece, ci si ferma e lo si dice.
+        await #expect(throws: Guasto.senzaRete) { try await spoglio(GmailFinta(quante: 2_000, mittenti: 40, cade: (25, 100))).mittenti(.pubblicita) }
+    }
+    @Test func senzaCorpoNonVuolDireTutto() async throws {
+        let vuota = Risposta(stato: 204)
+        let e = try await Gmail(cliente(Finto([vuota]))).elenco(Filtro(.codici), pagina: nil); #expect(e.ids.isEmpty); #expect(e.prossima == nil)
+        let d = try await Drive(cliente(Finto([vuota]))).elenco(pagina: nil); #expect(d.file.isEmpty); #expect(d.prossima == nil)
+        // Dove una risposta serve davvero, il silenzio resta un errore.
+        await #expect(throws: Guasto.self) { try await Gmail(cliente(Finto([vuota]))).indirizzo() }; await #expect(throws: Guasto.self) { try await Gmail(cliente(Finto([vuota]))).leggi("1") }; await #expect(throws: Guasto.self) { try await Drive(cliente(Finto([vuota]))).spazio() }
     }
 }
 

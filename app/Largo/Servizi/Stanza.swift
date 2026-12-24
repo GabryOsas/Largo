@@ -7,7 +7,8 @@ import Nucleo
     struct Esito { var quanti: Int, byte: Int64, esatto: Bool, rimasti: Int, ids: [String], iscrizioni: [Mucchio] }
 
     let servizio: Servizio
-    private(set) var fase = Fase.ferma
+    /// Una casella grande si legge in qualche minuto: intanto lo schermo resta acceso, altrimenti iOS ferma l'app.
+    private(set) var fase = Fase.ferma { didSet { UIApplication.shared.isIdleTimerDisabled = fase == .legge } }
     private(set) var frase = ""
     private(set) var quota = 0.0
     private(set) var scrutinio = Scrutinio()

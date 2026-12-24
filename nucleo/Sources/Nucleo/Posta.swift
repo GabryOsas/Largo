@@ -225,7 +225,7 @@ public struct Spoglio: Sendable {
 
     /// Niente se il messaggio è protetto, non c'è più o non si capisce. Se invece manca la rete o l'accesso, l'errore passa: non si va avanti alla cieca.
     private func leggi(_ id: String, _ c: Filtro.Cesto) async throws -> Messaggio? {
-        do { let m = try await cassetta.leggi(id); return m.protetto(adesso, giorni: c.giorni) ? nil : m } catch Guasto.assente { return nil } catch Guasto.incomprensibile { return nil }
+        do { let m = try await cassetta.leggi(id); return m.protetto(adesso, giorni: c.giorni) ? nil : m } catch Guasto.assente, Guasto.incomprensibile, Guasto.illeggibile { return nil }
     }
 
     /// Un codice usa e getta, riconosciuto dall'oggetto. Quelli di recupero e gli sconti non sono da buttare.

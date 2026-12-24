@@ -87,7 +87,7 @@ public struct Drive: Deposito {
 
     // I numeri lunghi arrivano come testo.
     private struct Quota: Decodable { struct Dentro: Decodable { var limit: String?, usage: String?, usageInDrive: String?, usageInDriveTrash: String? }; var storageQuota: Dentro }
-    private struct Elenco: Decodable { var files: [Grezzo], nextPageToken: String? }
+    private struct Elenco: Decodable { var files: [Grezzo]?, nextPageToken: String? }
     private struct Grezzo: Decodable {
         struct Puo: Decodable { var canTrash: Bool? }
         var id: String, name: String, mimeType: String, quotaBytesUsed: String?, sha256Checksum: String?, md5Checksum: String?, createdTime: String?, modifiedTime: String?, viewedByMeTime: String?, ownedByMe: Bool?, capabilities: Puo?, shared: Bool?, starred: Bool?, webViewLink: String?
@@ -101,7 +101,7 @@ public struct Drive: Deposito {
     public func elenco(pagina: String?) async throws -> (file: [FileDrive], prossima: String?) {
         let e: Elenco = try await cliente.chiedi(Richiesta(Richiesta.url(Self.base + "/files", [("q", "trashed = false and 'me' in owners and mimeType != 'application/vnd.google-apps.folder'"), ("spaces", "drive"), ("pageSize", "1000"), ("pageToken", pagina), ("fields", "nextPageToken,files(\(Self.campi))")])), costo: 100)
         // Senza una data non si può dire che un file sia vecchio: chi non ce l'ha resta fuori.
-        return (e.files.compactMap { g in
+        return ((e.files ?? []).compactMap { g in
             guard let c = g.createdTime.flatMap(Self.data), let m = g.modifiedTime.flatMap(Self.data) else { return nil }
             return FileDrive(id: g.id, nome: g.name, tipo: g.mimeType, byte: g.quotaBytesUsed.flatMap { Int64($0) } ?? 0, impronta: g.sha256Checksum ?? g.md5Checksum, creato: c, modificato: m, visto: g.viewedByMeTime.flatMap(Self.data),
                              mio: g.ownedByMe == true, cestinabile: g.capabilities?.canTrash == true, condiviso: g.shared ?? false, speciale: g.starred ?? false, link: g.webViewLink.flatMap { URL(string: $0) }.flatMap { $0.scheme == "https" ? $0 : nil })

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collegare Gmail e Google Drive a Largo, passo per passo</title>
+<meta name="description" content="Come creare gratis il codice Google personale che serve a Largo per pulire Gmail e Google Drive dall'iPhone. Cinque passi, senza carta di credito.">
+<link rel="canonical" href="https://gabryosas.github.io/Largo/gmail/">
+<link rel="alternate" hreflang="it" href="https://gabryosas.github.io/Largo/gmail/">
+<link rel="alternate" hreflang="en" href="https://gabryosas.github.io/Largo/en/gmail/">
+<link rel="alternate" hreflang="x-default" href="https://gabryosas.github.io/Largo/en/gmail/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="it_IT">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:site_name" content="Largo">
+<meta property="og:title" content="Collegare Gmail e Google Drive a Largo, passo per passo">
+<meta property="og:description" content="Come creare gratis il codice Google personale che serve a Largo per pulire Gmail e Google Drive dall'iPhone. Cinque passi, senza carta di credito.">
+<meta property="og:url" content="https://gabryosas.github.io/Largo/gmail/">
+<meta property="og:image" content="https://gabryosas.github.io/Largo/condividi.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="La parola Largo che si allarga accanto a cinque foto">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#a9c6de">
+<link rel="icon" href="../icona.png">
+<link rel="apple-touch-icon" href="../icona.png">
+<link rel="preload" href="../anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../stile.css">
+<script type="module" src="../sito.js"></script>
+</head>
+<body>
+<a class="salta" href="#passi">Vai ai passi</a>
+<nav class="cima" aria-label="Principale"><a href="../">Largo</a><a href="../#installa">Installa</a><a href="https://github.com/GabryOsas/Largo">GitHub</a><a href="../en/gmail/" hreflang="en" lang="en">English</a></nav>
+<main><section class="guida"><div class="stretta"><div class="testa"><h1><span class="parola" data-forma="88"><span>Gmail e Drive</span></span><span class="frase">Ti serve un codice Google tuo. È gratuito, si fa una volta sola dal computer e non chiede la carta.</span></h1></div>
+<ol class="numeri" id="passi">
+<li><div><h3>Crea il progetto</h3><p>Entra con <strong>lo stesso account Google da pulire</strong> e apri <a href="https://console.cloud.google.com/auth/overview/personal">la pagina dei progetti personali</a>. Scegli un progetto nuovo e il tipo iOS.</p></div></li>
+<li><div><h3>Scrivi il Bundle ID</h3><p><code>com.gabryosas.largo</code></p><p>Lascia vuoti App Store ID e Team ID, e spento App Check. Leggi le condizioni di Google e, se ti stanno bene, continua.</p></div></li>
+<li><div><h3>Copia l'ID client</h3><p>Finisce con <code>.apps.googleusercontent.com</code>. Mandalo sull'iPhone come preferisci: non è una password.</p></div></li>
+<li><div><h3>Attiva i due servizi</h3><p>Con lo stesso progetto selezionato in alto, premi Abilita nella pagina di <a href="https://console.cloud.google.com/apis/library/gmail.googleapis.com">Gmail API</a> e in quella di <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com">Google Drive API</a>. La fatturazione non serve: lasciala spenta.</p></div></li>
+<li><div><h3>Collega Largo</h3><p>Nell'app apri Spazio, poi Gmail. Incolla il codice, tocca Continua e poi Collega Gmail. Nella pagina di Google lascia la spunta sul permesso. Per Drive fai lo stesso: il codice c'è già.</p></div></li>
+</ol>
+<div class="nota">
+<div><h2>Che cosa può fare Largo</h2><p>Legge chi scrive, l'oggetto, la data e il peso delle mail, mai il testo. Di Drive legge nomi, pesi e date. Sposta nel Cestino, da dove riprendi tutto per 30 giorni, e non può eliminare per sempre le mail.</p></div>
+<div><h2>Che cosa non tocca</h2><p>Le mail importanti, con una stella o con un'etichetta tua, gli acquisti, le prenotazioni, quelle degli ultimi 30 giorni e quelle di chi ha ricevuto almeno una tua mail.</p></div>
+<div><h2>Per tornare indietro</h2><p>Tocca Scollega dentro Largo, oppure togli il permesso dai <a href="https://myaccount.google.com/connections">collegamenti del tuo account Google</a>.</p></div>
+</div></div></section></main>
+<a class="fondo nero" href="../#installa" aria-label="Fai largo: installa l'app"><span class="parola"><span>Fai largo</span></span></a>
+<footer class="nero"><a href="../">Torna a Largo</a><a href="https://github.com/GabryOsas/Largo/issues">Segnala un problema</a></footer>
+</body>
+</html>

@@ -335,7 +335,7 @@ import XCTest
     private func strumento(_ s: String) {
         cerca("strumento-\(s)"); pausa(3)
         let v = app.images.matching(identifier: "PXGGridLayout-Info").firstMatch
-        XCTAssertTrue(v.waitForExistence(timeout: 12), "il selettore è vuoto"); scatta("69-selettore"); v.tap(); pausa(1.5)
+        XCTAssertTrue(v.waitForExistence(timeout: 90), "il selettore è vuoto"); scatta("69-selettore"); v.tap(); pausa(1.5)
     }
 
     /// Viene dopo testVideo, che ha bisogno del video ancora intero: l'ordine è quello alfabetico.

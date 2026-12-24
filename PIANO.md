@@ -150,6 +150,8 @@ Le schermate si guardano con `strumenti/foglio.py` (tutte, dopo una prova) e `st
 7. Una scelta si vede subito: Tieni toglie la foto dalla lista all'istante e accanto c'è Annulla. Le schermate leggono `Libreria.scelta`, mai `decisioni` (che non avvisa SwiftUI: il cestino restava fermo finché non lo si riapriva).
 8. Rete solo per scaricare da iCloud una foto o un video da mostrare o comprimere e, se li colleghi, per parlare con Google. Nessun server di mezzo.
 9. Posta e file: sempre nel cestino, mai eliminazione definitiva. Il codice non contiene nessuna chiamata che elimini per sempre o che invii posta. Dove il cestino non c'è, non si elimina.
+10. Le righe non si spostano sotto il dito: l'avanzamento dell'analisi occupa il posto della frase, non una riga in più. Sotto "Fai largo" le righe nuove entrano solo quando si trova qualcosa.
+11. Quello che serve solo a far bella la schermata finale non fa aspettare chi elimina: mezzo secondo, poi si va avanti.
 
 ## 7. Fonti
 

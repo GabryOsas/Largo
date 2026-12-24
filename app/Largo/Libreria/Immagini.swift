@@ -37,6 +37,18 @@ enum Immagini {
         }
     }
 
+    /// Miniature subito, da mostrare mentre le foto se ne vanno: dopo l'eliminazione non si possono più chiedere.
+    static func miniature(_ a: [PHAsset], lato: CGFloat) async -> [UIImage] {
+        await withCheckedContinuation { c in
+            coda.addOperation {
+                let o = PHImageRequestOptions(); o.isSynchronous = true; o.deliveryMode = .fastFormat; o.resizeMode = .fast
+                var r: [UIImage] = []
+                for x in a { gestore.requestImage(for: x, targetSize: CGSize(width: lato, height: lato), contentMode: .aspectFill, options: o) { i, _ in if let i { r.append(i) } } }
+                c.resume(returning: r)
+            }
+        }
+    }
+
     /// Immagine intera alla massima qualità, per gli strumenti.
     static func intera(_ a: PHAsset, lato: CGFloat = 4096) async throws -> UIImage {
         let o = PHImageRequestOptions()
@@ -69,7 +81,7 @@ struct Foto: View {
                 if let immagine {
                     if riempi { ritaglio(immagine, g.size) } else { Image(uiImage: immagine).resizable().scaledToFit().frame(width: g.size.width, height: g.size.height) }
                 } else {
-                    Rectangle().fill(Color(.secondarySystemFill))
+                    Rectangle().fill(Color.inchiostro.opacity(0.12))
                 }
             }
             .frame(width: g.size.width, height: g.size.height)
@@ -92,7 +104,7 @@ struct Foto: View {
     }
 
     private func carica(_ s: CGSize) async {
-        guard let id, let a = libreria.asset[id], s.width > 1, s.height > 1 else { immagine = nil; mostrata = nil; return }
+        guard let id, let a = libreria.asset[id], s.width > 1, s.height > 1 else { if id == nil || mostrata != id { immagine = nil; mostrata = nil }; return }
         if mostrata != id { immagine = nil }
         for await i in Immagini.flusso(a, pixel: CGSize(width: s.width * densita * scala, height: s.height * densita * scala), riempi: riempi) {
             if Task.isCancelled { return }

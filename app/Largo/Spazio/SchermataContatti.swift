@@ -6,38 +6,39 @@ struct SchermataContatti: View {
     @State private var rubrica = Rubrica()
     /// I doppioni in attesa di conferma.
     @State private var daUnire: [Doppione] = []
+    @Environment(\.dismiss) private var esci
 
     var body: some View {
         List {
             switch rubrica.stato {
-            case .daChiedere:
-                vuoto("Trova i contatti doppi", "person.2", "Largo confronta numeri, email e nomi. Prima di unire salva sempre una copia della rubrica.") { Button("Continua") { Task { await rubrica.apri() } }.buttonStyle(.glassProminent).controlSize(.large) }
-            case .negato:
-                vuoto("Largo non vede i contatti", "person.crop.circle.badge.xmark", "In Impostazioni tocca Contatti e consenti l'accesso completo.") { Link("Apri Impostazioni", destination: URL(string: UIApplication.openSettingsURLString)!).buttonStyle(.glassProminent).controlSize(.large) }
-            case .legge:
-                HStack(spacing: 12) { ProgressView(); Text("Leggo la rubrica").foregroundStyle(.secondary) }
-            case .pronto where rubrica.doppioni.isEmpty:
-                vuoto("Nessun doppione", "checkmark", "\(Formati.quanti(rubrica.quanti, "contatto controllato", "contatti controllati")).") { EmptyView() }
+            case .daChiedere: vuoto("Contatti doppi", "Largo confronta numeri, email e nomi. Prima di unire salva sempre una copia della rubrica.")
+            case .negato: vuoto("Non vedo", "Largo non vede i contatti. In Impostazioni tocca Contatti e consenti l'accesso completo.")
+            case .legge: Text("Leggo la rubrica").voceElenco()
+            case .pronto where rubrica.doppioni.isEmpty: vuoto("Nessun doppione", "\(Formati.quanti(rubrica.quanti, "contatto controllato", "contatti controllati")).")
             case .pronto:
                 let certi = rubrica.doppioni.filter { $0.certezza == .certo }, forse = rubrica.doppioni.filter { $0.certezza == .soloNome }
-                if !certi.isEmpty { Section { ForEach(certi) { riga($0) } } header: { Text("Stesso numero o email") } }
-                if !forse.isEmpty { Section { ForEach(forse) { riga($0) } } header: { Text("Solo lo stesso nome") } footer: { Text("Potrebbero essere persone diverse: guardale una per una.") } }
+                if !certi.isEmpty { Section { ForEach(certi) { riga($0).voceElenco() } } header: { testata("Stesso numero o email", nil) } }
+                if !forse.isEmpty { Section { ForEach(forse) { riga($0).voceElenco() } } header: { testata("Solo lo stesso nome", "Potrebbero essere persone diverse: guardale una per una.") } }
             }
-            if let c = rubrica.copia { Section { ShareLink("Condividi la copia della rubrica", item: c) } footer: { Text("Salvata prima dell'unione. Si apre con Contatti e ripristina ogni scheda.") } }
+            if let c = rubrica.copia { VStack(alignment: .leading, spacing: 0) { ShareLink(item: c) { Text("Condividi la copia della rubrica").comando() }; Text("Salvata prima dell'unione. Si apre con Contatti e ripristina ogni scheda.").didascalia() }.voceElenco() }
         }
-        .headerProminence(.increased)
-        .navigationTitle("Contatti doppi").navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .tabBar)
-        .safeAreaBar(edge: .bottom) {
+        .elenco()
+        .fondo {
             let certi = rubrica.doppioni.filter { $0.certezza == .certo }
-            if certi.count > 1 { PulsanteGrande("Unisci i \(certi.count) sicuri", lavora: rubrica.lavora) { daUnire = certi }.modifier(chiede(certi)).padding(.horizontal, Misure.margine).padding(.vertical, 10) }
+            if rubrica.stato == .daChiedere { Lastra("Continua") { Task { await rubrica.apri() } } }
+            else if rubrica.stato == .negato { Lastra("Apri Impostazioni") { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } } }
+            else if certi.count > 1 { Lastra("Unisci i \(certi.count) sicuri", lavora: rubrica.lavora) { daUnire = certi }.modifier(chiede(certi)) }
         }
+        .pagina("Contatti doppi", indietro: "Spazio", torna: { esci() })
         .alert(rubrica.esito ?? "", isPresented: Binding(get: { rubrica.esito != nil }, set: { if !$0 { rubrica.esito = nil } })) { Button("OK") {} }
         .task { await rubrica.controlla() }
     }
 
-    private func vuoto(_ t: String, _ i: String, _ d: String, @ViewBuilder _ b: () -> some View) -> some View {
-        ContentUnavailableView { Label(t, systemImage: i) } description: { Text(d) } actions: { b() }.listRowBackground(Color.clear).listRowSeparator(.hidden).padding(.top, 50)
+    private func vuoto(_ t: String, _ d: String) -> some View { Libero(t, d).padding(.horizontal, -Misure.margine).voceElenco().listRowSeparator(.hidden) }
+
+    private func testata(_ t: String, _ s: String?) -> some View {
+        VStack(alignment: .leading, spacing: 2) { Text(t).font(.subheadline.weight(.bold)).accessibilityAddTraits(.isHeader); if let s { Text(s).font(.footnote.weight(.medium)) } }
+            .foregroundStyle(Color.inchiostro).frame(maxWidth: .infinity, minHeight: Misure.testata, alignment: .leading).padding(.horizontal, Misure.margine).background(Color.carta).listRowInsets(EdgeInsets()).textCase(nil)
     }
 
     private func chiede(_ d: [Doppione]) -> Conferma {
@@ -61,17 +62,17 @@ struct SchermataContatti: View {
         return VStack(alignment: .leading, spacing: 10) {
             ForEach(Array(d.persone.enumerated()), id: \.element.id) { i, p in
                 VStack(alignment: .leading, spacing: 1) {
-                    HStack { Text(p.completo).font(.body.weight(i == 0 ? .semibold : .regular)); Spacer(); Text(i == 0 ? "Resta" : "Si unisce").font(.footnote).foregroundStyle(.secondary) }
-                    Text((p.telefoni + p.email).joined(separator: ", ")).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                    HStack { Text(p.completo).font(.body.weight(i == 0 ? .semibold : .regular)); Spacer(); Text(i == 0 ? "Resta" : "Si unisce").font(.footnote.weight(.medium)) }
+                    Text((p.telefoni + p.email).joined(separator: ", ")).font(.subheadline).lineLimit(2)
                 }
             }
             HStack {
                 let n = m.telefoni.count + m.email.count
-                Text(n == 0 ? "Nessun recapito nuovo" : "Aggiunge \((m.telefoni + m.email).joined(separator: ", "))").font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                Text(n == 0 ? "Nessun recapito nuovo" : "Aggiunge \((m.telefoni + m.email).joined(separator: ", "))").font(.footnote.weight(.medium)).lineLimit(2)
                 Spacer()
-                Button("Unisci") { daUnire = [d] }.buttonStyle(.bordered).buttonBorderShape(.capsule).disabled(rubrica.lavora).modifier(chiede([d]))
+                Comando("Unisci") { daUnire = [d] }.disabled(rubrica.lavora).modifier(chiede([d]))
             }
-        }.padding(.vertical, 6)
+        }
     }
 }
 

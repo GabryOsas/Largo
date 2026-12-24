@@ -22,30 +22,26 @@ struct SchermataComprimi: View {
 
     var body: some View {
         let u = utili
-        NavigationStack {
-            VStack(spacing: 0) {
-                if let esito { fine(esito) } else {
-                    anteprima.frame(maxWidth: .infinity, maxHeight: .infinity)
-                    VStack(alignment: .leading, spacing: 18) {
-                        cifre(u)
-                        Picker("Risoluzione", selection: $qualita) { ForEach(Compressore.Qualita.allCases) { Text($0.nome).tag($0) } }.pickerStyle(.segmented).disabled(passo != nil)
-                        if let passo {
-                            VStack(alignment: .leading, spacing: 8) {
-                                ProgressView(value: (Double(passo.quale) + passo.quota) / Double(max(1, u.count))).tint(.primary)
-                                HStack { Text("Video \(min(passo.quale + 1, u.count)) di \(u.count). Lascia Largo aperto.").foregroundStyle(.secondary); Spacer(); Button("Interrompi") { lavoro?.cancel() } }.font(.subheadline)
-                            }.frame(minHeight: 72)
-                        } else {
-                            VStack(spacing: 8) {
-                                PulsanteGrande(u.isEmpty ? "Sono già leggeri" : "Comprimi \(Formati.elementi(foto: 0, video: u.count))") { comprimi(u) }.disabled(u.isEmpty).accessibilityIdentifier("avvia-comprimi")
-                                Text("Data, luogo e album restano. Alla fine iOS ti chiede di eliminare gli originali.").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: .infinity)
-                            }
-                        }
-                    }.padding(.horizontal, Misure.margine).padding(.top, 18).padding(.bottom, 10)
-                }
+        VStack(spacing: 0) {
+            if let esito { fine(esito) } else {
+                anteprima.frame(maxWidth: .infinity, maxHeight: .infinity)
+                VStack(alignment: .leading, spacing: 14) {
+                    cifre(u)
+                    Picker("Risoluzione", selection: $qualita) { ForEach(Compressore.Qualita.allCases) { Text($0.nome).tag($0) } }.pickerStyle(.segmented).disabled(passo != nil)
+                    if let passo {
+                        Avanzamento(quota: (Double(passo.quale) + passo.quota) / Double(max(1, u.count)))
+                        HStack { Text("Video \(min(passo.quale + 1, u.count)) di \(u.count). Lascia Largo aperto."); Spacer(); Comando("Interrompi") { lavoro?.cancel() } }.font(.subheadline.weight(.medium))
+                    } else {
+                        Text("Data, luogo e album restano. Alla fine iOS ti chiede di eliminare gli originali.").didascalia().frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }.padding(.horizontal, Misure.margine).padding(.top, 16).padding(.bottom, 14)
             }
-            .navigationTitle("Comprimi").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") { esci() }.tint(.primary).disabled(passo != nil) } }
         }
+        .fondo {
+            if esito != nil { Lastra("Fine") { esci() } }
+            else if passo == nil { Lastra(u.isEmpty ? "Sono già leggeri" : "Comprimi \(Formati.elementi(foto: 0, video: u.count))") { comprimi(u) }.disabled(u.isEmpty).accessibilityIdentifier("avvia-comprimi") }
+        }
+        .pagina("Comprimi", indietro: passo == nil ? "Chiudi" : nil, id: "comprimi-chiudi", torna: { esci() })
         .interactiveDismissDisabled(passo != nil)
         .task(id: qualita) { await campione() }
         .onDisappear { lavoro?.cancel() }
@@ -54,37 +50,38 @@ struct SchermataComprimi: View {
 
     @ViewBuilder private var anteprima: some View {
         ZStack {
-            Color.black
+            Color.inchiostro.opacity(0.1)
             if let prima { if let dopo { Confronto(prima: prima, dopo: dopo) } else { 
                 Image(uiImage: prima).resizable().scaledToFit()
                 if campioneMancato { Targa("Anteprima non disponibile") }
-                else { ProgressView().tint(.white).padding(14).glassEffect(.regular, in: .circle).accessibilityLabel("Preparo l'anteprima") }
+                else { Targa("Preparo l'anteprima") }
             } } else if let id = ids.first { Foto(id: id, riempi: false) }
-            if prima == nil { ProgressView().tint(.white) }
+            if prima == nil { Targa("Apro il video") }
         }
     }
 
     private func cifre(_ u: [Voce]) -> some View {
         let a = u.reduce(Int64(0)) { $0 + $1.peso }, b = u.reduce(Int64(0)) { $0 + Compressore.previsto($1, qualita) }
-        return HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 0) { Text("Da").font(.footnote).foregroundStyle(.secondary); Text(Formati.byte(a)).font(.largo(.title2)) }
-            Spacer()
-            VStack(alignment: .leading, spacing: 0) { Text("A circa").font(.footnote).foregroundStyle(.secondary); Text(Formati.byte(b)).font(.largo(.title2)) }
-            Spacer()
-            VStack(alignment: .leading, spacing: 0) { Text("Recuperi").font(.footnote).foregroundStyle(.secondary); Text(Formati.byte(max(0, a - b))).font(.largo(.title2)) }
-        }.lineLimit(1).minimumScaleFactor(0.6).contentTransition(.numericText()).animation(.quieta, value: qualita).accessibilityElement(children: .combine)
+        // Le due parole sono larghe quanto pesano: scegliendo la risoluzione si vede quanto si stringe.
+        let larga = Misure.piena * 0.62, dopo = max(Misure.stretta * 0.42, larga * CGFloat(Double(b) / Double(max(1, a))))
+        return VStack(alignment: .leading, spacing: 10) {
+            misura(Formati.byte(a), "adesso", larga)
+            misura(Formati.byte(b), "circa, \(Formati.byte(max(0, a - b))) in meno", dopo)
+        }.animation(.gesto, value: qualita).accessibilityElement(children: .ignore).accessibilityLabel("Da \(Formati.byte(a)) a circa \(Formati.byte(b)). Recuperi \(Formati.byte(max(0, a - b)))")
+    }
+
+    private func misura(_ t: String, _ s: String, _ larga: CGFloat) -> some View {
+        HStack(alignment: .bottom, spacing: 12) { Parola(t).fill(Color.inchiostro).frame(width: larga, height: 30); Text(s).font(.subheadline.weight(.medium)).lineLimit(1).minimumScaleFactor(0.7).contentTransition(.numericText()); Spacer(minLength: 0) }
     }
 
     private func fine(_ e: Esito) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 14) {
+            Scritta(testo: Formati.byte(e.prima - e.dopo), larga: Misure.piena, alta: 74).padding(.top, 18)
+            Text("in meno, \(Formati.elementi(foto: 0, video: e.video)) da \(Formati.byte(e.prima)) a \(Formati.byte(e.dopo))").font(.title3.weight(.semibold)).accessibilityLabel("\(Formati.byte(e.prima - e.dopo)) in meno")
+            if e.saltati > 0 { Text(e.saltati == 1 ? "Un video è rimasto com'era: comprimerlo non conveniva." : "\(e.saltati) video sono rimasti com'erano: comprimerli non conveniva.") }
+            Text("Gli originali sono in Eliminati di recente: svuotalo da Foto per avere subito lo spazio.")
             Spacer()
-            Text(Formati.byte(e.prima - e.dopo)).font(.largo(56, .black)).lineLimit(1).minimumScaleFactor(0.5)
-            Text("in meno, \(Formati.elementi(foto: 0, video: e.video)) da \(Formati.byte(e.prima)) a \(Formati.byte(e.dopo))").font(.title3)
-            if e.saltati > 0 { Text(e.saltati == 1 ? "Un video è rimasto com'era: comprimerlo non conveniva." : "\(e.saltati) video sono rimasti com'erano: comprimerli non conveniva.").foregroundStyle(.secondary) }
-            Text("Gli originali sono in Eliminati di recente: svuotalo da Foto per avere subito lo spazio.").foregroundStyle(.secondary)
-            Spacer()
-            PulsanteGrande("Fine") { esci() }
-        }.padding(.horizontal, 28).padding(.bottom, 10).frame(maxWidth: .infinity, alignment: .leading)
+        }.font(.body.weight(.medium)).padding(.horizontal, Misure.margine).frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// Comprime davvero un secondo del video più pesante, così l'anteprima non è una promessa.
@@ -165,9 +162,9 @@ struct Confronto: View {
                 Image(uiImage: dopo).resizable().frame(width: w, height: h).scaleEffect(zoom)
                 Image(uiImage: prima).resizable().frame(width: w, height: h).scaleEffect(zoom)
                     .mask(alignment: .leading) { Rectangle().frame(width: w * taglio) }
-                Rectangle().fill(.white).frame(width: 2, height: h).offset(x: w * (taglio - 0.5)).shadow(color: .black.opacity(0.4), radius: 3)
-                Image(systemName: "chevron.left.chevron.right").font(.footnote.weight(.bold)).foregroundStyle(.white).frame(width: 44, height: 44)
-                    .glassEffect(.regular.interactive(), in: .circle).offset(x: w * (taglio - 0.5))
+                Rectangle().fill(Color.lastra).frame(width: 4, height: h).offset(x: w * (taglio - 0.5))
+                Rectangle().fill(Color.lastra).frame(width: 28, height: 56).overlay { HStack(spacing: 5) { ForEach(0..<2, id: \.self) { _ in Rectangle().fill(Color.sullaLastra).frame(width: 3, height: 24) } } }.padding(.horizontal, 8).contentShape(.rect)
+                    .offset(x: w * (taglio - 0.5))
                     .gesture(DragGesture(coordinateSpace: .named("confronto")).onChanged { v in taglio = min(0.98, max(0.02, (v.location.x - (g.size.width - w) / 2) / w)) })
                     .accessibilityElement().accessibilityLabel("Confronto").accessibilityValue("\(Int(taglio * 100)) per cento").accessibilityAdjustableAction { taglio = min(0.98, max(0.02, taglio + ($0 == .increment ? 0.1 : -0.1))) }
                 HStack { Targa(etichette.0).opacity(taglio > 0.2 ? 1 : 0); Spacer(); Targa(etichette.1).opacity(taglio < 0.8 ? 1 : 0) }
@@ -179,11 +176,4 @@ struct Confronto: View {
             .coordinateSpace(.named("confronto"))
         }.accessibilityElement(children: .contain).accessibilityIdentifier("confronto")
     }
-}
-
-/// Una parola sopra un'immagine. Il fondo scuro serve: su una foto chiara il testo bianco sparisce anche con l'ombra.
-private struct Targa: View {
-    var testo: String
-    init(_ testo: String) { self.testo = testo }
-    var body: some View { Text(testo).font(.footnote.weight(.semibold)).foregroundStyle(.white).padding(.horizontal, 7).padding(.vertical, 3).background(.black.opacity(0.5), in: .rect(cornerRadius: 6)) }
 }

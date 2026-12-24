@@ -2,6 +2,7 @@ import SwiftUI
 
 /// iOS non permette a un'app di toccare i dati delle altre: qui ci sono i passaggi esatti e il pulsante per arrivarci.
 struct SchermataGuida: View {
+    @Environment(\.dismiss) private var esci
     private struct Voce: Identifiable { var id: String { nome }; var nome: String, dove: String, passi: [String], nota: String?, apri: String?, sempre = false }
 
     private static let voci: [Voce] = [
@@ -17,17 +18,20 @@ struct SchermataGuida: View {
     ]
 
     var body: some View {
-        List {
-            ForEach(Self.voci.filter { v in v.sempre || (v.apri.flatMap(URL.init).map { UIApplication.shared.canOpenURL($0) } ?? false) }) { v in
-                Section {
-                    ForEach(Array(v.passi.enumerated()), id: \.offset) { i, p in
-                        HStack(alignment: .firstTextBaseline, spacing: 14) { Text("\(i + 1)").font(.headline).foregroundStyle(.secondary).monospacedDigit().frame(width: 14); Text(p) }.accessibilityElement(children: .combine)
-                    }
-                    if let a = v.apri, let u = URL(string: a) { Link("Apri \(v.nome)", destination: u).font(.body) }
-                } header: { Text(v.nome) } footer: { if let n = v.nota { Text(n) } }.headerProminence(.increased)
-            }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("iOS non lascia toccare i dati delle altre app. Ecco dove sono.").font(.subheadline.weight(.medium)).padding(.top, 8)
+                ForEach(Self.voci.filter { v in v.sempre || (v.apri.flatMap(URL.init).map { UIApplication.shared.canOpenURL($0) } ?? false) }) { v in
+                    VStack(alignment: .leading, spacing: 12) {
+                        Scritta(testo: v.nome, larga: Misure.stretta * 1.35, alta: 34).padding(.bottom, 2)
+                        ForEach(Array(v.passi.enumerated()), id: \.offset) { i, p in Passo(numero: i + 1, testo: p) }
+                        if let n = v.nota { Text(n).didascalia() }
+                        if let a = v.apri, let u = URL(string: a) { Link(destination: u) { Text("Apri \(v.nome)").comando() } }
+                    }.padding(.top, 34).accessibilityElement(children: .contain).accessibilityLabel(v.nome)
+                }
+            }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Misure.margine).padding(.bottom, 28)
         }
-        .navigationTitle("Le altre app").navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .tabBar)
+        .scrollIndicators(.hidden)
+        .pagina("Le altre app", indietro: "Spazio", torna: { esci() })
     }
 }

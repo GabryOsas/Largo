@@ -1,45 +1,38 @@
 import SwiftUI
 import Nucleo
 
-/// La casa: le foto di oggi, due modi veloci per cominciare, gli album e tutti i mesi.
+/// La casa: le foto di oggi, i modi veloci per cominciare, gli album e tutti i mesi. Una riga per cosa, larga quanto è già fatta.
 struct SchermataFoto: View {
     var spazio: Namespace.ID
     @Environment(Libreria.self) private var libreria
     @Environment(Navigatore.self) private var guida
     @Environment(Preferenze.self) private var prefs
-    @Environment(\.dynamicTypeSize) private var corpo
     @State private var daCapo: Fascia?
+    @State private var percorso = NavigationPath()
 
     var body: some View {
         @Bindable var guida = guida
-        NavigationStack {
+        NavigationStack(path: $percorso) {
             Group {
                 if libreria.pronta, libreria.tutte.isEmpty {
-                    ContentUnavailableView("Nessuna foto", systemImage: "photo.on.rectangle", description: Text(libreria.permesso == .limitato ? "Scegli quali foto mostrare a Largo in Impostazioni." : "Le foto che scatti appariranno qui."))
+                    Libero("Vuoto", libreria.permesso == .limitato ? "Scegli quali foto mostrare a Largo in Impostazioni." : "Le foto che scatti appariranno qui.").frame(maxHeight: .infinity, alignment: .top)
                 } else {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 0) {
-                            VStack(spacing: Misure.spazio) {
-                                Oggi(spazio: spazio)
-                                scorciatoie
-                                if !libreria.dopo.isEmpty { sospese }
-                                if libreria.permesso == .limitato { Limitato() }
-                            }.padding(.horizontal, Misure.margine).padding(.top, 8)
+                            oggi
+                            veloci
+                            if libreria.permesso == .limitato { Limitato() }
                             if !libreria.album.isEmpty { album }
                             mesi
-                        }.padding(.bottom, 24)
+                        }.padding(.bottom, Misure.barra * 2 + 24)
                     }
-                    .accessibilityIdentifier("casa")
+                    .scrollIndicators(.hidden).accessibilityIdentifier("casa")
                 }
             }
-            .navigationTitle("Foto").toolbarTitleDisplayMode(.inlineLarge)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { guida.impostazioni = true } label: { Label("Impostazioni", systemImage: "gearshape") }.tint(.primary).accessibilityIdentifier("impostazioni")
-                }
-            }
-            .navigationDestination(for: Tutti.self) { _ in TuttiGliAlbum(spazio: spazio) }
+            .pagina(sinistra: data) { Comando("Impostazioni") { guida.impostazioni = true }.accessibilityIdentifier("impostazioni") }
+            .navigationDestination(for: Tutti.self) { _ in TuttiGliAlbum(spazio: spazio) { percorso.removeLast() } }
         }
+        .onChange(of: percorso.isEmpty) { _, vuoto in guida.dentro = !vuoto }
     }
 
     private struct Tutti: Hashable {}
@@ -48,59 +41,45 @@ struct SchermataFoto: View {
 
     // MARK: Per cominciare
 
-    private var scorciatoie: some View {
-        let disposte = corpo.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Misure.spazio)) : AnyLayout(HStackLayout(spacing: Misure.spazio))
-        return disposte {
-            scorciatoia("Recenti", libreria.recenti.isEmpty ? "Tutto visto" : "\(Formati.numero(libreria.recenti.count)) da vedere", libreria.recenti.first ?? libreria.voci.first?.id) { apri(.recenti) }
-                .matchedTransitionSource(id: "recenti", in: spazio).accessibilityIdentifier("recenti")
-            scorciatoia("A caso", "30 per volta", casuale) { apri(.caso) }
-                .matchedTransitionSource(id: "caso", in: spazio).accessibilityIdentifier("caso")
+    private var data: String { Date().giornoMese + (libreria.serieAttuale > 1 ? ", \(libreria.serieAttuale) giorni di fila" : "") }
+
+    /// La prima cosa che si vede: le foto scattate oggi negli anni passati.
+    private var oggi: some View {
+        let quante = libreria.giorno.reduce(0) { $0 + $1.voci.count }, anni = libreria.giorno.map(\.anno)
+        let copertina = Raccolte.copertina(libreria.giorno.flatMap(\.voci), libreria.archivio.analisi) ?? libreria.fasce.first?.copertina
+        let sotto = quante == 0 ? "Niente dagli anni passati" : libreria.giornoFatto ? "Fatto. Ci rivediamo domani." : "\(Formati.numero(quante)) foto " + (anni.count == 1 ? "del \(anni[0])" : "dal \(anni.last!) al \(anni[0])")
+        return Button { guida.mazzo = Mazzo(quante > 0 ? .giorno : .caso, libreria) } label: {
+            RigaLarga(parola: "Oggi", sotto: sotto, quota: quante > 0 && !libreria.giornoFatto ? 0 : 1, foto: copertina.map { [$0] } ?? [], grande: true, sorgente: (quante > 0 ? "giorno" : "caso-eroe", spazio), nome: "In questo giorno")
+        }.buttonStyle(Premuta()).disabled(libreria.voci.isEmpty).accessibilityIdentifier("giorno")
+    }
+
+    @ViewBuilder private var veloci: some View {
+        let r = libreria.recenti
+        Button { apri(.recenti) } label: { RigaLarga(parola: "Recenti", sotto: r.isEmpty ? "Tutto visto" : "\(Formati.numero(r.count)) da vedere", quota: r.isEmpty ? 1 : 0, foto: Array(r.prefix(3)), sorgente: ("recenti", spazio)) }
+            .buttonStyle(Premuta()).accessibilityIdentifier("recenti")
+        Button { apri(.caso) } label: { RigaLarga(parola: "A caso", sotto: "30 per volta", foto: casuali, sorgente: ("caso", spazio)) }
+            .buttonStyle(Premuta()).accessibilityIdentifier("caso")
+        if !libreria.dopo.isEmpty {
+            Button { apri(.dopo) } label: { RigaLarga(parola: "Da decidere", sotto: "\(Formati.numero(libreria.dopo.count)) da parte", foto: Array(libreria.dopo.suffix(3).reversed()), sorgente: ("dopo", spazio)) }
+                .buttonStyle(Premuta()).accessibilityIdentifier("da-decidere")
         }
     }
 
-    private func scorciatoia(_ t: String, _ s: String, _ copertina: String?, _ azione: @escaping () -> Void) -> some View {
-        Button(action: azione) {
-            CartaFoto(copertina: copertina, velo: 0.78) { VStack(alignment: .leading, spacing: 1) { Text(t).font(.title3.bold()); Text(s).font(.subheadline) }.lineLimit(1).minimumScaleFactor(0.8) }.frame(height: 136)
-        }.buttonStyle(Premuta())
-    }
-
-    private var sospese: some View {
-        Button { apri(.dopo) } label: {
-            HStack(spacing: 14) {
-                Miniatura(id: libreria.dopo.last)
-                VStack(alignment: .leading, spacing: 1) { Text("Da decidere").font(.headline); Text("\(Formati.quanti(libreria.dopo.count, "foto messa", "foto messe")) da parte").font(.subheadline).foregroundStyle(.secondary) }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-            }
-            .padding(12).background(Color(.secondarySystemBackground), in: .rect(cornerRadius: Misure.angolo, style: .continuous)).contentShape(.rect)
-        }.buttonStyle(Premuta()).matchedTransitionSource(id: "dopo", in: spazio).accessibilityIdentifier("da-decidere")
-    }
-
-    /// Cambia una volta al giorno, non a ogni ridisegno.
-    private var casuale: String? {
-        guard !libreria.voci.isEmpty else { return nil }
-        let k = Int(Date().timeIntervalSince1970 / 86_400) &* 7919
+    /// Cambiano una volta al giorno, non a ogni ridisegno.
+    private var casuali: [String] {
         let buone = libreria.fasce.compactMap(\.copertina)
-        return buone.isEmpty ? libreria.voci[k % libreria.voci.count].id : buone[k % buone.count]
+        guard !buone.isEmpty else { return Array(libreria.voci.prefix(2).map(\.id)) }
+        let k = Int(Date().timeIntervalSince1970 / 86_400) &* 7919
+        return buone.count < 2 ? buone : [buone[k % buone.count], buone[(k + 1) % buone.count]]
     }
 
     // MARK: Album
 
-    private var album: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            TitoloSezione("Album") {
-                if libreria.album.count > 3 { NavigationLink("Mostra tutti", value: Tutti()).font(.body).accessibilityIdentifier("tutti-album") }
-            }
-            ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: Misure.spazio) {
-                    ForEach(libreria.album.prefix(12)) { a in
-                        Button { apri(.album(a.id, a.titolo)) } label: { Tessera(copertina: a.copertina, nome: a.titolo, sotto: Formati.numero(a.quante)).frame(width: corpo.isAccessibilitySize ? 190 : 142) }
-                            .buttonStyle(Premuta()).matchedTransitionSource(id: a.id, in: spazio)
-                    }
-                }.scrollTargetLayout()
-            }
-            .scrollIndicators(.hidden).contentMargins(.horizontal, Misure.margine, for: .scrollContent).scrollTargetBehavior(.viewAligned)
-        }.padding(.top, 32)
+    @ViewBuilder private var album: some View {
+        TitoloSezione("Album") {
+            if libreria.album.count > 3 { Comando("Mostra tutti") { percorso.append(Tutti()) }.accessibilityIdentifier("tutti-album") }
+        }.padding(.top, 8)
+        ForEach(libreria.album.prefix(3)) { RigaAlbum(album: $0, spazio: spazio) }
     }
 
     // MARK: Mesi
@@ -114,48 +93,37 @@ struct SchermataFoto: View {
     }
 
     @ViewBuilder private var mesi: some View {
-        @Bindable var prefs = prefs
-        TitoloSezione("Mesi") {
-            Menu {
-                Picker("Ordina i mesi", selection: $prefs.ordineMesi.animation(.quieta)) {
-                    Text("Per data").tag(Preferenze.Ordine.data); Text("Per spazio occupato").tag(Preferenze.Ordine.peso); Text("Per numero di foto").tag(Preferenze.Ordine.numero)
-                }.pickerStyle(.inline)
-                Picker("Dentro il mese", selection: $prefs.primaLeVecchie) { Text("Dalla più vecchia").tag(true); Text("Dalla più recente").tag(false) }.pickerStyle(.inline)
-            } label: {
-                HStack(spacing: 4) { Text(prefs.ordineMesi == .data ? "Per data" : prefs.ordineMesi == .peso ? "Per spazio" : "Per numero"); Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)) }
-            }.accessibilityIdentifier("ordina")
-        }.padding(.top, 32)
         if prefs.ordineMesi == .data {
-            let anni = Dictionary(grouping: ordinate, by: \.mese.anno)
+            let anni = Dictionary(grouping: ordinate, by: \.mese.anno), ultimo = anni.keys.max()
             ForEach(anni.keys.sorted(by: >), id: \.self) { a in
-                let f = anni[a] ?? []
-                HStack(alignment: .firstTextBaseline) {
-                    Text(String(a)).font(.headline)
-                    Spacer()
-                    Text("\(Formati.numero(f.reduce(0) { $0 + $1.voci.count })) foto, \(Peso.testo(f.reduce(0) { $0 + $1.byte }, esatto: f.allSatisfy(\.pesoEsatto)))").font(.subheadline).foregroundStyle(.secondary)
-                }
-                .padding(.horizontal, Misure.margine).padding(.top, a == anni.keys.max() ? 14 : 30).padding(.bottom, 10)
-                .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
-                griglia(f, conAnno: false)
+                TitoloSezione(String(a)) { if a == ultimo { ordina } }.padding(.top, 8)
+                ForEach(anni[a] ?? []) { fascia($0, conAnno: false) }
             }
-        } else { griglia(ordinate, conAnno: true).padding(.top, 14) }
+        } else {
+            TitoloSezione("Mesi") { ordina }.padding(.top, 8)
+            ForEach(ordinate) { fascia($0, conAnno: true) }
+        }
     }
 
-    private func griglia(_ f: [Fascia], conAnno: Bool) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Misure.spazio, alignment: .top), count: corpo.isAccessibilitySize ? 1 : 2), spacing: 20) {
-            ForEach(f) { fascia($0, conAnno: conAnno) }
-        }.padding(.horizontal, Misure.margine)
+    private var ordina: some View {
+        @Bindable var prefs = prefs
+        return Menu {
+            Picker("Ordina i mesi", selection: $prefs.ordineMesi.animation(.quieta)) {
+                Text("Per data").tag(Preferenze.Ordine.data); Text("Per spazio occupato").tag(Preferenze.Ordine.peso); Text("Per numero di foto").tag(Preferenze.Ordine.numero)
+            }.pickerStyle(.inline)
+            Picker("Dentro il mese", selection: $prefs.primaLeVecchie) { Text("Dalla più vecchia").tag(true); Text("Dalla più recente").tag(false) }.pickerStyle(.inline)
+        } label: { Text(prefs.ordineMesi == .data ? "Per data" : prefs.ordineMesi == .peso ? "Per spazio" : "Per numero").comando() }
+            .buttonStyle(.plain).accessibilityIdentifier("ordina")
     }
 
     private func fascia(_ f: Fascia, conAnno: Bool) -> some View {
-        let n = f.voci.count
+        let n = f.voci.count, resta = f.voci.lazy.filter { $0 != f.copertina && libreria.scelta($0) == .nessuna }.prefix(2)
         return Button { if f.finita { daCapo = f } else { apri(.mese(f.mese)) } } label: {
-            Tessera(copertina: f.copertina, nome: Formati.mese(f.mese.mese) + (conAnno ? " \(String(f.mese.anno))" : ""),
-                    sotto: f.finita ? "Finito" : f.decise > 0 ? "Restano \(Formati.numero(n - f.decise)) di \(Formati.numero(n))" : "\(Formati.numero(n)) foto, \(Formati.byte(f.byte))",
-                    avanzamento: f.decise > 0 ? f.avanzamento : nil, finita: f.finita)
+            RigaLarga(parola: Formati.mese(f.mese.mese),
+                      sotto: ((conAnno ? "\(String(f.mese.anno)), " : "") + (f.finita ? "finito" : f.decise > 0 ? "restano \(Formati.numero(n - f.decise)) di \(Formati.numero(n))" : "\(Formati.numero(n)) foto, \(Formati.byte(f.byte))")).iniziale,
+                      quota: f.finita ? 1 : f.avanzamento * 0.94, foto: f.finita ? [] : [f.copertina].compactMap { $0 } + resta, sorgente: (f.id, spazio))
         }
         .buttonStyle(Premuta())
-        .matchedTransitionSource(id: f.id, in: spazio)
         .accessibilityIdentifier("mese-\(f.id)")
         // La domanda nasce dal mese toccato, non dal centro dello schermo.
         .confirmationDialog("\(Formati.mese(f.mese.mese)) \(String(f.mese.anno)) è finito", isPresented: Binding(get: { daCapo?.id == f.id }, set: { if !$0 { daCapo = nil } }), titleVisibility: .visible) {
@@ -166,43 +134,13 @@ struct SchermataFoto: View {
 
 // MARK: Pezzi
 
-/// La prima cosa che si vede: le foto scattate oggi negli anni passati.
-private struct Oggi: View {
+private struct RigaAlbum: View {
+    var album: Album
     var spazio: Namespace.ID
     @Environment(Libreria.self) private var libreria
     @Environment(Navigatore.self) private var guida
-
-    private var copertina: String? { Raccolte.copertina(libreria.giorno.flatMap(\.voci), libreria.archivio.analisi) ?? libreria.fasce.first?.copertina }
-
     var body: some View {
-        let quante = libreria.giorno.reduce(0) { $0 + $1.voci.count }
-        Button { guida.mazzo = Mazzo(quante > 0 ? .giorno : .caso, libreria) } label: {
-            CartaFoto(copertina: copertina) {
-                HStack(alignment: .bottom, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(Date().giornoMese).font(.subheadline.weight(.semibold))
-                        Text(quante > 0 ? "In questo giorno" : "Trenta a caso").largo(27, .heavy).lineLimit(1).minimumScaleFactor(0.6)
-                        Text(sotto(quante)).font(.subheadline)
-                    }
-                    Spacer(minLength: 0)
-                    if libreria.serieAttuale > 0 {
-                        Label(Formati.numero(libreria.serieAttuale), systemImage: "flame.fill").labelStyle(.titleAndIcon).font(.title3.bold()).monospacedDigit().opacity(libreria.giornoFatto ? 1 : 0.7)
-                            .accessibilityLabel("Serie di \(libreria.serieAttuale) giorni")
-                    }
-                }.lineLimit(1).minimumScaleFactor(0.7).padding(4)
-            }.frame(height: 390)
-        }
-        .buttonStyle(Premuta())
-        .matchedTransitionSource(id: quante > 0 ? "giorno" : "caso-eroe", in: spazio)
-        .disabled(libreria.voci.isEmpty)
-        .accessibilityIdentifier("giorno")
-    }
-
-    private func sotto(_ n: Int) -> String {
-        if n == 0 { return "Oggi niente dagli anni passati" }
-        if libreria.giornoFatto { return "Fatto. Ci rivediamo domani." }
-        let anni = libreria.giorno.map(\.anno)
-        return "\(Formati.numero(n)) foto " + (anni.count == 1 ? "del \(anni[0])" : "dal \(anni.last!) al \(anni[0])")
+        Button { guida.mazzo = Mazzo(.album(album.id, album.titolo), libreria) } label: { RigaLarga(parola: album.titolo, sotto: "\(Formati.numero(album.quante)) foto", foto: [album.copertina].compactMap { $0 }, sorgente: (album.id, spazio)) }.buttonStyle(Premuta())
     }
 }
 
@@ -210,35 +148,27 @@ private struct Limitato: View {
     @Environment(\.openURL) private var apri
     var body: some View {
         HStack(spacing: 12) {
-            Text("Largo vede solo le foto che hai scelto.").font(.subheadline)
+            Text("Largo vede solo le foto che hai scelto.").font(.subheadline.weight(.medium))
             Spacer(minLength: 0)
-            Button("Mostra tutte") { if let u = URL(string: UIApplication.openSettingsURLString) { apri(u) } }.font(.subheadline.weight(.semibold))
-        }.padding(16).background(Color(.secondarySystemBackground), in: .rect(cornerRadius: Misure.angolo, style: .continuous))
+            Comando("Mostra tutte") { if let u = URL(string: UIApplication.openSettingsURLString) { apri(u) } }
+        }.padding(.horizontal, Misure.margine).padding(.top, 8)
     }
 }
 
 private struct TuttiGliAlbum: View {
     var spazio: Namespace.ID
+    var torna: () -> Void
     @Environment(Libreria.self) private var libreria
-    @Environment(Navigatore.self) private var guida
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 14) {
+            LazyVStack(alignment: .leading, spacing: 0) {
                 let miei = libreria.album.filter { !$0.sistema }, tipi = libreria.album.filter(\.sistema)
-                if !miei.isEmpty { TitoloSezione("I tuoi album"); griglia(miei) }
-                if !tipi.isEmpty { TitoloSezione("Per tipo").padding(.top, miei.isEmpty ? 0 : 20); griglia(tipi) }
-            }.padding(.vertical, 12)
+                if !miei.isEmpty { TitoloSezione("I tuoi album"); ForEach(miei) { RigaAlbum(album: $0, spazio: spazio) } }
+                if !tipi.isEmpty { TitoloSezione("Per tipo").padding(.top, miei.isEmpty ? 0 : 8); ForEach(tipi) { RigaAlbum(album: $0, spazio: spazio) } }
+            }.padding(.bottom, 24)
         }
-        .navigationTitle("Album").navigationBarTitleDisplayMode(.inline)
-    }
-
-    private func griglia(_ a: [Album]) -> some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: Misure.spazio, alignment: .top), GridItem(.flexible(), alignment: .top)], spacing: 20) {
-            ForEach(a) { x in
-                Button { guida.mazzo = Mazzo(.album(x.id, x.titolo), libreria) } label: { Tessera(copertina: x.copertina, nome: x.titolo, sotto: Formati.numero(x.quante)) }
-                    .buttonStyle(Premuta()).matchedTransitionSource(id: x.id, in: spazio)
-            }
-        }.padding(.horizontal, Misure.margine)
+        .scrollIndicators(.hidden)
+        .pagina("Album", indietro: "Foto", torna: torna)
     }
 }

@@ -41,6 +41,10 @@ import Nucleo
     var obiettivo = false
     /// Il traguardo scelto: il mazzo si apre quando il foglio si è chiuso.
     var traguardo: Traguardo?
+    /// Dentro una pagina la barra in fondo lascia il posto ai comandi di quella pagina.
+    var dentro = false
+    /// C'è qualcosa aperto sopra le schede.
+    var coperta: Bool { mazzo != nil || riepilogo || obiettivo }
     enum Traguardo: Hashable { case byte(Int64), tutto }
 
     /// Se si può liberare poco non c'è niente da scegliere: si comincia subito.
@@ -74,24 +78,33 @@ private struct Radice: View {
 private struct Principale: View {
     @Environment(Libreria.self) private var libreria
     @Environment(Navigatore.self) private var guida
+    @Environment(\.accessibilityReduceMotion) private var fermo
     @Namespace private var spazio
 
     private static var coperta: Bool { UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).contains { $0.rootViewController?.presentedViewController != nil } }
 
     var body: some View {
         @Bindable var guida = guida
-        TabView(selection: $guida.scheda) {
-            Tab("Foto", systemImage: "photo.on.rectangle", value: Navigatore.Scheda.foto) { SchermataFoto(spazio: spazio) }
-            Tab("Spazio", systemImage: "internaldrive", value: Navigatore.Scheda.spazio) { SchermataSpazio(spazio: spazio) }
+        ZStack(alignment: .bottom) {
+            // Le due pagine stanno una accanto all'altra: scegliendo una parola, la sua pagina spinge via l'altra.
+            HStack(spacing: 0) {
+                SchermataFoto(spazio: spazio).frame(width: Misure.larghezza).accessibilityHidden(guida.scheda != .foto)
+                SchermataSpazio(spazio: spazio).frame(width: Misure.larghezza).accessibilityHidden(guida.scheda != .spazio)
+            }
+            .frame(width: Misure.larghezza, alignment: .leading).offset(x: guida.scheda == .foto ? 0 : -Misure.larghezza)
+            if !guida.dentro {
+                VStack(spacing: 0) {
+                    if !libreria.cestino.isEmpty { BarraCestino().transition(.move(edge: .bottom)) }
+                    BarraSchede()
+                }.transition(.move(edge: .bottom))
+            }
         }
-        .tint(.blue)
-        // La barra resta intera: ridotta a un cerchio copriva il testo e nascondeva dove andare.
-        .tabBarMinimizeBehavior(.never)
-        .tabViewBottomAccessory(isEnabled: !libreria.cestino.isEmpty) { BarraCestino() }
+        .background(Color.carta.ignoresSafeArea())
+        .animation(fermo ? nil : .gesto, value: guida.dentro).animation(fermo ? nil : .spinta, value: libreria.cestino.isEmpty)
         .fullScreenCover(item: $guida.mazzo) { m in
             SchermataMazzo(mazzo: m).navigationTransition(.zoom(sourceID: m.sorgente, in: spazio))
         }
-        .sheet(isPresented: $guida.riepilogo) { Riepilogo() }
+        .fullScreenCover(isPresented: $guida.riepilogo) { Riepilogo() }
         .sheet(isPresented: $guida.impostazioni) { SchermataImpostazioni() }
         .sheet(isPresented: $guida.obiettivo, onDismiss: {
             guard let t = guida.traguardo else { return }
@@ -118,7 +131,30 @@ private struct Principale: View {
     }
 }
 
-/// Sempre a portata di mano sopra le schede, come il brano in ascolto in Musica.
+/// Due parole: quella aperta è larga, l'altra si stringe.
+private struct BarraSchede: View {
+    @Environment(Navigatore.self) private var guida
+    @Environment(\.accessibilityReduceMotion) private var fermo
+
+    var body: some View {
+        let foto = guida.scheda == .foto, larga = Misure.larghezza * 0.68
+        HStack(spacing: 0) {
+            parola("Foto", .foto, larga: foto ? larga : Misure.larghezza - larga, a: .leading)
+            parola("Spazio", .spazio, larga: foto ? Misure.larghezza - larga : larga, a: .trailing)
+        }.background(Color.lastra)
+    }
+
+    private func parola(_ t: String, _ s: Navigatore.Scheda, larga: CGFloat, a lato: HorizontalAlignment) -> some View {
+        let si = guida.scheda == s, massima = Lettere.estremi(t.uppercased()).larga * Misure.lettereBarra
+        return Button { withAnimation(fermo ? nil : .spinta) { guida.scheda = s } } label: {
+            Parola(t).fill(Color.sullaLastra).frame(width: min(larga - 24, massima), height: Misure.lettereBarra).opacity(si ? 1 : 0.5)
+                .padding(lato == .leading ? .leading : .trailing, Misure.margine).frame(width: larga, height: Misure.barra, alignment: lato == .leading ? .leading : .trailing).contentShape(.rect)
+        }
+        .buttonStyle(.plain).accessibilityLabel(t).accessibilityAddTraits(si ? .isSelected : []).accessibilityIdentifier("scheda-\(t)")
+    }
+}
+
+/// Sempre a portata di mano sopra le schede: quanto pesa quello che hai segnato, e le ultime foto scelte.
 private struct BarraCestino: View {
     @Environment(Libreria.self) private var libreria
     @Environment(Navigatore.self) private var guida
@@ -126,62 +162,62 @@ private struct BarraCestino: View {
     var body: some View {
         let n = libreria.conta(libreria.cestino), p = libreria.peso(libreria.cestino)
         Button { guida.riepilogo = true } label: {
-            HStack(spacing: 12) {
-                HStack(spacing: -12) {
-                    ForEach(Array(libreria.cestino.suffix(3)), id: \.self) { id in
-                        Foto(id: id).frame(width: 30, height: 30).clipShape(.rect(cornerRadius: 8, style: .continuous)).overlay { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(.background, lineWidth: 1.5) }
-                    }
-                }
-                Text("\(Formati.numero(libreria.cestino.count)) da eliminare, \(Formati.byte(p.byte))").font(.subheadline.weight(.semibold)).contentTransition(.numericText())
+            HStack(spacing: 14) {
+                Parola(Formati.byte(p.byte)).fill(.white).frame(width: 112, height: 22)
+                VStack(alignment: .leading, spacing: 0) { Text("\(Formati.numero(libreria.cestino.count)) da eliminare").contentTransition(.numericText()); Text("Rivedi").fontWeight(.bold) }.font(.footnote.weight(.medium)).foregroundStyle(.white)
                 Spacer(minLength: 0)
-                Text("Rivedi").font(.subheadline.weight(.semibold)).foregroundStyle(.red)
             }
-            .lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 14).frame(maxHeight: .infinity).contentShape(.rect)
+            .lineLimit(1).minimumScaleFactor(0.8).padding(.leading, Misure.margine).frame(height: Misure.barra)
+            .overlay(alignment: .trailing) { HStack(spacing: 0) { ForEach(Array(libreria.cestino.suffix(2)), id: \.self) { Foto(id: $0).frame(width: Misure.barra, height: Misure.barra) } } }
+            .contentShape(.rect)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(Formati.elementi(foto: n.foto, video: n.video)) da eliminare. Rivedi")
+        .buttonStyle(Premuta()).background(Color.via).dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .accessibilityLabel("\(Formati.elementi(foto: n.foto, video: n.video)) da eliminare, \(Formati.byte(p.byte)). Rivedi")
         .accessibilityIdentifier("cestino")
     }
 }
 
 // MARK: Ingresso
 
+/// Entrando, il nome dell'app fa quello che dice: si allarga e spinge fuori la roba.
 private struct Benvenuto: View {
     @Environment(Libreria.self) private var libreria
+    @Environment(\.accessibilityReduceMotion) private var fermo
     @State private var chiede = false
+    @State private var largo = false
 
     var body: some View {
+        let w = largo ? Misure.piena : Misure.stretta
         VStack(alignment: .leading, spacing: 0) {
-            Spacer()
-            Image("Marchio").resizable().scaledToFit().frame(width: 104, height: 104).clipShape(.rect(cornerRadius: 24)).accessibilityHidden(true)
-            Text("Fai largo.").largo(44, .heavy).padding(.top, 28)
-            Text("Scorri le foto: a destra le tieni, a sinistra le elimini.").font(.title3).foregroundStyle(.secondary).padding(.top, 8)
-            VStack(alignment: .leading, spacing: 18) {
+            Color.clear.frame(height: 240)
+                .overlay(alignment: .topLeading) { Image("Valigie").foregroundStyle(Color.inchiostro).frame(height: 240).clipped().offset(x: Misure.margine * 2 + w).accessibilityHidden(true) }
+                .overlay(alignment: .bottomLeading) { Scritta(testo: "Largo", larga: w, alta: Misure.lettereGrandi).padding(.leading, Misure.margine).padding(.bottom, 16) }
+                .clipped()
+            VStack(alignment: .leading, spacing: 22) {
+                Text("Scorri le foto: a destra le tieni, a sinistra le elimini.").font(.title3.weight(.semibold))
                 riga("Niente si cancella da solo", "Rivedi sempre la lista prima, e iOS ti chiede conferma.")
-                riga("Resta tutto sull'iPhone", "L'analisi delle foto avviene qui. Nessun account e nessun server.")
-            }.padding(.top, 36)
-            Spacer()
-            PulsanteGrande("Continua", lavora: chiede) { chiede = true; Task { await libreria.chiediPermesso(); chiede = false } }
-                .accessibilityIdentifier("continua")
-            Text("Scegli \"Consenti accesso completo\", altrimenti l'app vede solo alcune foto.").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, 12)
+                riga("Le foto restano sull'iPhone", "Largo le guarda qui, senza mandarle a nessuno.")
+            }.padding(.horizontal, Misure.margine).padding(.top, 24)
+            Spacer(minLength: 0)
+            Text("Scegli \"Consenti accesso completo\", altrimenti l'app vede solo alcune foto.").didascalia().padding(.horizontal, Misure.margine).padding(.bottom, 12)
+            Lastra("Continua", lavora: chiede) { chiede = true; Task { await libreria.chiediPermesso(); chiede = false } }.accessibilityIdentifier("continua")
         }
-        .padding(.horizontal, 28).padding(.bottom, 12)
+        .foregroundStyle(Color.inchiostro).background(Color.carta.ignoresSafeArea())
+        .task { try? await Task.sleep(for: .milliseconds(700)); withAnimation(fermo ? nil : .spring(response: 0.7, dampingFraction: 0.8)) { largo = true } }
     }
 
     private func riga(_ t: String, _ s: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) { Text(t).font(.headline); Text(s).font(.subheadline).foregroundStyle(.secondary) }
+        VStack(alignment: .leading, spacing: 2) { Text(t).font(.headline); Text(s).font(.subheadline) }.accessibilityElement(children: .combine)
     }
 }
 
 private struct SenzaPermesso: View {
     @Environment(\.openURL) private var apri
     var body: some View {
-        ContentUnavailableView {
-            Label("Largo non vede le tue foto", systemImage: "photo.badge.exclamationmark")
-        } description: {
-            Text("In Impostazioni tocca Foto e scegli Accesso completo.")
-        } actions: {
-            Button("Apri Impostazioni") { if let u = URL(string: UIApplication.openSettingsURLString) { apri(u) } }.buttonStyle(.glassProminent).controlSize(.large)
-        }
+        VStack(spacing: 0) {
+            Libero("Non vedo", "Largo non vede le tue foto. In Impostazioni tocca Foto e scegli Accesso completo.").padding(.top, 60)
+            Spacer()
+            Lastra("Apri Impostazioni") { if let u = URL(string: UIApplication.openSettingsURLString) { apri(u) } }
+        }.background(Color.carta.ignoresSafeArea())
     }
 }

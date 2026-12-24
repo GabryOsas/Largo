@@ -21,7 +21,7 @@ import XCTest
         let b = app.descendants(matching: .any)[id].firstMatch
         XCTAssertTrue(b.waitForExistence(timeout: attesa), "manca \(id)"); b.tap()
     }
-    private func scheda(_ n: String) { app.tabBars.buttons[n].firstMatch.tap(); pausa(1.2) }
+    private func scheda(_ n: String) { app.buttons["scheda-\(n)"].firstMatch.tap(); pausa(1.2) }
     private var contatore: String { app.buttons["contatore"].label }
 
     /// Trascina la carta come un dito: parte dal centro e finisce oltre la soglia.
@@ -167,7 +167,10 @@ import XCTest
         XCTAssertTrue(app.buttons["gruppi-elimina"].label.contains("12 foto"), "proposta sbagliata: " + app.buttons["gruppi-elimina"].label)
         app.buttons["gruppi-elimina"].tap(); conferma(); XCTAssertTrue(app.staticTexts["fatto"].waitForExistence(timeout: 12)); app.buttons["fatto-fine"].tap(); pausa(1.5)
         if !app.buttons["categoria-video"].exists { indietro() }
-        cerca("categoria-difettose"); pausa(1.2); scatta("37-difettose"); XCTAssertLessThanOrEqual(app.buttons.matching(identifier: "casella").count, 5, "foto buone fra quelle venute male"); indietro()
+        cerca("categoria-difettose"); pausa(1.2); scatta("37-difettose"); XCTAssertLessThanOrEqual(app.buttons.matching(identifier: "casella").count, 5, "foto buone fra quelle venute male")
+        // Senza la barra di sistema il gesto dal bordo deve restare: qui si torna indietro così, altrove con il comando scritto.
+        let bordo = app.coordinate(withNormalizedOffset: CGVector(dx: 0.004, dy: 0.5)); bordo.press(forDuration: 0.05, thenDragTo: bordo.withOffset(CGVector(dx: 320, dy: 0)), withVelocity: .default, thenHoldForDuration: 0); pausa(1.2)
+        XCTAssertFalse(app.buttons["indietro"].exists, "il gesto dal bordo non torna indietro")
         for (n, f) in [("File e download", "38-file"), ("Contatti doppi", "39-contatti"), ("Le altre app", "40-guida")] { cerca("altro-\(n)"); pausa(1.5); scatta(f); indietro() }
     }
 
@@ -187,7 +190,7 @@ import XCTest
             app.buttons["annulla"].tap(); pausa(0.6); elimina(); pausa(0.6)
         }
         var giri = 0; while !app.buttons["conferma-elimina"].exists, giri < 60 { elimina(); giri += 1; pausa(0.15) }
-        pausa(1); scatta("93-obiettivo-raggiunto"); XCTAssertTrue(app.buttons["conferma-elimina"].exists); XCTAssertTrue(app.navigationBars["Traguardo raggiunto"].exists)
+        pausa(1); scatta("93-obiettivo-raggiunto"); XCTAssertTrue(app.buttons["conferma-elimina"].exists); XCTAssertTrue(app.staticTexts["Traguardo raggiunto"].exists)
     }
 
     /// Gli screenshot vengono letti davvero: il testo è disegnato nelle immagini di prova.
@@ -229,7 +232,7 @@ import XCTest
         app.alerts.buttons.firstMatch.tap(); pausa(1.5); XCTAssertFalse(app.staticTexts["Doppi"].exists, "la copia c'è ancora")
     }
 
-    private func indietro() { app.navigationBars.buttons.firstMatch.tap(); pausa(0.9) }
+    private func indietro() { app.buttons["indietro"].firstMatch.tap(); pausa(0.9) }
     private func cerca(_ id: String) {
         let b = app.buttons[id].firstMatch
         // Durante l'analisi compaiono righe nuove e quelle sotto si spostano: si tocca solo quando la riga è ferma.

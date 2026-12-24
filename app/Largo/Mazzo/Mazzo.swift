@@ -203,4 +203,6 @@ extension Categoria {
         case .live: "Live Photo"; case .proposte: "Secondo le tue scelte"
         }
     }
+    /// Il nome scritto in grande nelle righe, dove lo spazio è poco.
+    var parola: String { switch self { case .copie: "Doppioni"; case .simili: "Simili"; case .video: "Video"; case .ricevute: "Da chat"; case .proposte: "Le solite"; default: titolo } }
 }

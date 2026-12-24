@@ -6,9 +6,7 @@ struct SchermataSchermate: View {
     @Environment(Libreria.self) private var libreria
 
     var body: some View {
-        GrigliaScelta(sezioni: sezioni, mazzo: .categoria(.screenshot), etichetta: etichetta) { EmptyView() }
-            .navigationTitle("Screenshot").navigationBarTitleDisplayMode(.inline)
-            .toolbar(.hidden, for: .tabBar)
+        GrigliaScelta(sezioni: sezioni, mazzo: .categoria(.screenshot), titolo: Categoria.screenshot.titolo, etichetta: etichetta) { Titolone(categoria: .screenshot) }
     }
 
     private var sezioni: [Sezione] {

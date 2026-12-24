@@ -11,28 +11,24 @@ struct Informazioni: View {
 
     var body: some View {
         let v = libreria.voce(id), a = libreria.analisi(id)
-        NavigationStack {
-            List {
+        ScrollView {
+            VStack(spacing: 0) {
                 if let v {
-                    Section {
-                        if let d = v.data { riga("Data", "\(d.giornoCompleto), \(d.ora)") }
-                        riga("Spazio", v.testoPeso)
-                        riga("Dimensioni", "\(v.larghezza) × \(v.altezza)" + (v.video ? "" : ", \(megapixel(v))"))
-                        if v.video { riga("Durata", Formati.durata(v.durata)) }
-                        if let file { riga("Nome", file) }
-                        if v.tratti.contains(.live), v.movimento > 0 { riga("Movimento Live", Formati.byte(v.movimento)) }
-                    }
-                    if let d = a?.difetto { Section { riga("Perché è fra le venute male", d.rawValue) } }
+                    if let d = v.data { riga("Data", "\(d.giornoCompleto), \(d.ora)") }
+                    riga("Spazio", v.testoPeso)
+                    riga("Dimensioni", "\(v.larghezza) × \(v.altezza)" + (v.video ? "" : ", \(megapixel(v))"))
+                    if v.video { riga("Durata", Formati.durata(v.durata)) }
+                    if let file { riga("Nome", file) }
+                    if v.tratti.contains(.live), v.movimento > 0 { riga("Movimento Live", Formati.byte(v.movimento)) }
+                    if let d = a?.difetto { riga("Perché è fra le venute male", d.rawValue) }
                 }
-            }
-            .navigationTitle("Informazioni").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Chiudi", systemImage: "xmark") { esci() }.tint(.primary) } }
+            }.padding(.top, 8)
         }
-        .presentationBackground(Color(.systemGroupedBackground))
+        .pagina("Informazioni", indietro: "Chiudi", id: "informazioni-chiudi", torna: { esci() })
         .task { await leggi() }
     }
 
-    private func riga(_ t: String, _ x: String) -> some View { LabeledContent(t) { Text(x).multilineTextAlignment(.trailing).textSelection(.enabled) } }
+    private func riga(_ t: String, _ x: String) -> some View { LabeledContent { Text(x).fontWeight(.semibold).multilineTextAlignment(.trailing).textSelection(.enabled) } label: { Text(t) }.foregroundStyle(Color.inchiostro).padding(.horizontal, Misure.margine).padding(.vertical, 11) }
     private func megapixel(_ v: Voce) -> String { String(format: "%.0f MP", max(1, Double(v.pixel) / 1e6)) }
 
     private func leggi() async {

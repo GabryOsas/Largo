@@ -10,7 +10,9 @@ struct SchermataGruppi: View {
     @State private var cambi: [String: Bool] = [:]
     @State private var lavora = false
     @State private var guaio: String?
-    @State private var esito: Libreria.Pulizia?
+    @State private var esito: Esito?
+    private struct Esito: Identifiable { let id = UUID(); var pulizia: Libreria.Pulizia, muro: [UIImage] }
+    @Environment(\.accessibilityReduceMotion) private var fermo
     @State private var mostra: Voluta?
     /// I gruppi tenuti per intero, con le scelte che avevano prima: escono subito dalla lista e si possono rimettere.
     @State private var tenuti: [[(id: String, prima: Scelta)]] = []
@@ -25,45 +27,43 @@ struct SchermataGruppi: View {
     var body: some View {
         let gruppi = libreria.gruppiDaRivedere(categoria), s = scelte(gruppi), n = libreria.conta(s), p = libreria.peso(s)
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 28) {
-                ForEach(gruppi) { g in riga(g).transition(.opacity) }
-            }.padding(.vertical, 12)
-            if gruppi.isEmpty { ContentUnavailableView("Tutto a posto", systemImage: "checkmark", description: Text(categoria == .copie ? "Non ci sono copie identiche." : "Non ci sono scatti da confrontare.")).padding(.top, 120) }
-        }
-        .safeAreaBar(edge: .bottom) {
-            if !gruppi.isEmpty || !tenuti.isEmpty {
-                VStack(spacing: 8) {
-                    if !tenuti.isEmpty { RigaAnnulla(testo: tenuti.count == 1 ? "Hai tenuto un gruppo intero" : "Hai tenuto \(Formati.numero(tenuti.count)) gruppi interi", azione: rimetti).padding(.bottom, 4) }
-                    if !gruppi.isEmpty {
-                        PulsanteGrande(s.isEmpty ? "Nessuna da eliminare" : "Elimina \(Formati.elementi(foto: n.foto, video: n.video)), \(Formati.byte(p.byte))", ruolo: .destructive, lavora: lavora) { elimina(s, gruppi) }
-                            .disabled(s.isEmpty).accessibilityIdentifier("gruppi-elimina")
-                        Text("Tocca una foto per tenerla o eliminarla.").font(.footnote).foregroundStyle(.secondary)
-                    }
-                }.padding(.horizontal, Misure.margine).padding(.vertical, 8)
+            if gruppi.isEmpty { Libero("Tutto libero", categoria == .copie ? "Non ci sono copie identiche." : "Non ci sono scatti da confrontare.") } else {
+                LazyVStack(alignment: .leading, spacing: 20) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Scritta(testo: categoria.parola, larga: Misure.piena)
+                        Text("Di ogni gruppo resta la migliore. Tocca una foto per tenerla o eliminarla.").font(.subheadline.weight(.medium)).fixedSize(horizontal: false, vertical: true)
+                    }.padding(.horizontal, Misure.margine).padding(.top, 16)
+                    ForEach(gruppi) { g in riga(g).transition(.opacity) }
+                }.padding(.bottom, 20)
             }
         }
-        .navigationTitle(categoria.titolo).navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .tabBar)
+        .scrollIndicators(.hidden)
+        .fondo {
+            if !tenuti.isEmpty { RigaAnnulla(testo: tenuti.count == 1 ? "Hai tenuto un gruppo intero" : "Hai tenuto \(Formati.numero(tenuti.count)) gruppi interi", azione: rimetti) }
+            if !gruppi.isEmpty {
+                Lastra(s.isEmpty ? "Nessuna da eliminare" : "Elimina \(Formati.elementi(foto: n.foto, video: n.video)), \(Formati.byte(p.byte))", ruolo: .destructive, lavora: lavora) { elimina(s, gruppi) }
+                    .disabled(s.isEmpty).accessibilityIdentifier("gruppi-elimina")
+            }
+        }
+        .pagina(categoria.titolo, indietro: "Spazio", torna: { esci() })
         .sheet(item: $mostra) { Informazioni(id: $0.id).presentationDetents([.medium, .large]) }
-        .fullScreenCover(item: $esito) { e in Fatto(pulizia: e) { esito = nil; if libreria.gruppiDaRivedere(categoria).isEmpty { esci() } } }
+        .fullScreenCover(item: $esito) { e in Fatto(pulizia: e.pulizia, muro: e.muro) { esito = nil; if libreria.gruppiDaRivedere(categoria).isEmpty { esci() } } }
         .alert("Eliminazione non riuscita", isPresented: Binding(get: { guaio != nil }, set: { if !$0 { guaio = nil } })) { Button("OK") {} } message: { Text(guaio ?? "") }
     }
 
     private func riga(_ g: Gruppo) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(libreria.voce(g.voci[0])?.data?.giornoCompleto ?? "Senza data").font(.headline)
-                    Text(sotto(g)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1).contentTransition(.numericText())
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(libreria.voce(g.voci[0])?.data?.giornoCompleto ?? "Senza data").font(.subheadline.weight(.bold))
+                    Text(sotto(g)).font(.footnote.weight(.medium)).lineLimit(1).contentTransition(.numericText())
                 }
                 Spacer()
-                Button("Tieni tutte") { tieni(g) }.font(.subheadline).accessibilityIdentifier("gruppo-tieni")
+                Comando("Tieni tutte") { tieni(g) }.accessibilityIdentifier("gruppo-tieni")
             }.padding(.horizontal, Misure.margine)
             ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: 8) {
-                    ForEach(g.voci, id: \.self) { id in casella(id, g) }
-                }
-            }.scrollIndicators(.hidden).contentMargins(.horizontal, Misure.margine, for: .scrollContent)
+                LazyHStack(alignment: .top, spacing: 0) { ForEach(g.voci, id: \.self) { id in casella(id, g) } }
+            }.scrollIndicators(.hidden)
         }
     }
 
@@ -94,24 +94,20 @@ struct SchermataGruppi: View {
             // Delle copie ne resta sempre almeno una; fra gli scatti simili si può decidere che non ne serve nessuno.
             if categoria == .copie, !va, g.voci.filter({ !via($0, g) }).count == 1 { Vibra.no(); return }
             Vibra.tieni()
-            withAnimation(.quieta) { cambi[id] = !va }
+            withAnimation(fermo ? nil : .gesto) { cambi[id] = !va }
         } label: {
+            let w = (176 * min(1.35, max(0.62, r))).rounded(), varco: CGFloat = va ? 46 : 0
             VStack(alignment: .leading, spacing: 6) {
-                Foto(id: id).frame(width: 168 * min(1.4, max(0.62, r)), height: 168)
-                    .overlay { if va { Color.black.opacity(0.35) } }
-                    .overlay(alignment: .bottomTrailing) {
-                        Image(systemName: va ? "trash.fill" : "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white).frame(width: 28, height: 28).background(va ? Color.red : .green, in: .circle).padding(8)
-                    }
-                    .overlay(alignment: .topLeading) { if v?.preferita == true { Image(systemName: "heart.fill").font(.footnote).sopraFoto().padding(10) } }
-                    .clipShape(.rect(cornerRadius: Misure.angoloMedio, style: .continuous))
-                HStack(spacing: 5) {
-                    Text(va ? "Elimina" : "Resta").fontWeight(.semibold).foregroundStyle(va ? Color.red : .primary)
-                    Text(!va && id == g.migliore && categoria == .simili ? "la migliore" : Formati.byte(v?.peso ?? 0)).foregroundStyle(.secondary)
-                }.font(.footnote).lineLimit(1).minimumScaleFactor(0.8)
+                ZStack(alignment: .leading) {
+                    Color.carta
+                    Foto(id: id).overlay(alignment: .topTrailing) { if v?.preferita == true { Targa("Preferita") } }.frame(width: w, height: 176).offset(x: -varco)
+                    if va { Varco(testo: "Via", colore: .via, aperto: varco, alto: 176).offset(x: w - varco).transition(.move(edge: .trailing)) }
+                }.frame(width: w, height: 176).clipped()
+                Text((va ? "Elimina" : !va && id == g.migliore && categoria == .simili ? "Resta la migliore" : "Resta") + ", \(Formati.byte(v?.peso ?? 0))").font(.footnote.weight(va ? .medium : .bold)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 6).frame(width: w, alignment: .leading)
             }.contentShape(.rect)
         }
         .buttonStyle(Premuta())
-        .contextMenu { Button("Informazioni", systemImage: "info.circle") { mostra = Voluta(id: id) } } preview: { Anteprima(id: id).environment(libreria) }
+        .contextMenu { Button("Informazioni") { mostra = Voluta(id: id) } } preview: { Anteprima(id: id).environment(libreria) }
         .accessibilityLabel(va ? "Da eliminare" : "Da tenere").accessibilityValue([v?.testoPeso, id == g.migliore ? "la migliore" : nil].compactMap { $0 }.joined(separator: ", "))
     }
 
@@ -120,6 +116,7 @@ struct SchermataGruppi: View {
         Task {
             defer { lavora = false }
             do {
+                let muro = await Fatto.muro(ids, libreria)
                 guard let p = try await libreria.elimina(ids) else { return }
                 // Su questi gruppi hai già scelto: quelle rimaste non si ripropongono.
                 let via = Set(ids)
@@ -127,7 +124,7 @@ struct SchermataGruppi: View {
                     let resto = g.voci.filter { !via.contains($0) }
                     if resto.count > 1 { libreria.correggi(resto, .tieni) }
                 }
-                Vibra.riuscito(); cambi = [:]; tenuti = []; esito = p
+                Vibra.riuscito(); cambi = [:]; tenuti = []; esito = Esito(pulizia: p, muro: muro)
             } catch { guaio = error.localizedDescription }
         }
     }

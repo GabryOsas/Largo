@@ -36,7 +36,6 @@ private struct ConOfficina: ViewModifier {
             .alert("Largo non può aprirlo", isPresented: $officina.fuori) { Button("OK") {} } message: { Text("Non è nella tua libreria: forse sta in un album condiviso, oppure Largo vede solo alcune foto.") }
             .fullScreenCover(item: $officina.lavoro) { l in
                 Group { switch l.attrezzo { case .comprimi: SchermataComprimi(ids: l.video); case .taglia: SchermataTaglia(id: l.video[0]) } }
-                    .presentationBackground(Color(.systemBackground))
             }
     }
 }

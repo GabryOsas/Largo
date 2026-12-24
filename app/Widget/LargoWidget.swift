@@ -31,6 +31,7 @@ struct GiornoWidget: Widget {
     }
 }
 
+/// La stessa riga dell'app: la parola accanto alla foto che la stringe. A giorno finito la foto se ne va e la parola si prende tutto.
 private struct Faccia: View {
     var m: Momento
     @Environment(\.widgetFamily) private var forma
@@ -38,34 +39,38 @@ private struct Faccia: View {
     var body: some View {
         switch forma {
         case .accessoryInline: Text(riga)
-        case .accessoryCircular: ZStack { AccessoryWidgetBackground(); VStack(spacing: 0) { Image(systemName: m.fatto ? "checkmark" : "flame.fill").font(.footnote); Text("\(m.serie)").font(.system(.title3, weight: .bold).width(.expanded)) } }.containerBackground(.clear, for: .widget)
-        case .accessoryRectangular: VStack(alignment: .leading) { Text("In questo giorno").font(.headline); Text(riga) }.frame(maxWidth: .infinity, alignment: .leading).containerBackground(.clear, for: .widget)
-        default: foto
+        case .accessoryCircular: ZStack { AccessoryWidgetBackground(); VStack(spacing: 1) { Parola("\(m.serie)").frame(width: 30, height: 20); Text(m.serie == 1 ? "giorno" : "giorni").font(.system(size: 10, weight: .semibold)) } }.containerBackground(.clear, for: .widget).accessibilityElement(children: .ignore).accessibilityLabel("Serie di \(m.serie) giorni")
+        case .accessoryRectangular: VStack(alignment: .leading, spacing: 4) { Parola(parola).frame(height: 20); Text(riga).font(.footnote.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8) }.frame(maxWidth: .infinity, alignment: .leading).containerBackground(.clear, for: .widget).accessibilityElement(children: .ignore).accessibilityLabel("In questo giorno, \(riga)")
+        default: riquadro.containerBackground(Color.carta, for: .widget).accessibilityElement(children: .ignore).accessibilityLabel("In questo giorno, \(riga)")
         }
     }
 
+    private var vuoto: Bool { m.fatto || (m.giorno?.quante ?? 0) == 0 || m.immagine == nil }
+    private var parola: String { m.fatto ? "Fatto" : vuoto ? "Oggi" : m.giorno?.anno.map(String.init) ?? "Oggi" }
+
     private var riga: String {
-        if m.fatto { return "Fatto per oggi" }
-        guard let g = m.giorno, g.quante > 0 else { return "Oggi niente da rivedere" }
+        if m.fatto { return m.serie > 1 ? "\(m.serie) giorni di fila" : "Per oggi basta così" }
+        guard let g = m.giorno, g.quante > 0 else { return "Niente da rivedere" }
         return "\(g.quante) foto, \(g.anni == 1 ? "un anno" : "\(g.anni) anni")"
     }
 
-    private var foto: some View {
-        let grande = forma != .systemSmall
-        return VStack(alignment: .leading, spacing: 1) {
-            HStack {
-                Spacer()
-                if m.serie > 0 { HStack(spacing: 3) { Image(systemName: "flame.fill"); Text("\(m.serie)").monospacedDigit() }.font(.system(.subheadline, weight: .bold).width(.expanded)) }
+    private var scritte: some View {
+        VStack(alignment: .leading, spacing: 7) { Parola(parola).fill(Color.inchiostro).frame(height: 30); Text(riga).font(.footnote.weight(.semibold)).foregroundStyle(Color.inchiostro).lineLimit(1).minimumScaleFactor(0.75) }
+    }
+
+    @ViewBuilder private var riquadro: some View {
+        if vuoto {
+            GeometryReader { g in
+                VStack(alignment: .leading, spacing: 8) { Parola(parola).fill(Color.inchiostro).frame(height: max(20, g.size.height - 60)); Text(riga).font(.footnote.weight(.semibold)).foregroundStyle(Color.inchiostro).lineLimit(1).minimumScaleFactor(0.75) }.padding(16)
             }
-            Spacer()
-            Text(m.giorno?.anno.map(String.init) ?? "Largo").font(.system(size: grande ? 34 : 26, weight: .heavy).width(.expanded))
-            Text(riga).font(grande ? .subheadline : .footnote)
-        }
-        .lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(.white).shadow(color: .black.opacity(0.35), radius: 5, y: 1).padding(16)
-        .containerBackground(for: .widget) {
-            if let i = m.immagine {
-                ZStack { Color.black; Image(uiImage: i).resizable().scaledToFill(); LinearGradient(colors: [.black.opacity(0.12), .clear, .black.opacity(0.6)], startPoint: .top, endPoint: .bottom) }
-            } else { Color(white: 0.12) }
+        } else if forma == .systemMedium {
+            GeometryReader { g in
+                HStack(spacing: 0) { scritte.padding(16).frame(width: g.size.width * 0.46, height: g.size.height, alignment: .bottom); foto.frame(width: g.size.width * 0.54, height: g.size.height).clipped() }
+            }
+        } else {
+            VStack(spacing: 0) { foto; scritte.padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 14) }
         }
     }
+
+    private var foto: some View { Color.clear.overlay { if let i = m.immagine { Image(uiImage: i).resizable().scaledToFill() } }.clipped() }
 }

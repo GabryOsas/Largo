@@ -17,9 +17,11 @@ xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b >/dev/null; echo "
 xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
 # Fra le foto di serie del simulatore c'è una HEIC che su queste macchine blocca per minuti il servizio di Foto: si parte da una libreria vuota.
 M=~/Library/Developer/CoreSimulator/Devices/$UDID/data/Media
-riempi() { find campioni -type f -print0 | xargs -0 -n 25 xcrun simctl addmedia "$UDID"; }
+riempi() { find campioni -type f ! -name '*.vcf' -print0 | xargs -0 -n 25 xcrun simctl addmedia "$UDID"; }
 for i in 1 2; do pkill -9 -f "CoreSimulator/.*/assetsd" || true; rm -rf "$M/DCIM" "$M/PhotoData"; done
 riempi || { echo "Foto non risponde: riaccendo"; xcrun simctl shutdown "$UDID"; rm -rf "$M/DCIM" "$M/PhotoData"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b >/dev/null; riempi; }
+# I contatti una volta sola: se Foto va riaccesa, importarli di nuovo li raddoppia e le prove contano schede in più.
+xcrun simctl addmedia "$UDID" campioni/contatti.vcf
 # Foto prepara le miniature appena accesa: finché non ha finito non risponde, e su queste macchine a volte si ferma: allora la si fa ripartire.
 tutte=$(find "$M/DCIM" -type f | wc -l | tr -d ' ')
 fine=$((SECONDS + 330)); [ $fine -lt 960 ] || fine=960
@@ -44,7 +46,9 @@ rm -f /tmp/largo-battito
 (n=0; while [ $n -lt 5 ]; do sleep 2; p=$(pgrep -x Largo | head -1) || continue; [ -f /tmp/largo-battito ] || continue
   [ $(($(date +%s) - $(stat -f %m /tmp/largo-battito))) -gt 6 ] || continue
   n=$((n + 1)); sample "$p" 2 -file "schermate/blocco-$n.txt" >/dev/null 2>&1; echo "interfaccia ferma: blocco-$n" >> schermate/blocchi.txt; date >> schermate/blocchi.txt; rm -f /tmp/largo-battito; done) & b=$!
-wait $x || true; kill $g $b 2>/dev/null || true
+# Chi sta usando il processore, ogni 20 secondi: serve a distinguere un'app lenta da un Mac occupato.
+(while :; do echo "== $(date +%T) $(uptime | sed 's/.*averages*: //')"; ps -Aceo pcpu,comm -r | sed -n 2,7p; sleep 20; done > schermate/carico.txt 2>/dev/null) & c=$!
+wait $x || true; kill $g $b $c 2>/dev/null || true
 # Basta una prova fallita o mancante: "with 0 failures" compare anche dopo un riavvio e non dimostra niente.
 if grep -qE "failed \(|error:|Restarting" schermate/prove.txt || ! grep -q "passed (" schermate/prove.txt; then esito=1; fi
 echo "prove finite dopo $SECONDS s"

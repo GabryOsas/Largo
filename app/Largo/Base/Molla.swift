@@ -6,7 +6,8 @@ import SwiftUI
     private(set) var x: CGFloat
     @ObservationIgnored private(set) var meta: CGFloat
     @ObservationIgnored private var v: CGFloat = 0
-    @ObservationIgnored private let rigida: CGFloat, freno: CGFloat
+    @ObservationIgnored private let rigida: CGFloat
+    @ObservationIgnored private let freno: CGFloat
     @ObservationIgnored private var battito: CADisplayLink?
     @ObservationIgnored var ferma: () -> Void = {}
 

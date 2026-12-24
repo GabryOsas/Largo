@@ -311,7 +311,7 @@ private struct FineMazzo: View {
                 else if mazzo.origine == .caso { Lastra("Altre 30") { prosegui(Mazzo(.caso, libreria)) }.accessibilityIdentifier("fine-continua") }
             }
         }
-        .pagina { if !mazzo.viste.isEmpty { Comando("Annulla l'ultima", azione: indietro) } }
+        .pagina(destra: { if !mazzo.viste.isEmpty { Comando("Annulla l'ultima", azione: indietro) } })
     }
 
     private var annoOra: Int { if case let .mese(m) = mazzo.origine { m.anno } else { 0 } }

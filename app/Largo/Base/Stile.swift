@@ -122,7 +122,7 @@ struct RigaLarga: View {
 }
 
 /// Il comando principale: una lastra d'inchiostro a tutta larghezza, attaccata al fondo. Rossa solo quando elimina.
-struct Lastra: View {
+@MainActor struct Lastra: View {
     var testo: String
     var ruolo: ButtonRole?
     var lavora = false

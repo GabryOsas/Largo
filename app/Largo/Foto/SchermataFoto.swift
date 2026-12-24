@@ -29,7 +29,7 @@ struct SchermataFoto: View {
                     .scrollIndicators(.hidden).accessibilityIdentifier("casa")
                 }
             }
-            .pagina(sinistra: data) { Comando("Impostazioni") { guida.impostazioni = true }.accessibilityIdentifier("impostazioni") }
+            .pagina(sinistra: data, destra: { Comando("Impostazioni") { guida.impostazioni = true }.accessibilityIdentifier("impostazioni") })
             .navigationDestination(for: Tutti.self) { _ in TuttiGliAlbum(spazio: spazio) { percorso.removeLast() } }
         }
         .onChange(of: percorso.isEmpty) { _, vuoto in guida.dentro = !vuoto }

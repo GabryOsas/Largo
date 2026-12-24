@@ -17,7 +17,11 @@ struct SchermataServizio: View {
 
     var body: some View {
         Group { if google.collegati.contains(s) { elenco } else { Collegamento(stanza: stanza) } }
-            .pagina(s.nome, indietro: "Spazio", torna: { esci() }) { if google.collegati.contains(s), !google.finti { Comando("Scollega") { scollega = true } } }
+            .pagina(s.nome, indietro: "Spazio", torna: { esci() }) {
+                if google.collegati.contains(s) { if !google.finti { Comando("Scollega") { scollega = true } } }
+                // Un codice scritto bene ma di un altro progetto si scopre solo sulla pagina di Google: si deve poter cambiare.
+                else if google.accesso != nil { Comando("Cambia codice") { withAnimation(.quieta) { google.cliente = "" } } }
+            }
             .confirmationDialog("Scollegare \(s.nome)?", isPresented: $scollega, titleVisibility: .visible) {
                 Button("Scollega", role: .destructive) { Task { await google.scollega(s); stanza.chiudi() } }
             } message: { Text("Largo dimentica l'accesso e toglie il permesso anche da Google. Non cambia niente \(s == .posta ? "nella posta" : "nei file").") }

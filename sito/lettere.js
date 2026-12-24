@@ -14,6 +14,12 @@ function misura(testo, k) {
 /** Quanto è larga la parola, in altezze di maiuscola, al minimo e al massimo. */
 export const estremi = (testo) => [misura(testo, 0).larga, misura(testo, 4).larga];
 
+/** Quanto è larga la parola, in altezze di maiuscola, in una forma fra 50 e 150. */
+export function larga(testo, forma) {
+  const k = Math.min(3, Math.floor((forma - 50) / 25)), q = (forma - PASSI[k]) / 25, a = misura(testo, k).larga;
+  return a + (misura(testo, k + 1).larga - a) * q;
+}
+
 /** Riempie esattamente la larghezza data. Oltre il disegno più largo si tende un poco. */
 export function traccia(el, larghezza, altezza) {
   const dentro = el.firstElementChild, testo = dentro.textContent.toUpperCase(), n = larghezza / altezza;

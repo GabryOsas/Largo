@@ -55,7 +55,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 section { padding: clamp(64px, 11vh, 120px) var(--lato); }
 .testa { display: grid; gap: 22px; }
-.testa .parola { --h: clamp(64px, 9.2vw, 138px); width: min(100%, var(--l, 640px)); }
+.testa .parola { --h: clamp(50px, 7.4vw, 108px); }
 .frase { font-size: clamp(21px, 1.9vw, 28px); line-height: 1.28; letter-spacing: -.01em; font-weight: 600; max-width: 27em; text-wrap: pretty; }
 
 /* Che cosa trova: le righe dell'app, con la schermata vera accanto. */
@@ -64,9 +64,8 @@ section { padding: clamp(64px, 11vh, 120px) var(--lato); }
 .righe li { border-top: 1px solid rgb(16 18 20 / .32); }
 .righe li:last-child { border-bottom: 1px solid rgb(16 18 20 / .32); }
 .riga { display: grid; grid-template-columns: clamp(250px, 30vw, 420px) minmax(0, 1fr); gap: 28px; align-items: center; width: 100%; min-height: 74px; padding: 14px 0; }
-.riga .parola { --h: 38px; width: 46%; transition: width .4s cubic-bezier(.2, .9, .25, 1); }
+.riga .parola { --h: 34px; }
 .riga > span:last-child { font-size: 18px; line-height: 1.35; }
-.attiva .riga .parola { width: 100%; }
 .righe img { position: absolute; right: 0; top: 0; width: clamp(290px, 27vw, 380px); height: auto; visibility: hidden; }
 .righe .attiva img { visibility: visible; }
 
@@ -107,7 +106,7 @@ footer p { margin-left: auto; padding: 10px 0; }
 
 /* La pagina di Gmail e Drive. */
 .guida { padding-top: clamp(20px, 5vh, 56px); }
-.guida .testa .parola { width: min(100%, 760px); }
+.guida .testa .parola { --h: clamp(36px, 7.4vw, 108px); }
 .guida h1 { display: grid; gap: 22px; font: inherit; }
 .stretta { max-width: 860px; }
 .stretta .numeri { margin-top: 44px; }
@@ -117,15 +116,14 @@ code { font: 600 .94em ui-monospace, SFMono-Regular, Consolas, monospace; overfl
 
 @media (max-width: 1080px) {
   .riga { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 18px 0; }
-  .riga .parola { width: 40%; max-width: 420px; }
-  .attiva .riga .parola { width: 100%; }
 }
 @media (max-width: 820px) {
   body { font-size: 17px; }
   .cima { gap: 0 20px; font-size: 16px; }
   .scena { max-height: 250px; }
   .apertura { grid-template-rows: auto auto auto auto 1fr; }
-  .comandi { height: auto; min-height: 104px; max-height: 190px; }
+  .comandi { height: auto; min-height: 92px; max-height: 150px; }
+  .comandi > * { --h: clamp(18px, 6vw, 40px); }
   .foto.larga { display: none; }
   .trova { display: block; }
   .righe img { position: static; display: none; width: 100%; max-width: 420px; aspect-ratio: 1206 / 1640; object-fit: cover; object-position: top; margin: 4px 0 28px; }
@@ -135,7 +133,6 @@ code { font: 600 .94em ui-monospace, SFMono-Regular, Consolas, monospace; overfl
   .passi div { min-height: 0; }
   .passi img { max-width: 420px; aspect-ratio: 1206 / 1900; object-fit: cover; object-position: bottom; }
   .passi .alto { object-position: top; }
-  .testa .parola { width: min(100%, var(--lm, 320px)); }
   .pulsante { display: block; width: 100%; }
   .intro > .pulsante { flex: 1 0 100%; }
   footer p { margin-left: 0; width: 100%; }

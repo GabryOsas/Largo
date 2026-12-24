@@ -1,15 +1,25 @@
-import { traccia, estremi } from "./lettere.js";
+import { traccia, estremi, larga } from "./lettere.js";
 
 const fermo = matchMedia("(prefers-reduced-motion: reduce)");
 await document.fonts.load('900 100px Anybody', "LARGO");
 
-// Ogni parola segue la sua riga: se la riga si allarga, si allargano le lettere.
-const occhio = new ResizeObserver((voci) => { for (const { target: e } of voci) traccia(e, e.clientWidth, e.clientHeight); });
-for (const e of document.querySelectorAll(".parola:not(.largo *)")) { traccia(e, e.clientWidth, e.clientHeight); occhio.observe(e); }
+// Le parole ferme hanno tutte la stessa forma, come nell'app: cambia solo quella che stai scegliendo o spingendo.
+function posa(e) {
+  const alta = e.clientHeight, forma = e.closest(".attiva") ? 130 : +e.dataset.forma, base = e.closest(".comandi");
+  if (!forma) return traccia(e, e.clientWidth, alta);
+  const casa = getComputedStyle(e.parentElement), posto = e.closest(".riga") ? parseFloat(casa.gridTemplateColumns) : e.parentElement.clientWidth - parseFloat(casa.paddingLeft) - parseFloat(casa.paddingRight);
+  // Una lastra che si allarga porta con sé la sua parola.
+  const spinta = base ? e.parentElement.clientWidth / (base.clientWidth / 2) : 1;
+  const w = Math.min(posto, larga(e.textContent.trim().toUpperCase(), forma) * alta * spinta);
+  e.style.width = w + "px"; traccia(e, w, alta);
+}
+const parole = [...document.querySelectorAll(".parola:not(.largo *)")];
+const occhio = new ResizeObserver((voci) => { for (const { target } of voci) for (const e of parole) if (e === target || e.parentElement === target) posa(e); });
+for (const e of parole) { posa(e); occhio.observe(e.dataset.forma ? e.parentElement : e); }
 
-// Le righe di "Trova": quella scelta si allarga e mostra la sua schermata.
+// Le righe di "Trova": quella scelta mostra la sua schermata.
 const righe = [...document.querySelectorAll(".righe li")];
-function scegli(li) { for (const r of righe) { const si = r === li; r.classList.toggle("attiva", si); r.querySelector("button").setAttribute("aria-expanded", si); } }
+function scegli(li) { for (const r of righe) { const si = r === li; r.classList.toggle("attiva", si); r.querySelector("button").setAttribute("aria-expanded", si); posa(r.querySelector(".parola")); } }
 for (const li of righe) {
   const b = li.querySelector("button");
   b.addEventListener("click", () => scegli(li));

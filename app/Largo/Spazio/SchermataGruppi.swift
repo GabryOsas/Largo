@@ -103,7 +103,8 @@ struct SchermataGruppi: View {
                     Foto(id: id).overlay(alignment: .topTrailing) { if v?.preferita == true { Targa("Preferita") } }.frame(width: w, height: 176).offset(x: -varco)
                     if va { Varco(testo: "Via", colore: .via, aperto: varco, alto: 176).offset(x: w - varco).transition(.move(edge: .trailing)) }
                 }.frame(width: w, height: 176).clipped()
-                Text((va ? "Elimina" : !va && id == g.migliore && categoria == .simili ? "Resta la migliore" : "Resta") + ", \(Formati.byte(v?.peso ?? 0))").font(.footnote.weight(va ? .medium : .bold)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 6).frame(width: w, alignment: .leading)
+                // Corta apposta: se una non ci sta si rimpicciolisce tutta la fila.
+                Text(!va && id == g.migliore && categoria == .simili ? "La migliore" : "\(va ? "Elimina" : "Resta"), \(Formati.byte(v?.peso ?? 0))").font(.footnote.weight(va ? .medium : .bold)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 6).frame(width: w, alignment: .leading)
             }.contentShape(.rect)
         }
         .buttonStyle(Premuta())

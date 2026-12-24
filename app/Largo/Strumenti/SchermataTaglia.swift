@@ -68,7 +68,7 @@ struct SchermataTaglia: View {
 
     private func prepara() async {
         guard let p = libreria.asset[id] else { return }
-        peso = libreria.voce(id)?.peso ?? 0
+        await libreria.pesaSubito([id]); peso = libreria.voce(id)?.peso ?? 0
         do {
             let v = try await Compressore.apri(p)
             durata = max(0.1, try await v.load(.duration).seconds); a = durata; video = v

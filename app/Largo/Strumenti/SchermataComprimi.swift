@@ -43,7 +43,7 @@ struct SchermataComprimi: View {
         }
         .pagina("Comprimi", indietro: passo == nil ? "Chiudi" : nil, id: "comprimi-chiudi", torna: { esci() })
         .interactiveDismissDisabled(passo != nil)
-        .task(id: qualita) { await campione() }
+        .task(id: qualita) { await libreria.pesaSubito(ids); if !Task.isCancelled { await campione() } }
         .onDisappear { lavoro?.cancel() }
         .alert("Compressione non riuscita", isPresented: Binding(get: { guaio != nil }, set: { if !$0 { guaio = nil } })) { Button("OK") {} } message: { Text(guaio ?? "") }
     }
@@ -115,7 +115,7 @@ struct SchermataComprimi: View {
         }
     }
 
-    private func comprimi(_ v: [Voce]) {
+    private func comprimi(_ scelti: [Voce]) {
         passo = (0, 0)
         UIApplication.shared.isIdleTimerDisabled = true; libreria.precedenze += 1
         let q = qualita
@@ -123,6 +123,8 @@ struct SchermataComprimi: View {
             let cartella = URL.temporaryDirectory.appendingPathComponent("comprimi-" + UUID().uuidString)
             defer { passo = nil; UIApplication.shared.isIdleTimerDisabled = false; libreria.precedenze -= 1; try? FileManager.default.removeItem(at: cartella) }
             do {
+                await libreria.pesaSubito(scelti.map(\.id))
+                let v = scelti.map { libreria.voce($0.id) ?? $0 }
                 try FileManager.default.createDirectory(at: cartella, withIntermediateDirectories: true)
                 var coppie: [(vecchio: PHAsset, nuovo: URL)] = [], a: Int64 = 0, b: Int64 = 0, saltati = 0
                 for (i, x) in v.enumerated() {

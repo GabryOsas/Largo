@@ -358,6 +358,15 @@ struct Album: Identifiable, Hashable {
 
     // MARK: Risultati della scansione
 
+    /// Il peso vero di queste, misurato adesso se l'analisi non ci è ancora arrivata: su una stima non si decide se un video tagliato o compresso conviene.
+    func pesaSubito(_ ids: [String]) async {
+        let mancanti = ids.filter { archivio.pesi[$0] == nil }.compactMap { asset[$0] }
+        guard !mancanti.isEmpty else { return }
+        let p = await Archivista.pesa(mancanti)
+        guard !p.isEmpty else { return }
+        for (id, x) in p { mappa[id]?.byte = x.byte }
+        archivio.salvaPesi(p); programmaRicalcolo()
+    }
     func ricevi(pesi: [(String, Peso)]) { archivio.salvaPesi(pesi); programmaRicalcolo(dopo: .milliseconds(700), calma: true) }
     func ricevi(analisi: [(String, Analisi)]) { archivio.salva(analisi); programmaRicalcolo(dopo: .milliseconds(1_200), calma: true) }
     func ricevi(contenuti: [(String, Nucleo.Contenuto)]) { archivio.salva(contenuti: contenuti); programmaRicalcolo(dopo: .milliseconds(2_500), calma: true) }

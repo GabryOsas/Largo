@@ -236,6 +236,8 @@ import XCTest
 
     /// Che cosa risponde iOS a chi chiede il cestino, posto per posto. Serve solo a leggerlo: fallisce sempre.
     func testCestino() {
+        // "Su iPhone" nasce la prima volta che si apre l'app File.
+        let file = XCUIApplication(bundleIdentifier: "com.apple.DocumentsApp"); file.launch(); pausa(8); scatta("file-di-apple"); file.terminate()
         apri(["-provaCestino", "YES"]); scheda("Spazio"); cerca("altro-File e download"); XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 15)); XCTFail("CESTINO " + app.alerts.firstMatch.label)
     }
 
@@ -251,6 +253,10 @@ import XCTest
         app.buttons["scegli-Regata finta.mov"].tap(); pausa(0.5); scatta("49-file-icloud"); XCTAssertTrue(app.buttons["file-elimina"].exists)
         app.buttons["file-icloud"].tap(); XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10)); XCTAssertTrue(app.alerts.firstMatch.label.contains("solo su iCloud"), app.alerts.firstMatch.label); app.alerts.buttons.firstMatch.tap(); pausa(1)
         XCTAssertFalse(app.buttons["scegli-Regata finta.mov"].exists)
+        // Dove iOS non offre un cestino il file resta al suo posto, e Largo lo dice.
+        let c = app.buttons["scegli-Contratto vecchio.pdf"]; c.tap(); pausa(0.4); app.buttons["file-elimina"].tap(); pausa(1); app.buttons["Elimina"].firstMatch.tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10)); scatta("49-file-rimasto"); XCTAssertTrue(app.alerts.firstMatch.label.contains("non offre un cestino"), app.alerts.firstMatch.label); XCTAssertFalse(app.alerts.firstMatch.label.contains("Eliminat"))
+        app.alerts.buttons.firstMatch.tap(); XCTAssertTrue(c.waitForExistence(timeout: 10), "il file rifiutato dal cestino è sparito")
     }
 
     // MARK: Gmail e Drive, con servizi finti: nessuna prova tocca posta o file veri

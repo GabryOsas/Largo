@@ -137,7 +137,7 @@ struct RigaDaScegliere: View {
             for g in (try? FileManager.default.contentsOfDirectory(at: gruppi, includingPropertiesForKeys: nil)) ?? [] {
                 let f = g.appendingPathComponent("File Provider Storage"); if FileManager.default.fileExists(atPath: f.path) { posti.append(("suIPhone", f)) }
             }
-            var r = ["posti \(posti.count)"]
+            var r = ["posti \(posti.count)", ((try? FileManager.default.contentsOfDirectory(atPath: gruppi.path)) ?? []).map { g in ((try? FileManager.default.contentsOfDirectory(atPath: gruppi.appendingPathComponent(g).path)) ?? []).joined(separator: ",") }.joined(separator: ";")]
             for (n, p) in posti {
                 let c = p.appendingPathComponent("Prova cestino"), u = c.appendingPathComponent("a.txt")
                 do { try FileManager.default.createDirectory(at: c, withIntermediateDirectories: true); try Data("a".utf8).write(to: u) } catch { r.append("\(n): non scrive \((error as NSError).code)"); continue }
@@ -154,6 +154,7 @@ struct RigaDaScegliere: View {
             let a = Data((0..<300_000).map { UInt8(truncatingIfNeeded: $0 &* 31 >> 3) }); var b = a; b[299_999] ^= 1
             for (n, d) in [("Bolletta.pdf", a), ("Bolletta copia.pdf", a), ("Quasi uguale.pdf", b)] { try? d.write(to: u.appendingPathComponent(n)) }
             try? Data(count: 6_000_000).write(to: u.appendingPathComponent(Self.finto)); try? FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(-200 * 86_400)], ofItemAtPath: u.appendingPathComponent(Self.finto).path)
+            try? Data(count: 200_000).write(to: u.appendingPathComponent(Self.senzaCestino)); try? FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(-700 * 86_400)], ofItemAtPath: u.appendingPathComponent(Self.senzaCestino).path)
             cartelle.append(Cartella(url: u, nome: u.lastPathComponent, segnalibro: Data())); leggi(); return
         }
         #endif
@@ -180,6 +181,7 @@ struct RigaDaScegliere: View {
     #if DEBUG
     /// Il simulatore non ha iCloud: nelle prove questo file si comporta come se fosse già caricato.
     nonisolated private static let finto = "Regata finta.mov"
+    nonisolated private static let senzaCestino = "Contratto vecchio.pdf"
     #endif
     /// Dove sta un file, chiesto a iOS.
     nonisolated private static func nuvola(_ u: URL) -> Documento.Nuvola {
@@ -266,6 +268,15 @@ struct RigaDaScegliere: View {
         leggi()
     }
 
+    private static func cestina(_ u: URL) -> Bool {
+        if (try? FileManager.default.trashItem(at: u, resultingItemURL: nil)) != nil { return true }
+        #if DEBUG
+        // La cartella finta sta dentro l'app, dove iOS non offre un cestino: qui lo si imita, tranne che per il file che prova il rifiuto.
+        if UserDefaults.standard.bool(forKey: "cartellaDiProva"), u.lastPathComponent != senzaCestino { return (try? FileManager.default.moveItem(at: u, to: .temporaryDirectory.appendingPathComponent(UUID().uuidString))) != nil }
+        #endif
+        return false
+    }
+
     func elimina(_ ids: Set<String>) {
         var via = 0, byte: Int64 = 0, no = 0
         for id in ids {
@@ -273,7 +284,7 @@ struct RigaDaScegliere: View {
             var errore: NSError?, riuscito = false
             NSFileCoordinator().coordinate(writingItemAt: URL(fileURLWithPath: d.percorso), options: .forDeleting, error: &errore) { u in
                 // Solo nel cestino di File, da cui si può recuperare. Dove il cestino non esiste non si elimina: su iCloud Drive sparirebbe anche dagli altri dispositivi.
-                riuscito = (try? FileManager.default.trashItem(at: u, resultingItemURL: nil)) != nil
+                riuscito = Self.cestina(u)
             }
             if riuscito, errore == nil { via += 1; byte += d.byte } else { no += 1 }
         }

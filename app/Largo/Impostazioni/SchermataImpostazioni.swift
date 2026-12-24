@@ -32,7 +32,7 @@ struct SchermataImpostazioni: View {
                 Toggle("Ricordami le foto di oggi", isOn: $prefs.promemoria).voceElenco()
                 if prefs.promemoria { DatePicker("Alle", selection: ora, displayedComponents: .hourAndMinute).voceElenco() }
             } header: { testata("In questo giorno") }
-            Section { scelta("Aspetto", $prefs.tema, [(.sistema, "Automatico"), (.chiaro, "Chiaro"), (.scuro, "Scuro")]) } header: { testata("Aspetto") }
+            Section { scelta("Chiaro o scuro", $prefs.tema, [(.sistema, "Automatico"), (.chiaro, "Chiaro"), (.scuro, "Scuro")]) } header: { testata("Aspetto") }
             Section {
                 Button { azzera = true } label: { Text("Dimentica tutte le scelte").fontWeight(.bold).foregroundStyle(Color.inchiostro).frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect) }.voceElenco()
                     .confirmationDialog("Dimenticare tutte le scelte?", isPresented: $azzera, titleVisibility: .visible) { Button("Dimentica", role: .destructive) { libreria.ricominciaDaCapo(); Stanza.dimenticaTenuti() } } message: { Text("Anche le foto segnate da eliminare tornano normali.") }

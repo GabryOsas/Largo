@@ -6,7 +6,7 @@ Aggiornato il 24 dicembre 2026. iPhone 17 Pro, iOS 27, installazione con iloader
 
 ---
 
-**Regola numero uno: c'è solo ciò che libera spazio.** Largo non è una seconda galleria. Il 23 dicembre, su richiesta, sono stati tolti film del mese, mappa, riepilogo dell'anno, ricerca, divisione dei video e, prima, i ritocchi alle foto. Una funzione nuova entra solo se alla fine sul telefono c'è più spazio.
+**Regola numero uno: c'è solo ciò che libera spazio.** Largo non è una seconda galleria. Il 23 dicembre, su richiesta, sono stati tolti film del mese, mappa, riepilogo dell'anno, ricerca, divisione dei video e, prima, i ritocchi alle foto. Una funzione nuova entra solo se alla fine c'è più spazio, sul telefono o nei 15 GB di Google.
 
 Due schede: **Foto** (si scorre e si sceglie) e **Spazio** (cosa occupa di più e come toglierlo).
 
@@ -19,6 +19,10 @@ Due schede: **Foto** (si scorre e si sceglie) e **Spazio** (cosa occupa di più 
 | Foto e video | Sì, con il permesso completo. iOS chiede sempre una conferma sua | Tutta la parte principale dell'app |
 | Album "Eliminati di recente" | **No**, nessuna app può svuotarlo **[Apple]**. Lo spazio si libera solo dopo averlo svuotato, o dopo 30 giorni | Lo dice chiaramente dopo ogni pulizia e porta in Foto |
 | File e download | Solo la cartella che scegli tu **[Apple]** | Trova file grandi, doppi e vecchi. Solo cestino: dove non esiste, Largo non elimina |
+| iCloud Drive | Sì, nella cartella che scegli tu | Toglie dall'iPhone i file già su iCloud e fermi da tre mesi, senza eliminarli. **Da provare sul telefono**: il simulatore non ha iCloud |
+| Gmail | Sì, con il tuo permesso e un progetto Google tuo | Raggruppa per mittente, trova codici scaduti e allegati pesanti, sposta nel Cestino, disiscrive |
+| Google Drive | Sì, come sopra | File doppi, grandi, fermi da più di un anno. Sposta nel Cestino |
+| Google Foto, posta iCloud | Foto: **no** **[Google]**. Posta: servirebbe una password che apre tutto | Non si fanno (`docs/servizi.md`) |
 | Contatti | Sì, con il permesso | Unisce i doppi, dopo aver salvato una copia di sicurezza |
 | Cache delle altre app, "Dati di sistema" | **No**, ogni app è isolata **[Apple]** | Guida passo per passo, solo per le app che hai |
 
@@ -98,11 +102,23 @@ Seconda identità, 24 dicembre 2026. **Scelta senza l'utente, che dormiva e ha c
 
 La prima versione (App Store, tessere, vetro, carattere di sistema) è nella storia di `main`.
 
+## 4 bis. Gmail e Drive
+
+Fattibilità e fonti in `docs/servizi.md`, passi per l'utente in `docs/passi.md`. Provati solo con servizi finti: **nessuna prova ha mai toccato posta o file veri**.
+
+- **Dividere la posta senza leggerla tutta** (`Spoglio`). Un elenco di 500 messaggi costa 5 unità, un messaggio 20. Si legge un messaggio a caso, si scopre chi lo manda, si chiede l'elenco dei suoi e si tolgono dal mucchio. A caso, chi ha scritto di più esce per primo. Su 20.000 messaggi finti ne legge meno di 400.
+- **Le protezioni stanno dentro la ricerca** (`Filtro.testo`): non esiste un modo di cercare senza. Si ricontrollano sul messaggio letto e di nuovo un attimo prima di spostare. Fuori: importanti, con stella, inviati, con etichette tue, acquisti, prenotazioni, ultimi 30 giorni, e chiunque a cui tu abbia mai scritto. Gli avvisi automatici solo dopo un anno, i codici dopo due giorni.
+- **Il peso di un mittente è una stima** e c'è scritto "circa". Dei più grossi si leggono altri messaggi: se ne spunta uno di un altro mittente, restano solo quelli letti davvero.
+- **Disiscriversi** con un tocco solo se la firma verificata da Gmail copre le due righe che lo permettono (RFC 8058). Altrimenti si apre la pagina del mittente.
+- **Drive**: due file sono uguali solo con la stessa impronta e lo stesso peso. Restano fuori quelli con la stella, di altri, e le copie condivise.
+- **Accesso**: pagina di Google aperta da iOS, PKCE, nessun segreto nell'app, chiavi nel Portachiavi di questo iPhone. Il codice del progetto si incolla nell'app, non sta nel repository.
+- **Una schermata sola per tutti e due** (`app/Largo/Servizi`): lista, scorrimento con lo stesso nastro delle foto, riepilogo, cestino con "Rimetti tutto a posto". Le scelte stanno in `Scrutinio`, nel nucleo.
+
 ## 5. Struttura
 
 | Parte | Dove | Come si prova |
 |---|---|---|
-| **Nucleo**: decisioni, gruppi, foto migliore, gusti, serie, contatti, file | `nucleo/`, Swift puro | Sul PC, `bash strumenti/provanucleo.sh` |
+| **Nucleo**: decisioni, gruppi, foto migliore, gusti, serie, contatti, file, posta, Drive | `nucleo/`, Swift puro | Sul PC, `bash strumenti/provanucleo.sh` |
 | **App**: Foto, Vision, video, schermate | `app/Largo` | Simulatore su GitHub |
 | **Widget** | `app/Widget` | Simulatore e telefono |
 
@@ -119,7 +135,7 @@ Compilazione su GitHub (`GabryOsas/Largo`, **pubblico** dal 23 dicembre: i Mac s
 | `Largo iOS`, `ipa` | Prepara `Largo.ipa` per iloader | 3-4 |
 | `Misura` | Impronte vere di Vision su macOS e nel simulatore, per scegliere le soglie. | 3-9 |
 
-**Seconda strada, Codemagic** (`codemagic.yaml`), per quando GitHub non ha Mac liberi: 250 minuti gratuiti al mese su Mac mini M2, un lavoro per volta, fatturazione spenta. Si avvia dal sito, app Largo: `ipa` prepara il file, `prove` usa l'app nel simulatore dell'iPhone 17 Pro con le prove elencate in `QUALI`. Legge il repository dal suo indirizzo pubblico, senza permessi su GitHub. Lì il simulatore non esporta i video e l'analisi è lenta: `testVideo`, `testVideoTaglia` e `testObiettivo` si provano solo su GitHub. Scartati Bitrise (vuole una carta) e, per ora, CircleCI (circa 150 minuti).
+**Seconda strada, Codemagic** (`codemagic.yaml`), per quando GitHub non ha Mac liberi (anche solo per il controllo dei tipi, un minuto): 250 minuti gratuiti al mese su Mac mini M2, un lavoro per volta, fatturazione spenta. Si avvia dal sito, app Largo: `ipa` prepara il file, `prove` usa l'app nel simulatore dell'iPhone 17 Pro con le prove elencate in `QUALI`. Legge il repository dal suo indirizzo pubblico, senza permessi su GitHub. Lì il simulatore non esporta i video e l'analisi è lenta: `testVideo`, `testVideoTaglia` e `testObiettivo` si provano solo su GitHub. Scartati Bitrise (vuole una carta) e, per ora, CircleCI (circa 150 minuti).
 
 Le schermate si guardano con `strumenti/foglio.py` (tutte, dopo una prova) e `strumenti/anteprima.py` (fogli ordinati da far vedere, in `schermate/`).
 
@@ -132,7 +148,8 @@ Le schermate si guardano con `strumenti/foglio.py` (tutte, dopo una prova) e `st
 5. Prima di unire contatti si salva una copia ripristinabile.
 6. Di un gruppo di doppioni resta sempre almeno una foto, a meno che si scelga a parole il contrario: il cestino su un gruppo chiede, il riepilogo avvisa e propone di tenerne una, la griglia non lascia eliminare tutte le copie senza dirlo (`Gruppo.senzaSuperstiti`).
 7. Una scelta si vede subito: Tieni toglie la foto dalla lista all'istante e accanto c'è Annulla. Le schermate leggono `Libreria.scelta`, mai `decisioni` (che non avvisa SwiftUI: il cestino restava fermo finché non lo si riapriva).
-8. Niente rete: l'unica eccezione è scaricare da iCloud una foto o un video da mostrare o comprimere.
+8. Rete solo per scaricare da iCloud una foto o un video da mostrare o comprimere e, se li colleghi, per parlare con Google. Nessun server di mezzo.
+9. Posta e file: sempre nel cestino, mai eliminazione definitiva. Il codice non contiene nessuna chiamata che elimini per sempre o che invii posta. Dove il cestino non c'è, non si elimina.
 
 ## 7. Fonti
 

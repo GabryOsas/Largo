@@ -4,7 +4,7 @@ Largo 2 è pronto sul ramo `largo-2`. Questi passi li puoi fare solo tu, perché
 
 ## 1. Guarda la grafica nuova (5 minuti)
 
-Apri `docs/identita/schermate.jpg` e `docs/identita/prova.html` (si apre nel browser e si usa con il mouse). Le idee scartate sono in `docs/identita/alternative.jpg`, il perché in `PIANO.md`, sezione 4. Se non ti convince dillo: colori, carattere e forme stanno in due file soli.
+Apri `docs/identita/app.jpg`: sono schermate vere dell'app nel simulatore. Per sentire il movimento apri `docs/identita/prova.html` nel browser e usala con il mouse. Le idee scartate sono in `docs/identita/alternative.jpg`, il perché in `PIANO.md`, sezione 4. Se non ti convince dillo: colori, carattere e forme stanno in due file soli.
 
 ## 2. Installa Largo.ipa con iloader
 

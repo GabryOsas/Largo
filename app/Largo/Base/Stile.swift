@@ -420,7 +420,11 @@ extension View {
 }
 
 private struct Cornice<D: View>: ViewModifier {
-    var titolo: String?, dopo: Bool, indietro: String?, id: String, sinistra: String?
+    var titolo: String?
+    var dopo: Bool
+    var indietro: String?
+    var id: String
+    var sinistra: String?
     var torna: () -> Void
     var destra: D
     /// 0 ferma in cima, 1 appena scorsa, 2 il titolo grande non si vede più.

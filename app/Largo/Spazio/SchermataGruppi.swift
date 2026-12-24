@@ -45,7 +45,7 @@ struct SchermataGruppi: View {
                     .disabled(s.isEmpty).accessibilityIdentifier("gruppi-elimina")
             }
         }
-        .pagina(categoria.titolo, indietro: "Spazio", torna: { esci() })
+        .pagina(categoria.titolo, dopo: true, indietro: "Spazio", torna: { esci() })
         .sheet(item: $mostra) { Informazioni(id: $0.id).presentationDetents([.medium, .large]) }
         .fullScreenCover(item: $esito) { e in Fatto(pulizia: e.pulizia, muro: e.muro) { esito = nil; if libreria.gruppiDaRivedere(categoria).isEmpty { esci() } } }
         .alert("Eliminazione non riuscita", isPresented: Binding(get: { guaio != nil }, set: { if !$0 { guaio = nil } })) { Button("OK") {} } message: { Text(guaio ?? "") }

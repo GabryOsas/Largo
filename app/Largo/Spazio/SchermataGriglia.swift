@@ -114,7 +114,7 @@ struct GrigliaScelta<Testa: View>: View {
         }
         .scrollIndicators(.hidden)
         .fondo { if !voci.isEmpty { piede(s) } }
-        .pagina(titolo, indietro: "Spazio", torna: { esci() }) {
+        .pagina(titolo, dopo: true, indietro: "Spazio", torna: { esci() }) {
             if !voci.isEmpty { Comando(s.count == voci.count ? "Deseleziona" : "Seleziona") { scelte = s.count == voci.count ? [] : Set(voci) }.accessibilityLabel(s.count == voci.count ? "Deseleziona tutto" : "Seleziona tutto").accessibilityIdentifier("tutte") }
         }
         .fullScreenCover(item: $esito) { e in Fatto(pulizia: e.pulizia, muro: e.muro) { esito = nil } }
@@ -139,8 +139,9 @@ struct GrigliaScelta<Testa: View>: View {
                 if let s = x.sotto { Text(s).font(.footnote.weight(.medium)) }
             }
             Spacer(minLength: 8)
-            Comando(tutte ? "Deseleziona" : "Seleziona") { if tutte { scelte.subtract(x.voci) } else { scelte.formUnion(x.voci) } }.accessibilityIdentifier("seleziona-\(t)")
-        }.padding(.horizontal, Misure.margine).padding(.top, 8)
+            // Con un mese solo basta il comando in cima.
+            if sezioni.count > 1 { Comando(tutte ? "Deseleziona" : "Seleziona") { if tutte { scelte.subtract(x.voci) } else { scelte.formUnion(x.voci) } }.accessibilityIdentifier("seleziona-\(t)") }
+        }.frame(minHeight: Misure.testata).padding(.horizontal, Misure.margine).padding(.top, 8)
     }
 
     private func griglia(_ v: [String]) -> some View {
@@ -222,6 +223,8 @@ private struct DitoCheSceglie: UIGestureRecognizerRepresentable {
     final class Guardia: NSObject, UIGestureRecognizerDelegate {
         func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
             guard let p = g as? UIPanGestureRecognizer else { return false }
+            // Il dito che parte dal bordo sinistro torna indietro, non sceglie.
+            guard p.location(in: nil).x - p.translation(in: nil).x > 24 else { return false }
             let v = p.velocity(in: p.view)
             return abs(v.x) > abs(v.y) * 1.4
         }

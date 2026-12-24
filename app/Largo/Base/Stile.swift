@@ -270,9 +270,10 @@ struct Testata<D: View>: View {
 
 extension View {
     /// Una pagina intera: carta sotto, comandi scritti in cima, niente barra di sistema. Il gesto dal bordo per tornare indietro resta.
-    func pagina(_ titolo: String? = nil, indietro: String? = nil, id: String = "indietro", sinistra: String? = nil, torna: @escaping () -> Void = {}) -> some View { pagina(titolo, indietro: indietro, id: id, sinistra: sinistra, torna: torna) { EmptyView() } }
-    func pagina<D: View>(_ titolo: String? = nil, indietro: String? = nil, id: String = "indietro", sinistra: String? = nil, torna: @escaping () -> Void = {}, @ViewBuilder destra: () -> D) -> some View {
-        safeAreaInset(edge: .top, spacing: 0) { Testata(indietro: indietro, id: id, titolo: titolo, sinistra: sinistra, torna: torna, destra: destra) }
+    func pagina(_ titolo: String? = nil, dopo: Bool = false, indietro: String? = nil, id: String = "indietro", sinistra: String? = nil, torna: @escaping () -> Void = {}) -> some View { pagina(titolo, dopo: dopo, indietro: indietro, id: id, sinistra: sinistra, torna: torna) { EmptyView() } }
+    /// Con `dopo` il titolo compare solo quando quello grande della pagina è scorso via: prima sarebbe scritto due volte.
+    func pagina<D: View>(_ titolo: String? = nil, dopo: Bool = false, indietro: String? = nil, id: String = "indietro", sinistra: String? = nil, torna: @escaping () -> Void = {}, @ViewBuilder destra: () -> D) -> some View {
+        modifier(Cornice(titolo: titolo, dopo: dopo, indietro: indietro, id: id, sinistra: sinistra, torna: torna, destra: destra()))
             .background(Color.carta.ignoresSafeArea()).background(TornaDalBordo())
             .foregroundStyle(Color.inchiostro).tint(.inchiostro)
             .toolbar(.hidden, for: .navigationBar)
@@ -282,6 +283,19 @@ extension View {
     /// Gli elenchi di sistema, stampati sulla carta.
     func elenco() -> some View { listStyle(.plain).scrollContentBackground(.hidden).environment(\.defaultMinListRowHeight, Misure.testata) }
     func voceElenco() -> some View { listRowBackground(Color.clear).listRowSeparatorTint(Color.inchiostro.opacity(0.25)).listRowInsets(EdgeInsets(top: 10, leading: Misure.margine, bottom: 10, trailing: Misure.margine)) }
+}
+
+private struct Cornice<D: View>: ViewModifier {
+    var titolo: String?, dopo: Bool, indietro: String?, id: String, sinistra: String?
+    var torna: () -> Void
+    var destra: D
+    @State private var scorso = false
+    func body(content: Content) -> some View {
+        guardato(content).safeAreaInset(edge: .top, spacing: 0) { Testata(indietro: indietro, id: id, titolo: dopo && !scorso ? nil : titolo, sinistra: sinistra, torna: torna, destra: { destra }) }
+    }
+    @ViewBuilder private func guardato(_ c: Content) -> some View {
+        if dopo { c.onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 60 } action: { _, x in withAnimation(.quieta) { scorso = x } } } else { c }
+    }
 }
 
 /// Senza la barra di sistema iOS spegne il gesto dal bordo: qui si riaccende, solo quando c'è una pagina a cui tornare.

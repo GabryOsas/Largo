@@ -115,12 +115,22 @@ import Nucleo
 
     private func sposta(_ m: Mucchio) async throws -> [String] {
         switch m.genere {
-        case let .mittente(x): guard let spoglio, let cassetta else { throw Guasto.accesso }; let v = try await spoglio.daCestinare(x); if !v.isEmpty { try await cassetta.cestina(v) }; return v
-        case let .codici(x): guard let spoglio, let cassetta else { throw Guasto.accesso }; let v = try await spoglio.daCestinare(x, .codici); if !v.isEmpty { try await cassetta.cestina(v) }; return v
-        case let .messaggio(x): guard let spoglio, let cassetta else { throw Guasto.accesso }; let v = try await spoglio.daCestinare([x], .pesanti); if !v.isEmpty { try await cassetta.cestina(v) }; return v
+        case let .mittente(x): guard let spoglio else { throw Guasto.accesso }; return try await butta(mail: try await spoglio.daCestinare(x))
+        case let .codici(x): guard let spoglio else { throw Guasto.accesso }; return try await butta(mail: try await spoglio.daCestinare(x, .codici))
+        case let .messaggio(x): guard let spoglio else { throw Guasto.accesso }; return try await butta(mail: try await spoglio.daCestinare([x], .pesanti))
         case let .copie(f): return try await butta(Array(f.dropFirst()))
         case let .file(f): return try await butta([f])
         }
+    }
+    /// Mille per volta, come accetta Gmail: se a metà manca la rete, le mail già nel cestino restano contate.
+    private func butta(mail ids: [String]) async throws -> [String] {
+        guard let cassetta else { throw Guasto.accesso }
+        var v: [String] = []
+        for da in stride(from: 0, to: ids.count, by: 1_000) {
+            let x = Array(ids[da..<min(ids.count, da + 1_000)])
+            do { try await cassetta.cestina(x); v += x } catch { if v.isEmpty { throw error }; break }
+        }
+        return v
     }
     private func butta(_ f: [FileDrive]) async throws -> [String] {
         guard let deposito else { throw Guasto.accesso }

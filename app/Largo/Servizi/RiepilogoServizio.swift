@@ -55,7 +55,9 @@ struct RiepilogoServizio: View {
     private func cambia(_ m: [Mucchio], _ x: Scelta) { guard fermi == nil else { return }; Vibra.tieni(); withAnimation(fermo ? nil : .quieta) { for y in m { stanza.decidi(y.id, x) } } }
 
     private struct Testa: ViewModifier {
-        var indietro: (() -> Void)?, fine: () -> Void, lavora: Bool
+        var indietro: (() -> Void)?
+        var fine: () -> Void
+        var lavora: Bool
         func body(content: Content) -> some View {
             if let indietro { content.pagina("Da cestinare", indietro: lavora ? nil : "Ultimo", id: "riepilogo-indietro", torna: indietro) { Comando("Chiudi", azione: fine).disabled(lavora).accessibilityIdentifier("riepilogo-chiudi") } }
             else { content.pagina("Da cestinare", indietro: lavora ? nil : "Indietro", id: "riepilogo-chiudi", torna: fine) }

@@ -78,7 +78,7 @@ import Nucleo
 
     // MARK: Che cosa si vede
 
-    struct Vista { var vicina: String?, dove: CGSize }
+    struct Vista { var vicina: String?; var dove: CGSize }
 
     /// La foto accanto a quella in vista, e dove sta.
     func accanto(_ prossima: String?, _ s: CGSize) -> Vista? {

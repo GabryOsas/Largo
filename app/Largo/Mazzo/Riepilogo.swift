@@ -54,7 +54,9 @@ struct Riepilogo: View {
 
     /// A sinistra si torna sempre indietro. Alla fine di un mazzo c'è anche Chiudi, che lascia tutto segnato per un'altra volta.
     private struct Testa: ViewModifier {
-        var titolo: String, indietro: (() -> Void)?, fine: () -> Void
+        var titolo: String
+        var indietro: (() -> Void)?
+        var fine: () -> Void
         func body(content: Content) -> some View {
             if let indietro { content.pagina(titolo, indietro: "Ultima foto", id: "riepilogo-indietro", torna: indietro) { Comando("Chiudi", azione: fine).accessibilityIdentifier("riepilogo-chiudi") } }
             else { content.pagina(titolo, indietro: "Indietro", id: "riepilogo-chiudi", torna: fine) }

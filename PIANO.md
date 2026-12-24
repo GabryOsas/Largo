@@ -156,7 +156,7 @@ Le schermate si guardano con `strumenti/foglio.py` (tutte, dopo una prova) e `st
 4. Unendo copie, quella che resta eredita preferito e album.
 5. Prima di unire contatti si salva una copia ripristinabile.
 6. Di un gruppo di doppioni resta sempre almeno una foto, a meno che si scelga a parole il contrario: il cestino su un gruppo chiede, il riepilogo avvisa e propone di tenerne una, la griglia non lascia eliminare tutte le copie senza dirlo (`Gruppo.senzaSuperstiti`).
-7. Una scelta si vede subito: Tieni toglie la foto dalla lista all'istante e accanto c'è Annulla. Le schermate leggono `Libreria.scelta`, mai `decisioni` (che non avvisa SwiftUI: il cestino restava fermo finché non lo si riapriva).
+7. Una scelta si vede subito, e la foto resta dov'è: nel riepilogo si toglie o si rimette la spunta, il totale cambia all'istante. Le schermate leggono `Libreria.scelta`, mai `decisioni` (che non avvisa SwiftUI: il cestino restava fermo finché non lo si riapriva).
 8. Rete solo per scaricare da iCloud una foto o un video da mostrare o comprimere e, se li colleghi, per parlare con Google. Nessun server di mezzo.
 9. Posta e file: sempre nel cestino, mai eliminazione definitiva. Il codice non contiene nessuna chiamata che elimini per sempre o che invii posta. Dove il cestino non c'è, non si elimina.
 10. Le righe non si spostano sotto il dito: l'avanzamento dell'analisi occupa il posto della frase, non una riga in più. Sotto "Fai largo" le righe nuove entrano solo quando si trova qualcosa.

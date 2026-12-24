@@ -1,0 +1,23 @@
+# Pubblica la cartella sito/ su GitHub Pages. Parte solo a comando.
+name: Sito
+on: workflow_dispatch
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: sito
+jobs:
+  pubblica:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: github-pages
+      url: ${{ steps.pagine.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: sito }
+      - id: pagine
+        uses: actions/deploy-pages@v4

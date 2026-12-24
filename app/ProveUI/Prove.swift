@@ -322,8 +322,15 @@ import XCTest
     private func cerca(_ id: String) {
         let b = app.buttons[id].firstMatch
         // Durante l'analisi compaiono righe nuove e quelle sotto si spostano: si tocca solo quando la riga è ferma.
+        // Una riga dietro la barra in basso per XCTest è toccabile, ma il tocco finirebbe sulla barra.
+        func libera() -> Bool {
+            guard b.exists, b.isHittable else { return false }
+            var fondo = app.frame.maxY
+            for n in ["cestino", "scheda-Spazio"] { let e = app.buttons[n].firstMatch; if e.exists { fondo = min(fondo, e.frame.minY) } }
+            return b.frame.midY < fondo
+        }
         for k in 0..<20 {
-            if b.exists, b.isHittable { let y = b.frame.minY; pausa(0.6); if b.exists, b.isHittable, b.frame.minY == y {
+            if libera() { let y = b.frame.minY; pausa(0.6); if libera(), b.frame.minY == y {
                     b.tap()
                     // Se proprio in quell'istante la lista si è mossa il tocco va a vuoto: si riprova.
                     if !(id.hasPrefix("altro-") || id.hasPrefix("categoria-")) || app.buttons["indietro"].waitForExistence(timeout: 8) { return }

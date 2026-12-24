@@ -35,7 +35,7 @@ workflows:
     environment:
       xcode: "27.2"
       vars:
-        QUALI: testCollegamento testObiettivo
+        QUALI: testCasa testMazzo testPosta testDrive testCollega
         LIMITE: "1500"
     scripts:
       - name: Foto e video di prova

@@ -1,8 +1,8 @@
 # Largo: fare spazio sull'iPhone
 
-Nome provvisorio. "Fate largo" vuol dire fare spazio, e largo è anche il carattere usato nell'app (San Francisco nella versione larga).
+"Fate largo" vuol dire fare spazio, e largo è anche il carattere dell'app, che si allarga quando lo spazio si libera.
 
-Aggiornato il 23 dicembre 2026. iPhone 17 Pro, iOS 27, installazione con iloader come per Undercover.
+Aggiornato il 24 dicembre 2026. iPhone 17 Pro, iOS 27, installazione con iloader come per Undercover.
 
 ---
 
@@ -18,7 +18,7 @@ Due schede: **Foto** (si scorre e si sceglie) e **Spazio** (cosa occupa di più 
 |---|---|---|
 | Foto e video | Sì, con il permesso completo. iOS chiede sempre una conferma sua | Tutta la parte principale dell'app |
 | Album "Eliminati di recente" | **No**, nessuna app può svuotarlo **[Apple]**. Lo spazio si libera solo dopo averlo svuotato, o dopo 30 giorni | Lo dice chiaramente dopo ogni pulizia e porta in Foto |
-| File e download | Solo la cartella che scegli tu **[Apple]** | Trova file grandi, doppi e vecchi |
+| File e download | Solo la cartella che scegli tu **[Apple]** | Trova file grandi, doppi e vecchi. Solo cestino: dove non esiste, Largo non elimina |
 | Contatti | Sì, con il permesso | Unisce i doppi, dopo aver salvato una copia di sicurezza |
 | Cache delle altre app, "Dati di sistema" | **No**, ogni app è isolata **[Apple]** | Guida passo per passo, solo per le app che hai |
 
@@ -72,17 +72,31 @@ Tutto gira sul telefono, senza rete.
 
 ## 4. Grafica
 
-Rifatta il 23 dicembre: la prima versione aveva fasce di altezze diverse, titoli non allineati e celle vuote. Riferimenti: App Store (Oggi), Foto, Spazio iPhone nelle Impostazioni.
+Seconda identità, 24 dicembre 2026. **Scelta senza l'utente, che dormiva e ha chiesto di andare avanti: aspetta ancora il suo sì.** Per cambiarla basta toccare due file (vedi "Dove sta").
 
-- **Le foto sono la grafica.** Niente sfumature viola, icone in quadratini colorati, etichette a pillola, scritte che spiegano l'ovvio.
-- **Due sole forme** (`Stile.swift`): `CartaFoto`, una foto con il testo sopra per ciò che si comincia, e `Tessera`, una foto quadrata con il nome sotto per ciò che si sfoglia. Stessi angoli e stesse distanze ovunque.
-- **Elenchi di sistema** per Spazio, file, contatti e guida: margini e intestazioni li decide iOS.
-- **Margine** uguale a quello di iOS (16 punti, 20 sui telefoni più larghi), così titoli e contenuti partono dalla stessa riga.
-- **Vetro solo sui comandi**, mai sui contenuti (regola Apple).
-- **Carattere di sistema**; la versione larga solo per le grandi cifre e i titoli sulle foto.
-- **Colore con un significato solo:** blu si tocca, rosso elimina, verde tieni, giallo lo spazio che si può riprendere (è la striscia dell'icona che se ne va).
-- **Ogni gesto ha anche un pulsante visibile, e sotto c'è scritto che cosa fa** ("Elimina tutte", "Tieni questa, elimina le altre 5"). Un simbolo da solo non basta quando si elimina.
-- Movimento breve e interrompibile. Chiaro, scuro, testo ingrandito, riduzione movimento, VoiceOver.
+**L'idea, in una riga: la parola si allarga quanto lo spazio liberato e spinge fuori le foto.** "Largo" è il nome che le fonderie italiane davano ai caratteri allargati, e "fate largo" vuol dire fare spazio: nome, carattere e funzione sono la stessa cosa.
+
+- **Il carattere è l'indicatore.** Anybody (licenza OFL) è variabile da strettissimo a larghissimo. Un mese da rivedere è una parola stretta schiacciata dalle sue foto; rivisto, la parola occupa tutta la riga e le foto non ci sono più. Niente barre, anelli o percentuali.
+- **Righe attaccate, senza riquadri.** Niente angoli tondi, ombre, icone, vetro, sfumature. Due soli ingredienti: parole e fotografie vere.
+- **Tre colori con un compito.** Carta da zucchero (`#A9C6DE`) è lo spazio libero, inchiostro (`#101214`) è quello che c'è scritto, rosso (`#D3231B`) solo per eliminare. Al buio carta e inchiostro si scambiano.
+- **I comandi sono parole**, mai solo simboli. Ogni gesto ha il suo comando, e sotto c'è scritto che cosa fa.
+- **Movimento**: molle brevi che si interrompono con il dito. Lo stesso gesto ovunque: si apre un varco, la parola ci si allarga dentro, la foto esce. Con Riduci movimento la larghezza cambia senza animazione.
+
+**Perché questa e non le altre.** Tre criteri: si riconosce anche senza logo; cambia mentre si libera spazio, non è una decorazione; regge a dimensioni diverse senza inventare forme nuove. Confronto in `docs/identita/alternative.jpg` (sono bozze: nel Volantino gli oggetti ritagliati sono tagliati male, la scelta non dipende da quello).
+
+| Idea | Che cos'era | Perché no |
+|---|---|---|
+| **Largo** (scelta) | Lettere che si allargano nello spazio liberato | Passa tutti e tre i criteri |
+| Volantino | "Sgombero cantine": giallo e nero, scritte da manifesto, oggetti ritagliati | È un manifesto fermo: togliere foto non cambia niente. Giallo e nero grassi si vedono ovunque |
+| Cartello | "Passo carrabile": segnaletica, strisce, lamiera | Dice "vietato", non "fai spazio"; riporta ai riquadri con gli angoli tondi |
+
+**Immagini generate** (`docs/identita/immagini.jpg`). Provate tre strade con gli stessi oggetti fatti con Nano Banana. Foto realistiche: accanto alle foto vere della libreria sembrano foto da eliminare, scartate. Solo parole: due parole per riga si contendono l'attenzione e le voci senza foto restano spoglie. **Stampa a un inchiostro, a retino**: stesso inchiostro delle lettere, impossibile scambiarla per una foto, funziona al buio. Sono cinque e solo dove foto non ce ne sono: posta, Drive, file, contatti, benvenuto. Mai in griglie, copertine o mazzo. Si rifanno con `strumenti/stampe.py`.
+
+**Dove sta.** Carattere e colori in `app/Comune/Lettere.swift`, misure, righe, lastre, testate e movimenti in `app/Largo/Base/Stile.swift`. Le schermate non contengono colori né caratteri. L'icona nasce da `strumenti/icona.py`: LAR e GO larghi uguali, due lettere si prendono il posto di tre (varianti in `docs/identita/icone.jpg`).
+
+**Da rivedere insieme**: `docs/identita/schermate.jpg`, `schermate-scuro.jpg`, `animazione.mp4`, e `prova.html` che si apre nel browser e si usa con il mouse.
+
+La prima versione (App Store, tessere, vetro, carattere di sistema) è nella storia di `main`.
 
 ## 5. Struttura
 
@@ -108,8 +122,6 @@ Compilazione su GitHub (`GabryOsas/Largo`, **pubblico** dal 23 dicembre: i Mac s
 **Seconda strada, Codemagic** (`codemagic.yaml`), per quando GitHub non ha Mac liberi: 250 minuti gratuiti al mese su Mac mini M2, un lavoro per volta, fatturazione spenta. Si avvia dal sito, app Largo: `ipa` prepara il file, `prove` usa l'app nel simulatore dell'iPhone 17 Pro con le prove elencate in `QUALI`. Legge il repository dal suo indirizzo pubblico, senza permessi su GitHub. Lì il simulatore non esporta i video e l'analisi è lenta: `testVideo`, `testVideoTaglia` e `testObiettivo` si provano solo su GitHub. Scartati Bitrise (vuole una carta) e, per ora, CircleCI (circa 150 minuti).
 
 Le schermate si guardano con `strumenti/foglio.py` (tutte, dopo una prova) e `strumenti/anteprima.py` (fogli ordinati da far vedere, in `schermate/`).
-
-L'icona nasce da `strumenti/icona.py`: disegno scelto con Nano Banana, un paesaggio in tre fasce con quella in mezzo che se ne va.
 
 ## 6. Regole di sicurezza dell'app
 

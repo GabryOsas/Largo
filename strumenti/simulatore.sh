@@ -38,6 +38,8 @@ xcrun simctl privacy "$UDID" grant photos com.gabryosas.largo; xcrun simctl priv
 echo "simulatore pronto dopo $SECONDS s"
 SOLO=(); if [ "$1" != tutte ]; then for t in $1; do SOLO+=("-only-testing:ProveUI/Prove/$t"); done; fi
 esito=0
+# Le animazioni si giudicano in movimento: con testFilm si registra lo schermo.
+film=; case " $1 " in *" testFilm "*) xcrun simctl io "$UDID" recordVideo --codec h264 --force schermate/film.mp4 >/dev/null 2>&1 & film=$!;; esac
 # Se qualcosa si blocca si ferma tutto in tempo per salvare comunque le schermate.
 (xcodebuild test-without-building -xctestrun "$(ls "$PWD"/prodotti/*.xctestrun | head -1)" -destination "id=$UDID" -resultBundlePath prove.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 480 -maximum-test-execution-time-allowance 540 ${SOLO[@]+"${SOLO[@]}"} 2>&1 | grep --line-buffered -E "Test Case|SCELTA|error:|Executed|Crash|Restarting" | tee schermate/prove.txt || true) & x=$!
 (sleep $((${LIMITE:-2220} - SECONDS)); pkill -INT xcodebuild) & g=$!
@@ -49,6 +51,7 @@ rm -f /tmp/largo-battito
 # Chi sta usando il processore, ogni 20 secondi: serve a distinguere un'app lenta da un Mac occupato.
 (while :; do echo "== $(date +%T) $(uptime | sed 's/.*averages*: //')"; ps -Aceo pcpu,comm -r | sed -n 2,7p; sleep 20; done > schermate/carico.txt 2>/dev/null) & c=$!
 wait $x || true; kill $g $b $c 2>/dev/null || true
+[ -z "$film" ] || { kill -INT $film; wait $film || true; }
 # Basta una prova fallita o mancante: "with 0 failures" compare anche dopo un riavvio e non dimostra niente.
 if grep -qE "failed \(|error:|Restarting" schermate/prove.txt || ! grep -q "passed (" schermate/prove.txt; then esito=1; fi
 echo "prove finite dopo $SECONDS s"

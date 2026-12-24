@@ -70,6 +70,18 @@ import XCTest
         tocca("impostazioni"); pausa(1); scatta("04-impostazioni"); app.swipeUp(); pausa(0.6); scatta("05-impostazioni-fondo")
     }
 
+    /// Non controlla niente: fa i gesti più comuni con calma, per guardare le animazioni nel video. Non è fra le prove complete.
+    func testFilm() {
+        apri(); pausa(3); apriMese(1); pausa(1)
+        let c = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42))
+        // Metà strada e ritorno, poi le tre scelte.
+        c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: -90, dy: 0)), withVelocity: 160, thenHoldForDuration: 0.6); pausa(1)
+        for (x, y) in [(-230.0, 10.0), (230, 10), (0, -300)] { c.press(forDuration: 0.03, thenDragTo: c.withOffset(CGVector(dx: x, dy: y)), withVelocity: 500, thenHoldForDuration: 0); pausa(1.2) }
+        app.buttons["annulla"].tap(); pausa(1.2); app.buttons["elimina"].tap(); pausa(1); app.buttons["tieni"].tap(); pausa(1)
+        app.buttons["apri-cestino"].tap(); pausa(1.5); app.buttons.matching(identifier: "casella").firstMatch.tap(); pausa(1.2); app.buttons["riepilogo-chiudi"].firstMatch.tap(); pausa(1)
+        app.buttons["chiudi"].tap(); pausa(2.5); scheda("Spazio"); pausa(2); scheda("Foto"); pausa(1)
+    }
+
     func testMazzo() {
         apri(); apriMese(1); scatta("10-mazzo")
         XCTAssertTrue(contatore.contains("1 di"), contatore)

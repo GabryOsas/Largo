@@ -8,7 +8,7 @@ Apri `docs/identita/app.jpg`: sono schermate vere dell'app nel simulatore. Per s
 
 ## 2. Installa Largo.ipa con iloader
 
-Il file è `Largo.ipa` nella cartella di questo ramo, oppure in fondo a [questa pagina di GitHub](https://github.com/GabryOsas/Largo/actions/runs/51544977994) per 14 giorni. Si installa come la prima versione e prende il posto di quella che hai: le scelte già fatte restano. Prova le foto, i video e i file. Gmail e Drive per ora dicono "Da collegare".
+Il file è `Largo.ipa` nella cartella di questo ramo, oppure in fondo a [questa pagina di GitHub](https://github.com/GabryOsas/Largo/actions/runs/51583644721) per 14 giorni. Si installa come la prima versione e prende il posto di quella che hai: le scelte già fatte restano. Prova le foto, i video e i file. Gmail e Drive per ora dicono "Da collegare".
 
 **Da guardare sul telefono**, perché il simulatore non ha iCloud. In File e download apri una cartella di iCloud Drive:
 

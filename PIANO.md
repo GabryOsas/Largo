@@ -83,7 +83,8 @@ Seconda identità, 24 dicembre 2026. **Scelta senza l'utente, che dormiva e ha c
 - **Il carattere è l'indicatore.** Anybody (licenza OFL) è variabile da strettissimo a larghissimo. Un mese da rivedere è una parola stretta schiacciata dalle sue foto; rivisto, la parola occupa tutta la riga e le foto non ci sono più. Niente barre, anelli o percentuali.
 - **Righe attaccate, senza riquadri.** Niente angoli tondi, ombre, icone, vetro, sfumature. Due soli ingredienti: parole e fotografie vere.
 - **Tre colori con un compito.** Carta da zucchero (`#A9C6DE`) è lo spazio libero, inchiostro (`#101214`) è quello che c'è scritto, rosso (`#C41B13`, al buio `#D3231B`) solo per eliminare: contrasto 3,4 a 1 sulla carta chiara e 3,6 al buio, sopra il minimo di 3 per le parole grandi. Al buio carta e inchiostro si scambiano.
-- **I comandi sono parole**, mai solo simboli. Ogni gesto ha il suo comando, e sotto c'è scritto che cosa fa.
+- **I comandi sono parole**, mai solo simboli. Ogni gesto ha il suo comando, e sotto c'è scritto che cosa fa. Una parola non si stringe mai sotto il disegno più stretto del carattere.
+- **VIA vuol dire "sta per essere eliminata"**, ovunque: griglie, gruppi, file e riepilogo, su ogni foto. In cima al mazzo c'è "Rivedi" con quante sono e che fine fanno; lo stesso numero si legge sul comando finale.
 - **Movimento**: molle brevi che si interrompono con il dito. Lo stesso gesto ovunque: si apre un varco, la parola ci si allarga dentro, la foto esce. Con Riduci movimento la larghezza cambia senza animazione.
 
 **Perché questa e non le altre.** Tre criteri: si riconosce anche senza logo; cambia mentre si libera spazio, non è una decorazione; regge a dimensioni diverse senza inventare forme nuove. Confronto in `docs/identita/alternative.jpg` (sono bozze: nel Volantino gli oggetti ritagliati sono tagliati male, la scelta non dipende da quello).

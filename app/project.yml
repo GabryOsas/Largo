@@ -35,7 +35,8 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleLocalizations: [it]
-        UILaunchScreen: {}
+        # Lo stesso colore della carta, altrimenti all'apertura lampeggia il bianco. Uguale a `Color.carta`.
+        UILaunchScreen: { UIColorName: Carta }
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
         UIBackgroundModes: [processing]

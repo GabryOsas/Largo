@@ -86,7 +86,7 @@ struct Riepilogo: View {
         let p = libreria.persi(segnate)
         if !p.isEmpty {
             HStack(spacing: 12) {
-                Text(p.count == 1 ? (p[0].stessaImmagine ? "Di una foto elimini tutte le copie." : "Di un gruppo di foto simili non ne resta nessuna.") : "Di \(Formati.numero(p.count)) gruppi non resta nessuna foto.").font(.subheadline.weight(.semibold))
+                Text(p.count == 1 ? (p[0].stessaImmagine ? "Di una foto elimini tutte le copie." : "Di un gruppo di foto simili non ne resta nessuna.") : "Di \(Formati.numero(p.count)) gruppi non resta nessuna foto.").font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 Comando(p.count == 1 ? "Tienine una" : "Una per gruppo") { tieni(p.map(\.migliore)) }.accessibilityIdentifier("tieni-una")
             }.padding(.horizontal, Misure.margine)

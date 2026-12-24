@@ -300,7 +300,11 @@ import XCTest
         let b = app.buttons[id].firstMatch
         // Durante l'analisi compaiono righe nuove e quelle sotto si spostano: si tocca solo quando la riga è ferma.
         for k in 0..<20 {
-            if b.exists, b.isHittable { let y = b.frame.minY; pausa(0.6); if b.exists, b.isHittable, b.frame.minY == y { b.tap(); return }; continue }
+            if b.exists, b.isHittable { let y = b.frame.minY; pausa(0.6); if b.exists, b.isHittable, b.frame.minY == y {
+                    b.tap()
+                    // Se proprio in quell'istante la lista si è mossa il tocco va a vuoto: si riprova.
+                    if !(id.hasPrefix("altro-") || id.hasPrefix("categoria-")) || app.buttons["indietro"].waitForExistence(timeout: 8) { return }
+                }; continue }
             k % 10 < 5 ? app.swipeUp(velocity: .slow) : app.swipeDown(velocity: .slow); pausa(0.3)
         }
         XCTFail("manca \(id)")

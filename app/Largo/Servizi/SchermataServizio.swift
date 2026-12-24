@@ -48,7 +48,7 @@ struct SchermataServizio: View {
                     ForEach(z.mucchi.prefix(quante)) { m in
                         RigaDaScegliere(titolo: m.titolo, sotto: m.sotto(), peso: m.peso, scelta: x.scelta(m.id) == .elimina, id: m.titolo, apri: { dentro = m }) { stanza.decidi(m.id, x.scelta(m.id) == .elimina ? .nessuna : .elimina) }.voceElenco()
                     }
-                    if z.mucchi.count > quante { Tasto("Mostra gli altri \(Formati.numero(z.mucchi.count - quante))") { withAnimation(.quieta) { _ = aperte.insert(z.id) } }.voceElenco() }
+                    if z.mucchi.count > quante { Tasto("Mostra gli altri \(Formati.numero(z.mucchi.count - quante))") { withAnimation(.quieta) { _ = aperte.insert(z.id) } }.voceElenco().listRowSeparator(.hidden) }
                 } header: {
                     VStack(alignment: .leading, spacing: 2) { Text(z.titolo).font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader); if let n = z.nota { Text(n).font(.footnote.weight(.medium)) } }
                         .foregroundStyle(Color.inchiostro).frame(maxWidth: .infinity, minHeight: Misure.testata, alignment: .leading).padding(.horizontal, Misure.margine).background(Color.carta).listRowInsets(EdgeInsets()).textCase(nil)

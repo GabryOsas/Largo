@@ -430,7 +430,8 @@ private struct Cornice<D: View>: ViewModifier {
     /// 0 ferma in cima, 1 appena scorsa, 2 il titolo grande non si vede più.
     @State private var scorsa = 0
     func body(content: Content) -> some View {
-        content.onScrollGeometryChange(for: Int.self) { let y = $0.contentOffset.y + $0.contentInsets.top; return y > 60 ? 2 : y > 3 ? 1 : 0 } action: { _, x in withAnimation(.quieta) { scorsa = x } }
+        // La sfumatura di sistema sotto la testata qui non serve: c'è già la linea.
+        content.scrollEdgeEffectHidden(true, for: .all).onScrollGeometryChange(for: Int.self) { let y = $0.contentOffset.y + $0.contentInsets.top; return y > 60 ? 2 : y > 3 ? 1 : 0 } action: { _, x in withAnimation(.quieta) { scorsa = x } }
             .safeAreaInset(edge: .top, spacing: 0) { Testata(indietro: indietro, id: id, titolo: titolo, mostra: !dopo || scorsa == 2, sinistra: sinistra, linea: scorsa > 0, torna: torna, destra: { destra }) }
     }
 }

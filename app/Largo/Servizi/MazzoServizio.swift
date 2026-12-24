@@ -49,13 +49,10 @@ struct MazzoServizio: View {
     private var testa: some View {
         // Si contano le mail e i file, non i mittenti: è lo stesso numero che si legge sul comando in fondo al riepilogo.
         let n = stanza.scrutinio.scelti.reduce(0) { $0 + $1.quanti }
-        return ZStack {
+        return TrePosti {
+            Comando("Chiudi") { chiudi() }.accessibilityIdentifier("chiudi")
             Text("\(Formati.numero(min(indice + 1, max(1, fila.count)))) di \(Formati.numero(fila.count))").font(.subheadline.weight(.semibold)).monospacedDigit().contentTransition(.numericText()).accessibilityIdentifier("contatore")
-            HStack {
-                Comando("Chiudi") { chiudi() }.accessibilityIdentifier("chiudi")
-                Spacer(minLength: 0)
-                DaRivedere(quante: n, fine: "da cestinare") { rivede = true }
-            }
+            HStack { DaRivedere(quante: n, fine: "da cestinare") { rivede = true } }
         }.padding(.horizontal, Misure.margine).frame(height: Misure.testata).dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 

@@ -106,7 +106,7 @@ private struct FattoServizio: View {
             }.foregroundStyle(Color.inchiostro).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Misure.margine).padding(.bottom, 24)
         }
         .fondo { Lastra("Fine", azione: chiudi).accessibilityIdentifier("fatto-fine") }
-        .background(Color.carta.ignoresSafeArea())
+        .pagina()
         .alert("Non è andata a buon fine", isPresented: Binding(get: { guaio != nil }, set: { if !$0 { guaio = nil } })) { Button("OK") {} } message: { Text(guaio ?? "") }
         .task { try? await Task.sleep(for: .milliseconds(250)); withAnimation(fermo ? nil : .spring(response: 0.6, dampingFraction: 0.8)) { largo = true } }
     }

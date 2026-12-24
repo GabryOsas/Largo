@@ -108,7 +108,8 @@ struct SchermataMazzo: View {
                 }.lineLimit(1).frame(minHeight: Misure.testata).contentShape(.rect)
             }
             .buttonStyle(Premuta()).accessibilityHint("Mostra le informazioni").accessibilityIdentifier("contatore")
-            DaRivedere(quante: n) { cestino = true }
+            // Il posto resta anche quando non hai segnato niente: senza, i tre pezzi diventano due e si scrivono addosso.
+            HStack { DaRivedere(quante: n) { cestino = true } }
         }.padding(.horizontal, Misure.margine).dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 

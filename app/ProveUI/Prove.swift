@@ -85,6 +85,7 @@ import XCTest
     func testMazzo() {
         apri(); apriMese(1); scatta("10-mazzo")
         XCTAssertTrue(contatore.contains("1 di"), contatore)
+        XCTAssertFalse(app.buttons["chiudi"].frame.intersects(app.buttons["contatore"].frame), "Chiudi e la data si sovrappongono")
         trascina(-230, 20); XCTAssertTrue(contatore.contains("2 di"), "sinistra non elimina: \(contatore)")
         XCTAssertTrue(app.buttons["apri-cestino"].label.contains("1"), app.buttons["apri-cestino"].label)
         trascina(230, 20); XCTAssertTrue(contatore.contains("3 di"), "destra non tiene: \(contatore)")
@@ -294,12 +295,15 @@ import XCTest
         let riga = app.buttons["scegli-Bottega Lampo"]; XCTAssertTrue(riga.waitForExistence(timeout: 10)); riga.tap(); pausa(0.6); scatta("53-posta-scelta")
         XCTAssertTrue(app.buttons["servizio-rivedi"].exists, "la scelta non si vede"); riga.tap(); pausa(0.5); XCTAssertFalse(app.buttons["servizio-rivedi"].exists, "la scelta non si toglie")
         app.buttons["servizio-scorri"].tap(); pausa(1.2); scatta("54-posta-mazzo"); XCTAssertTrue(conto.hasPrefix("1 di"), conto)
+        XCTAssertFalse(app.buttons["chiudi"].frame.intersects(app.staticTexts["contatore"].frame), "Chiudi e il conto si sovrappongono")
         trascina(-230, 20); XCTAssertTrue(conto.hasPrefix("2 di"), "sinistra: \(conto)"); trascina(230, 20); XCTAssertTrue(conto.hasPrefix("3 di"), "destra: \(conto)"); trascina(0, -330); XCTAssertTrue(conto.hasPrefix("4 di"), "su: \(conto)")
         XCTAssertTrue(app.buttons["apri-cestino"].label.contains("1"), app.buttons["apri-cestino"].label)
         app.buttons["annulla"].tap(); pausa(0.5); app.buttons["annulla"].tap(); pausa(0.5); XCTAssertTrue(conto.hasPrefix("2 di"), "annulla: \(conto)"); app.buttons["elimina"].tap(); pausa(0.6); scatta("55-posta-mazzo-dopo")
         let alto = app.buttons["apri-cestino"].label.filter(\.isNumber); app.buttons["apri-cestino"].tap(); pausa(1.2); scatta("56-posta-riepilogo"); XCTAssertEqual(alto, app.buttons["servizio-cestina"].label.filter(\.isNumber), "il conto in alto e quello sul comando sono diversi")
-        let t = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'scegli-'")), prima = app.buttons["servizio-cestina"].label; XCTAssertEqual(t.count, 2); t.element(boundBy: 1).tap(); pausa(0.6); XCTAssertEqual(t.count, 2, "la riga non deve sparire"); XCTAssertNotEqual(prima, app.buttons["servizio-cestina"].label)
-        t.element(boundBy: 1).tap(); pausa(0.6); XCTAssertEqual(prima, app.buttons["servizio-cestina"].label)
+        // Sotto al riepilogo c'è ancora la lista intera: si contano solo le righe che si possono toccare.
+        let righe = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'scegli-'")); func t() -> [XCUIElement] { righe.allElementsBoundByIndex.filter(\.isHittable) }
+        let prima = app.buttons["servizio-cestina"].label; XCTAssertEqual(t().count, 2); let seconda = t().last!; seconda.tap(); pausa(0.6); XCTAssertEqual(t().count, 2, "la riga non deve sparire"); XCTAssertNotEqual(prima, app.buttons["servizio-cestina"].label)
+        seconda.tap(); pausa(0.6); XCTAssertEqual(prima, app.buttons["servizio-cestina"].label)
         app.buttons["tieni-tutte"].tap(); pausa(0.6); scatta("56-posta-niente"); XCTAssertEqual(app.buttons["servizio-cestina"].label, "Fine"); app.buttons["rimetti-tutte"].tap(); pausa(0.6); XCTAssertEqual(prima, app.buttons["servizio-cestina"].label)
         app.buttons["servizio-cestina"].tap(); pausa(1); scatta("57-posta-conferma"); app.buttons["Sposta nel Cestino"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["fatto"].waitForExistence(timeout: 20), "manca la schermata finale, " + messaggio); pausa(1); scatta("58-posta-fatto")

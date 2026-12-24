@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.cmd eol=crlf
+nucleo/Tests/NucleoTests/Dati/*.json -text
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.heic binary
+*.mp4 binary
+*.mov binary
+*.ttf binary

@@ -205,7 +205,7 @@ struct SchermataMazzo: View {
 }
 
 /// Due lastre che si dividono il fondo dello schermo: mentre trascini, quella che stai scegliendo si allarga e stringe l'altra.
-private struct Bilancia: View {
+struct Bilancia: View {
     var nastro: Nastro
     var tutte: Bool
     var elimina: () -> Void

@@ -234,3 +234,28 @@ private func cliente(_ t: Finto) -> Cliente { Cliente(t, ritmo: Ritmo(alMinuto: 
         #expect(Documenti.daLasciareSuICloud([d("si", .caricato, 200), d("recente", .caricato, 9), d("in attesa", .inAttesa, 200), d("gia via", .soloLi, 200), d("locale", .no, 200), d("piccolo", .caricato, 200, 1)], adesso: oggi).map(\.nome) == ["si"])
     }
 }
+
+@Suite struct ProveScrutinio {
+    private func pieno() async throws -> Scrutinio {
+        let s = Spoglio(PostaFinta(adesso: oggi), adesso: oggi); var x = Scrutinio()
+        x.metti(Scrutinio.posta(pubblicita: try await s.mittenti(.pubblicita), avvisi: try await s.mittenti(.avvisi), codici: try await s.singoli(.codici), pesanti: try await s.singoli(.pesanti))); return x
+    }
+    @Test func segnaEAnnulla() async throws {
+        var x = try await pieno(); let v = x.daVedere, a = v[0], b = v[1]
+        #expect(x.sezioni.map(\.titolo) == ["Pubblicità e notifiche", "Codici", "Allegati pesanti", "Avvisi di più di un anno fa"]); #expect(v.count == Set(v.map(\.id)).count); #expect(x.fatto == 0)
+        x.decidi(a.id, .elimina); x.decidi(b.id, .tieni); #expect(x.scelti == [a]); #expect(!x.daVedere.contains(b)); #expect(x.fatto > 0)
+        x.decidi(a.id, .tieni); #expect(x.scelti.isEmpty)
+        let u = x.annulla(); #expect(u?.id == a.id); #expect(u?.era == .tieni); #expect(x.scelti == [a]); x.annulla(); #expect(x.daVedere.first == b); x.annulla(); #expect(!x.annullabile); #expect(x.annulla() == nil); #expect(x.daVedere == v)
+    }
+    @Test func leScelteResistonoAllaLettura() async throws {
+        var x = try await pieno(); let a = x.daVedere[0]; x.decidi(a.id, .elimina); x.metti(x.sezioni); #expect(x.scelti == [a])
+        x.togli([a.id]); #expect(x.scelti.isEmpty); #expect(!x.tutti.contains(a)); #expect(!x.annullabile)
+    }
+    @Test func testi() {
+        func m(_ i: Int, _ a: Int) -> Messaggio { Messaggio(id: "\(i)", mittente: Mittente(nome: "Lampo", indirizzo: "a@b.example"), oggetto: i % 2 == 0 ? "Saldi" : "SALDI", data: giorno(a, 5, 5), byte: 1_000_000) }
+        let g = Mucchio(.mittente(Mazzetto(mittente: Mittente(nome: "Lampo", indirizzo: "a@b.example"), cesto: .pubblicita, messaggi: (0..<40).map(String.init), campione: [m(0, 2025), m(1, 2022)])))
+        #expect(g.sotto(roma) == "40 mail, dal 2022 al 2025"); #expect(g.peso == "circa 40 MB"); #expect(g.esempi == ["Saldi"])
+        let f = FileDrive(id: "1", nome: "a.zip", byte: 5, creato: giorno(2020, 1, 1), modificato: giorno(2020, 1, 1), condiviso: true); #expect(Mucchio(.file(f)).sotto(roma) == "Mai aperto, del 2020, condiviso: sparisce anche per gli altri")
+        #expect(Mucchio(.copie([f, f, f])).quanti == 2); #expect(Mucchio(.copie([f, f, f])).byte == 10); #expect(Mucchio(.copie([f, f])).sotto(roma) == "1 copia in più")
+    }
+}

@@ -34,9 +34,9 @@ struct SchermataImpostazioni: View {
             Section { scelta("Aspetto", $prefs.tema, [(.sistema, "Automatico"), (.chiaro, "Chiaro"), (.scuro, "Scuro")]) } header: { testata("Aspetto") }
             Section {
                 Button { azzera = true } label: { Text("Dimentica tutte le scelte").fontWeight(.bold).foregroundStyle(Color.inchiostro).frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect) }.voceElenco()
-                    .confirmationDialog("Dimenticare tutte le scelte?", isPresented: $azzera, titleVisibility: .visible) { Button("Dimentica", role: .destructive) { libreria.ricominciaDaCapo() } } message: { Text("Anche le foto segnate da eliminare tornano normali.") }
+                    .confirmationDialog("Dimenticare tutte le scelte?", isPresented: $azzera, titleVisibility: .visible) { Button("Dimentica", role: .destructive) { libreria.ricominciaDaCapo(); Stanza.dimenticaTenuti() } } message: { Text("Anche le foto segnate da eliminare tornano normali.") }
                 Text("I mesi tornano da rivedere e Largo dimentica che cosa elimini di solito. Le foto non si toccano.").didascalia().voceElenco()
-                Text("Le tue foto non lasciano mai l'iPhone. Largo usa la rete solo per scaricare i tuoi originali da iCloud.").didascalia().voceElenco().listRowSeparator(.hidden)
+                Text("Le tue foto non lasciano mai l'iPhone. Largo usa la rete per scaricare i tuoi originali da iCloud e, se li colleghi, per Gmail e Drive.").didascalia().voceElenco().listRowSeparator(.hidden)
             } header: { testata("Ricomincia") }
         }
         .elenco().foregroundStyle(Color.inchiostro)

@@ -35,7 +35,7 @@ public enum Guasto: Error, Equatable, Sendable {
     case permesso
     /// Nel progetto Google manca l'attivazione del servizio.
     case spento
-    case troppeRichieste, assente, annullato, incomprensibile
+    case troppeRichieste, assente, annullato, incomprensibile, senzaRete
     case server(Int)
 
     public var testo: String {
@@ -47,6 +47,7 @@ public enum Guasto: Error, Equatable, Sendable {
         case .assente: "Non c'è più."
         case .annullato: "Collegamento annullato."
         case .incomprensibile: "Google ha risposto in un modo che Largo non capisce. Non è stato toccato niente."
+        case .senzaRete: "Non c'è rete. Riprova quando torna."
         case let .server(n): "Google non risponde (errore \(n)). Riprova più tardi."
         }
     }

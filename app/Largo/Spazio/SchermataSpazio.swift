@@ -22,8 +22,10 @@ struct SchermataSpazio: View {
     @State private var disco = Disco.noto
     @State private var percorso = NavigationPath()
     @State private var officina = Officina()
+    @State private var posta = Stanza(.posta)
+    @State private var drive = Stanza(.drive)
 
-    enum Altro: Hashable { case file, contatti, guida }
+    enum Altro: Hashable { case posta, drive, file, contatti, guida }
 
     var body: some View {
         NavigationStack(path: $percorso) {
@@ -39,6 +41,8 @@ struct SchermataSpazio: View {
                     strumento("Comprimi", "Stesso video, meno spazio", pesanti.prefix(2), "strumento-comprimi") { officina.scegli(.comprimi) }
                     strumento("Taglia", "Tieni solo il pezzo che serve", pesanti.dropFirst(2).prefix(2), "strumento-taglia") { officina.scegli(.taglia) }
                     TitoloSezione("Fuori dalle foto").padding(.top, 8)
+                    riga("Gmail", stato(posta, "Newsletter, codici, allegati"), "Posta", .posta, nome: "Gmail")
+                    riga("Drive", stato(drive, "Doppi, grandi, fermi da anni"), "Faldoni", .drive, nome: "Google Drive")
                     riga("File", "Grandi, vecchi e doppi", "Cavi", .file, nome: "File e download")
                     riga("Contatti", "Unisci le schede ripetute", "Rubriche", .contatti, nome: "Contatti doppi")
                     riga("Le altre app", "WhatsApp, Safari, Telegram", nil, .guida, nome: "Le altre app")
@@ -56,7 +60,7 @@ struct SchermataSpazio: View {
                 }
             }
             .navigationDestination(for: Altro.self) { a in
-                switch a { case .file: SchermataFile(); case .contatti: SchermataContatti(); case .guida: SchermataGuida() }
+                switch a { case .posta: SchermataServizio(stanza: posta); case .drive: SchermataServizio(stanza: drive); case .file: SchermataFile(); case .contatti: SchermataContatti(); case .guida: SchermataGuida() }
             }
         }
         .onChange(of: percorso.isEmpty) { _, vuoto in guida.dentro = !vuoto }
@@ -120,6 +124,13 @@ struct SchermataSpazio: View {
 
     private func strumento(_ t: String, _ s: String, _ foto: ArraySlice<String>, _ id: String, _ azione: @escaping () -> Void) -> some View {
         Button(action: azione) { RigaLarga(parola: t, sotto: s, foto: Array(foto)) }.buttonStyle(Premuta()).accessibilityIdentifier(id)
+    }
+
+    /// Quello che si sa senza chiedere niente: la posta si legge solo quando si apre.
+    private func stato(_ s: Stanza, _ prima: String) -> String {
+        guard Google.condiviso.collegati.contains(s.servizio) else { return "Da collegare" }
+        let b = s.scrutinio.daVedere.reduce(0) { $0 + $1.byte }
+        return s.fase == .legge ? "Sto leggendo" : b > 0 ? "\(Formati.byte(b)) da rivedere" : prima
     }
 
     private func riga(_ t: String, _ s: String, _ stampa: String?, _ a: Altro, nome: String) -> some View {

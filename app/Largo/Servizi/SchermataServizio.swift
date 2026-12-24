@@ -148,7 +148,7 @@ private struct Collegamento: View {
             VStack(alignment: .leading, spacing: 0) {
                 RigaLarga(parola: s.nome, sotto: "Da collegare", stampa: s.stampa, grande: true).accessibilityRemoveTraits(.isButton)
                 VStack(alignment: .leading, spacing: 18) {
-                    if let g = guaio ?? (stanza.fase == .ferma ? nil : guasto) { Text(g).font(.body.weight(.semibold)).foregroundStyle(Color.via).accessibilityIdentifier("servizio-guaio") }
+                    if let g = guaio ?? (stanza.fase == .ferma ? nil : guasto) { Text(g).font(.body.weight(.semibold)).foregroundStyle(Color.inchiostro).accessibilityIdentifier("servizio-guaio") }
                     riga(s == .posta ? "Legge chi scrive, l'oggetto, la data e il peso" : "Legge nomi, pesi e date dei file", s == .posta ? "Mai il testo dei messaggi." : "Mai quello che c'è dentro.")
                     riga("Sposta nel Cestino, non elimina", "Da lì riprendi tutto per 30 giorni.")
                     riga("Parla solo con Google", "L'accesso resta nel Portachiavi di questo iPhone.")

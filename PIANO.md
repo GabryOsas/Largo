@@ -82,7 +82,7 @@ Seconda identità, 24 dicembre 2026. **Scelta senza l'utente, che dormiva e ha c
 
 - **Il carattere è l'indicatore.** Anybody (licenza OFL) è variabile da strettissimo a larghissimo. Un mese da rivedere è una parola stretta schiacciata dalle sue foto; rivisto, la parola occupa tutta la riga e le foto non ci sono più. Niente barre, anelli o percentuali.
 - **Righe attaccate, senza riquadri.** Niente angoli tondi, ombre, icone, vetro, sfumature. Due soli ingredienti: parole e fotografie vere.
-- **Tre colori con un compito.** Carta da zucchero (`#A9C6DE`) è lo spazio libero, inchiostro (`#101214`) è quello che c'è scritto, rosso (`#D3231B`) solo per eliminare. Al buio carta e inchiostro si scambiano.
+- **Tre colori con un compito.** Carta da zucchero (`#A9C6DE`) è lo spazio libero, inchiostro (`#101214`) è quello che c'è scritto, rosso (`#C41B13`, al buio `#D3231B`) solo per eliminare: contrasto 3,4 a 1 sulla carta chiara e 3,6 al buio, sopra il minimo di 3 per le parole grandi. Al buio carta e inchiostro si scambiano.
 - **I comandi sono parole**, mai solo simboli. Ogni gesto ha il suo comando, e sotto c'è scritto che cosa fa.
 - **Movimento**: molle brevi che si interrompono con il dito. Lo stesso gesto ovunque: si apre un varco, la parola ci si allarga dentro, la foto esce. Con Riduci movimento la larghezza cambia senza animazione.
 

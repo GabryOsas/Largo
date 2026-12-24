@@ -164,7 +164,7 @@ private struct BarraCestino: View {
         Button { guida.riepilogo = true } label: {
             HStack(spacing: 14) {
                 Parola(Formati.byte(p.byte)).fill(.white).frame(width: 112, height: 22)
-                VStack(alignment: .leading, spacing: 0) { Text("\(Formati.numero(libreria.cestino.count)) da eliminare").contentTransition(.numericText()); Text("Rivedi").fontWeight(.bold) }.font(.footnote.weight(.medium)).foregroundStyle(.white)
+                VStack(alignment: .leading, spacing: 0) { Text("Rivedi").fontWeight(.bold); Text("\(Formati.numero(libreria.cestino.count)) da eliminare").contentTransition(.numericText()) }.font(.footnote.weight(.medium)).foregroundStyle(.white)
                 Spacer(minLength: 0)
             }
             .lineLimit(1).minimumScaleFactor(0.8).padding(.leading, Misure.margine).frame(height: Misure.barra)

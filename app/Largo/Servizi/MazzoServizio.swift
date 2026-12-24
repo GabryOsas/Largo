@@ -55,7 +55,7 @@ struct MazzoServizio: View {
             HStack {
                 Comando("Chiudi") { chiudi() }.accessibilityIdentifier("chiudi")
                 Spacer(minLength: 0)
-                Comando(n == 0 ? "Rivedi" : "Rivedi \(Formati.numero(n))") { rivede = true }.disabled(n == 0).accessibilityIdentifier("apri-cestino")
+                DaRivedere(quante: n, fine: "da cestinare") { rivede = true }
             }
         }.padding(.horizontal, Misure.margine).frame(height: Misure.testata).dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }

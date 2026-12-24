@@ -109,9 +109,28 @@ import XCTest
         XCTAssertTrue(app.buttons["cestino"].firstMatch.waitForExistence(timeout: 6), "le scelte si sono perse"); scatta("14-riaperta")
     }
 
+    /// Il controllo di accessibilità di Apple: aree da toccare e nomi per VoiceOver devono essere a posto; il contrasto lo si legge nell'elenco, perché sopra le foto sbaglia.
+    func testAccesso() throws {
+        var trovati: [String] = []
+        func esamina(_ dove: String) throws {
+            try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .contrast]) { p in
+                let tipo = p.auditType == .contrast ? "contrasto" : p.auditType == .hitRegion ? "area" : "nome", e = p.element
+                let r = "ACCESSO \(dove), \(tipo): \(e?.label ?? "senza nome") [\(e?.identifier ?? "")] \(e.map { "\($0.frame.integral)" } ?? "") \(p.compactDescription)"
+                trovati.append(tipo + "|" + r); print(r); return true
+            }
+        }
+        apri(["-senzaAnalisi", "YES"]); try esamina("casa")
+        tocca("impostazioni"); pausa(1); try esamina("impostazioni"); tocca("chiudi-impostazioni"); pausa(1.2)
+        apriMese(1); app.buttons["elimina"].tap(); app.buttons["elimina"].tap(); pausa(1); try esamina("mazzo")
+        app.buttons["apri-cestino"].tap(); pausa(1.2); try esamina("riepilogo"); app.buttons["riepilogo-chiudi"].firstMatch.tap(); pausa(0.8); app.buttons["chiudi"].tap(); pausa(1.2)
+        scheda("Spazio"); try esamina("spazio")
+        let a = XCTAttachment(string: trovati.joined(separator: "\n")); a.name = "accesso"; a.lifetime = .keepAlways; add(a)
+        let gravi = trovati.filter { !$0.hasPrefix("contrasto|") }; XCTAssertTrue(gravi.isEmpty, gravi.joined(separator: " ; "))
+    }
+
     /// A metà gesto si deve già capire che cosa succederà.
     func testMetaGesto() {
-        apri(["-trascinaSinistra", "120"]); apriMese(1); scatta("22-verso-elimina"); app.terminate()
+        apri(["-trascinaSinistra", "200"]); apriMese(1); scatta("22-verso-elimina"); app.terminate()
         apri(["-trascinaDestra", "95"]); apriMese(1); scatta("23-verso-tieni"); app.terminate()
         apri(); scheda("Spazio"); XCTAssertTrue(app.buttons["categoria-simili"].waitForExistence(timeout: 330)); pausa(3); scheda("Foto"); apriMese(0)
         var giri = 0; while !app.buttons["tieni-solo"].exists, giri < 40 { app.buttons["tieni"].tap(); giri += 1; pausa(0.15) }

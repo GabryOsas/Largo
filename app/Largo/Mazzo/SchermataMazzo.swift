@@ -99,21 +99,17 @@ struct SchermataMazzo: View {
 
     private var testa: some View {
         let n = libreria.cestino.count
-        return ZStack {
+        return TrePosti {
+            Comando("Chiudi") { chiudi() }.accessibilityIdentifier("chiudi")
             Button { info = mostrata.map(Voluta.init) } label: {
                 VStack(spacing: 0) {
                     Text(mazzo.motivo ?? mostrata.flatMap { libreria.voce($0)?.data }?.giornoCompleto ?? mazzo.titolo).font(.subheadline.weight(.semibold)).minimumScaleFactor(0.8)
                     Text(conto).font(.footnote.weight(.medium)).monospacedDigit().contentTransition(.numericText())
-                }.lineLimit(1).padding(.horizontal, 90).frame(maxWidth: .infinity, minHeight: Misure.testata).contentShape(.rect)
+                }.lineLimit(1).frame(minHeight: Misure.testata).contentShape(.rect)
             }
             .buttonStyle(Premuta()).accessibilityHint("Mostra le informazioni").accessibilityIdentifier("contatore")
-            HStack {
-                Comando("Chiudi") { chiudi() }.accessibilityIdentifier("chiudi")
-                Spacer(minLength: 0)
-                Comando(n == 0 ? "Rivedi" : "Rivedi \(Formati.numero(n))") { cestino = true }.disabled(n == 0)
-                    .accessibilityLabel("Rivedi le \(n) da eliminare").accessibilityIdentifier("apri-cestino")
-            }.padding(.horizontal, Misure.margine)
-        }.dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            DaRivedere(quante: n) { cestino = true }
+        }.padding(.horizontal, Misure.margine).dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
     private var conto: String {
@@ -211,11 +207,14 @@ struct Bilancia: View {
     var via = "Elimina"
     var elimina: () -> Void
     var tieni: () -> Void
+    /// Più stretta di così la parola si schiaccerebbe e non si leggerebbe più: chi cresce si ferma qui.
+    private static func minima(_ t: String) -> CGFloat { Lettere.estremi(t.uppercased()).stretta * Misure.lettereLastra + Misure.margine * 2 }
     var body: some View {
-        let w = Misure.larghezza * nastro.quota.x
+        let a = tutte ? "Elimina tutte" : via, b = tutte ? "Tieni tutte" : "Tieni"
+        let w = min(Misure.larghezza - Self.minima(b), max(Self.minima(a), Misure.larghezza * nastro.quota.x))
         HStack(spacing: 0) {
-            lato(tutte ? "Elimina tutte" : via, w, .via, .white, elimina).accessibilityIdentifier("elimina")
-            lato(tutte ? "Tieni tutte" : "Tieni", Misure.larghezza - w, .lastra, .sullaLastra, tieni).accessibilityIdentifier("tieni")
+            lato(a, w, .via, .white, elimina).accessibilityIdentifier("elimina")
+            lato(b, Misure.larghezza - w, .lastra, .sullaLastra, tieni).accessibilityIdentifier("tieni")
         }
     }
     private func lato(_ t: String, _ w: CGFloat, _ fondo: Color, _ sopra: Color, _ azione: @escaping () -> Void) -> some View {

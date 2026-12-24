@@ -39,7 +39,7 @@ struct Riepilogo: View {
     private var segnate: [String] { ferme ?? lista.filter { libreria.scelta($0) == .elimina } }
 
     var body: some View {
-        if let esito { Fatto(pulizia: esito.pulizia, muro: esito.muro, chiudi: fine) } else {
+        if let esito { Fatto(pulizia: esito.pulizia, muro: esito.muro, varco: Casella.varco(.cestino, Muro.lato), chiudi: fine) } else {
             let segnate = segnate
             ScrollView {
                 VStack(spacing: 0) {
@@ -73,12 +73,15 @@ struct Riepilogo: View {
 
     private func cifra(_ segnate: [String], larga: CGFloat) -> some View {
         let n = libreria.conta(segnate), t = segnate.isEmpty ? "0 MB" : Formati.byte(libreria.peso(segnate).byte)
+        // Che fine fanno si legge sempre: nel titolo, oppure qui quando il titolo è un mese o un traguardo.
+        let sorte = titolo == "Da eliminare" ? "" : " da eliminare"
+        let frase = segnate.isEmpty ? "Le hai tenute tutte." : "\(Formati.elementi(foto: n.foto, video: n.video))\(sorte). " + (segnate.count > 1 ? "Tocca quelle che vuoi tenere." : n.video == 1 ? "Toccalo per tenerlo." : "Toccala per tenerla.")
         return VStack(alignment: .leading, spacing: 0) {
             Parola(t).fill(Color.inchiostro).frame(width: larga, height: 74)
-            Text(segnate.isEmpty ? "Le hai tenute tutte." : "\(Formati.elementi(foto: n.foto, video: n.video)). " + (segnate.count > 1 ? "Tocca quelle che vuoi tenere." : n.video == 1 ? "Toccalo per tenerlo." : "Toccala per tenerla."))
+            Text(frase)
                 .font(.subheadline.weight(.semibold)).minimumScaleFactor(0.75).frame(maxWidth: larga, alignment: .leading).fixedSize(horizontal: false, vertical: true).padding(.top, 26)
         }
-        .padding(.leading, Misure.margine).padding(.top, 18).accessibilityElement(children: .combine).accessibilityLabel(t)
+        .padding(.leading, Misure.margine).padding(.top, 18).accessibilityElement(children: .combine).accessibilityLabel("\(t). \(frase)")
     }
 
     /// Che fine fanno i doppioni: ne resta sempre uno, oppure lo si dice con il rimedio accanto.
@@ -133,15 +136,18 @@ struct Casella: View {
     @Environment(Libreria.self) private var libreria
     @Environment(\.accessibilityReduceMotion) private var fermo
 
+    /// Nel riepilogo il segno ce l'hanno tutte: il varco è più stretto, così le foto si riconoscono.
+    static func varco(_ s: Stato, _ lato: CGFloat) -> CGFloat { switch s { case .cestino: (lato * 0.24).rounded(); case .scelta: (lato * 0.34).rounded(); case .libera: 0 } }
+
     var body: some View {
         let v = libreria.voce(id), t = etichetta ?? (v?.video == true ? Formati.durata(v!.durata) : nil)
         Button(action: azione) {
             GeometryReader { g in
-                let varco = stato == .scelta ? (g.size.width * 0.34).rounded() : 0
+                let varco = Self.varco(stato, g.size.width)
                 ZStack(alignment: .leading) {
                     Color.carta
                     Foto(id: id).overlay(alignment: .bottomTrailing) { if let t { Targa(t) } }.frame(width: g.size.width, height: g.size.height).offset(x: -varco)
-                    if stato == .scelta { Varco(testo: segno, colore: segno == "Via" ? .via : .inchiostro, aperto: varco, alto: g.size.height).offset(x: g.size.width - varco).transition(.move(edge: .trailing)) }
+                    if varco > 0 { Varco(testo: segno, colore: segno == "Via" ? .via : .inchiostro, aperto: varco, alto: g.size.height - (stato == .cestino ? 10 : 0)).offset(x: g.size.width - varco).transition(.move(edge: .trailing)) }
                 }.animation(fermo ? nil : .gesto, value: stato == .scelta)
             }
             .aspectRatio(1, contentMode: .fit).clipped().contentShape(.rect)
@@ -170,6 +176,8 @@ struct Fatto: View {
     var pulizia: Libreria.Pulizia
     /// Le foto appena eliminate, com'erano sullo schermo.
     var muro: [UIImage] = []
+    /// Se accanto a ogni foto c'era già scritto Via, esce di scena con lei.
+    var varco: CGFloat = 0
     var chiudi: () -> Void
     @Environment(\.openURL) private var apri
     @Environment(\.accessibilityReduceMotion) private var fermo
@@ -219,7 +227,9 @@ struct Fatto: View {
         ZStack(alignment: .topLeading) {
             ForEach(Array(muro.enumerated()), id: \.offset) { n, i in
                 let p = Muro.posto(n)
-                Image(uiImage: i).resizable().scaledToFill().frame(width: Muro.lato, height: Muro.lato).clipped()
+                Image(uiImage: i).resizable().scaledToFill().frame(width: Muro.lato, height: Muro.lato).clipped().offset(x: -varco)
+                    .overlay(alignment: .trailing) { if varco > 0 { Color.carta.frame(width: varco).overlay { Varco(testo: "Via", colore: .via, aperto: varco, alto: Muro.lato - 10) } } }
+                    .frame(width: Muro.lato, height: Muro.lato).clipped()
                     .offset(x: CGFloat(p.colonna) * Muro.lato + (largo ? Misure.larghezza : 0), y: CGFloat(p.riga) * Muro.lato)
                     .animation(fermo ? nil : .spring(response: 0.62, dampingFraction: 0.9).delay(Double(p.riga) * 0.035), value: largo)
             }

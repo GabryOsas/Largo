@@ -41,7 +41,7 @@ esito=0
 # Le animazioni si giudicano in movimento: con testFilm si registra lo schermo.
 film=; case " $1 " in *" testFilm "*) xcrun simctl io "$UDID" recordVideo --codec h264 --force schermate/film.mp4 >/dev/null 2>&1 & film=$!;; esac
 # Se qualcosa si blocca si ferma tutto in tempo per salvare comunque le schermate.
-(xcodebuild test-without-building -xctestrun "$(ls "$PWD"/prodotti/*.xctestrun | head -1)" -destination "id=$UDID" -resultBundlePath prove.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 480 -maximum-test-execution-time-allowance 540 ${SOLO[@]+"${SOLO[@]}"} 2>&1 | grep --line-buffered -E "Test Case|SCELTA|error:|Executed|Crash|Restarting" | tee schermate/prove.txt || true) & x=$!
+(xcodebuild test-without-building -xctestrun "$(ls "$PWD"/prodotti/*.xctestrun | head -1)" -destination "id=$UDID" -resultBundlePath prove.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance 480 -maximum-test-execution-time-allowance 540 ${SOLO[@]+"${SOLO[@]}"} 2>&1 | grep --line-buffered -E "Test Case|SCELTA|ACCESSO|error:|Executed|Crash|Restarting" | tee schermate/prove.txt || true) & x=$!
 (sleep $((${LIMITE:-2220} - SECONDS)); pkill -INT xcodebuild) & g=$!
 # Se l'interfaccia dell'app resta ferma più di 6 secondi si salva cosa sta facendo: al massimo 5 volte.
 rm -f /tmp/largo-battito

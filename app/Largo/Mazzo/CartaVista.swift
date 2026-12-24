@@ -56,7 +56,7 @@ struct CartaVista: View {
                 ScrollView(.horizontal) {
                     HStack(spacing: 0) {
                         ForEach(g.voci, id: \.self) { id in
-                            Button { withAnimation(.gesto) { scelta = id }; Vibra.soglia() } label: { Foto(id: id).frame(width: 64).frame(width: id == ora ? 64 : 34).clipped().contentShape(.rect) }
+                            Button { withAnimation(.gesto) { scelta = id }; Vibra.soglia() } label: { Foto(id: id).frame(width: 64).frame(width: id == ora ? 64 : 44).clipped().contentShape(.rect) }
                                 .buttonStyle(.plain).id(id)
                                 .accessibilityLabel(id == g.migliore ? "Scatto consigliato" : "Scatto").accessibilityAddTraits(id == ora ? .isSelected : [])
                         }

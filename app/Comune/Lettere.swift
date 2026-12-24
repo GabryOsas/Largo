@@ -129,6 +129,6 @@ extension Color {
     /// La lastra di un comando secondario, accanto a quella principale.
     static let lastraDue = doppio(0x86A9C6, 0x2B343D)
     static let sullaLastraDue = doppio(0x101214, 0xA9C6DE)
-    /// Solo per eliminare.
-    static let via = doppio(0xD3231B, 0xD3231B)
+    /// Solo per eliminare. Sulla carta chiara è un filo più scuro: così le parole rosse stanno sopra 3 a 1 di contrasto.
+    static let via = doppio(0xC41B13, 0xD3231B)
 }

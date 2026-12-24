@@ -166,6 +166,21 @@ extension View {
     func didascalia() -> some View { font(.footnote.weight(.medium)).foregroundStyle(Color.inchiostro.opacity(0.75)) }
 }
 
+/// In cima a un mazzo: quante cose hai segnato e che fine fanno. Due righe, come la data e il conto accanto.
+struct DaRivedere: View {
+    var quante: Int
+    var fine = "da eliminare"
+    var azione: () -> Void
+    var body: some View {
+        Button(action: azione) {
+            VStack(alignment: .trailing, spacing: 0) {
+                Text("Rivedi").font(.subheadline.weight(.semibold))
+                Text("\(Formati.numero(quante)) \(fine)").font(.footnote.weight(.medium)).monospacedDigit().contentTransition(.numericText())
+            }.lineLimit(1).foregroundStyle(Color.inchiostro.opacity(quante > 0 ? 1 : 0.4)).frame(minWidth: 44, minHeight: Misure.testata, alignment: .trailing).contentShape(.rect)
+        }.buttonStyle(Premuta()).disabled(quante == 0).accessibilityLabel("Rivedi, \(Formati.numero(quante)) \(fine)").accessibilityIdentifier("apri-cestino")
+    }
+}
+
 /// Che cosa hai appena tenuto, con il modo per tornare indietro.
 struct RigaAnnulla: View {
     var testo: String
@@ -300,7 +315,7 @@ struct Passo: View {
 }
 
 /// Sinistra, titolo, destra. Il titolo sta al centro della pagina; se un comando è lungo si sposta quanto basta per non toccarlo.
-private struct TrePosti: Layout {
+struct TrePosti: Layout {
     var aria: CGFloat = 16
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let m = subviews.map { $0.sizeThatFits(.unspecified) }

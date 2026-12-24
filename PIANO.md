@@ -18,7 +18,7 @@ Due schede: **Foto** (si scorre e si sceglie) e **Spazio** (cosa occupa di più 
 |---|---|---|
 | Foto e video | Sì, con il permesso completo. iOS chiede sempre una conferma sua | Tutta la parte principale dell'app |
 | Album "Eliminati di recente" | **No**, nessuna app può svuotarlo **[Apple]**. Lo spazio si libera solo dopo averlo svuotato, o dopo 30 giorni | Lo dice chiaramente dopo ogni pulizia e porta in Foto |
-| File e download | Solo la cartella che scegli tu **[Apple]** | Trova file grandi, doppi e vecchi. Solo cestino: dove non esiste, Largo non elimina |
+| File e download | Solo la cartella che scegli tu **[Apple]** | Trova file grandi, doppi e vecchi. Solo cestino, che in "Su iPhone" funziona (provato nel simulatore): dove non esiste, Largo non elimina e lo dice |
 | iCloud Drive | Sì, nella cartella che scegli tu | Toglie dall'iPhone i file già su iCloud e fermi da tre mesi, senza eliminarli. **Da provare sul telefono**: il simulatore non ha iCloud |
 | Gmail | Sì, con il tuo permesso e un progetto Google tuo | Raggruppa per mittente, trova codici scaduti e allegati pesanti, sposta nel Cestino, disiscrive |
 | Google Drive | Sì, come sopra | File doppi, grandi, fermi da più di un anno. Sposta nel Cestino |

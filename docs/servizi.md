@@ -91,7 +91,8 @@ Lo standard è [RFC 8058](https://www.rfc-editor.org/rfc/rfc8058.txt).
 ## iCloud Drive
 
 - iOS apre a un'app solo le cartelle scelte dall'utente, con tutto quello che contengono, e ricorda la scelta. [Accesso alle cartelle](https://developer.apple.com/documentation/uikit/providing-access-to-directories)
-- **Eliminare:** `trashItem` sposta in Eliminati di recente. Apple avverte che `removeItem` su iCloud è definitivo. La prima versione di Largo lo usava come ripiego quando il cestino non rispondeva: **per iCloud quel ripiego va tolto**. [Ridurre lo spazio usato](https://developer.apple.com/documentation/xcode/reducing-your-app-s-disk-usage)
+- **Eliminare:** `trashItem` sposta in Eliminati di recente. Apple avverte che `removeItem` su iCloud è definitivo. La prima versione di Largo lo usava come ripiego quando il cestino non rispondeva: qui quel ripiego **non c'è più**. [Ridurre lo spazio usato](https://developer.apple.com/documentation/xcode/reducing-your-app-s-disk-usage)
+- **Dove il cestino c'è:** chiesto a iOS 27 nel simulatore. In "Su iPhone" il file va in Eliminati di recente; nelle cartelle private delle app iOS rifiuta (errore 3328). In quel caso Largo lascia il file dov'è e lo dice.
 - **Lasciare solo su iCloud:** `evictUbiquitousItem` toglie la copia dal telefono e lascia quella su iCloud. Si usa solo se il file risulta già caricato. Libera l'iPhone, non iCloud. [evictUbiquitousItem](https://developer.apple.com/documentation/foundation/filemanager/evictubiquitousitem(at:))
 - Il simulatore non ha iCloud: qui la prova vera si può fare solo sul telefono.
 

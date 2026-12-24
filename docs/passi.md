@@ -10,7 +10,10 @@ Apri `docs/identita/app.jpg`: sono schermate vere dell'app nel simulatore. Per s
 
 Come per la prima versione. Prende il posto di quella che hai: le scelte già fatte restano. Prova le foto, i video e i file. Gmail e Drive per ora dicono "Da collegare".
 
-**Da guardare sul telefono**, perché nel simulatore non si può: in File apri una cartella di iCloud Drive, scegli un file e tocca "Lascia su iCloud". Se iOS non lo permette per le cartelle scelte da te, Largo lo dice e il file resta dov'è.
+**Da guardare sul telefono**, perché il simulatore non ha iCloud. In File e download apri una cartella di iCloud Drive:
+
+- scegli un file e tocca "Lascia su iCloud". Se iOS non lo permette per le cartelle scelte da te, Largo lo dice e il file resta dov'è;
+- elimina un file che non ti serve e controlla che sia in Eliminati di recente dell'app File.
 
 ## 3. Collega Gmail e Drive (10 minuti, dal computer, gratis)
 

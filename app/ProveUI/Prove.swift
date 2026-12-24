@@ -234,13 +234,6 @@ import XCTest
         XCTAssertFalse(app.staticTexts["Stesso numero o email"].exists); XCTAssertTrue(app.staticTexts["Solo lo stesso nome"].exists, "i due Luca non andavano toccati")
     }
 
-    /// Che cosa risponde iOS a chi chiede il cestino, posto per posto. Serve solo a leggerlo: fallisce sempre.
-    func testCestino() {
-        // "Su iPhone" nasce la prima volta che si apre l'app File.
-        let file = XCUIApplication(bundleIdentifier: "com.apple.DocumentsApp"); file.launch(); pausa(8); scatta("file-di-apple"); file.terminate()
-        apri(["-provaCestino", "YES"]); scheda("Spazio"); cerca("altro-File e download"); XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 15)); XCTFail("CESTINO " + app.alerts.firstMatch.label)
-    }
-
     /// Fra i doppi deve comparire solo il file davvero identico; quello diverso di un byte no.
     func testFile() {
         apri(["-cartellaDiProva", "YES"]); scheda("Spazio"); cerca("altro-File e download"); XCTAssertTrue(app.staticTexts["Doppi"].waitForExistence(timeout: 15)); pausa(0.5); scatta("48-file")
@@ -323,7 +316,13 @@ import XCTest
 
     func testVideo() {
         apri(); scheda("Spazio"); XCTAssertTrue(app.buttons["categoria-video"].waitForExistence(timeout: 120)); cerca("categoria-video"); pausa(1.2)
-        app.buttons["scorri-categoria"].tap(); pausa(3); scatta("41-video-mazzo"); app.buttons["chiudi"].tap(); pausa(1)
+        app.buttons["scorri-categoria"].tap(); pausa(3); scatta("41-video-mazzo")
+        // Il cursore scorre il video, non la carta: il gesto è lo stesso, ma la foto deve restare dov'è.
+        let k = app.descendants(matching: .any)["cursore"].firstMatch; app.buttons["Pausa"].tap(); pausa(0.5)
+        k.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).press(forDuration: 0.05, thenDragTo: k.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.5)), withVelocity: .slow, thenHoldForDuration: 0.2); pausa(1); scatta("41-video-cursore")
+        let dove = Int((k.value as? String)?.split(separator: ":").last ?? "") ?? 0
+        XCTAssertTrue((7...11).contains(dove), "il cursore non sposta il video: \(k.value ?? "")"); XCTAssertTrue(app.buttons["Riprendi"].exists, "la carta si è mossa insieme al cursore")
+        app.buttons["chiudi"].tap(); pausa(1)
         app.buttons["casella"].firstMatch.tap(); pausa(0.4); scatta("42-video-griglia"); app.buttons["comprimi"].tap()
         // Cambiare idea a metà: l'anteprima di prima si annulla mentre sta ancora leggendo il video, e l'app cadeva.
         let q = app.buttons; XCTAssertTrue(q["720p"].waitForExistence(timeout: 10)); pausa(4); q["720p"].tap(); pausa(3); q["1080p"].tap()

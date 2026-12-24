@@ -31,7 +31,7 @@ struct SchermataFile: View {
             } else {
                 Section {
                     ForEach(stanza.cartelle) { c in
-                        HStack { Text(c.nome).fontWeight(.semibold); Spacer(); Text(c.letta ? Formati.byte(c.byte) : ""); Comando("Togli") { stanza.togli(c) }.accessibilityLabel("Togli \(c.nome)") }.voceElenco()
+                        HStack { Text(c.nome).fontWeight(.semibold); Spacer(); Text(c.letta ? Formati.byte(c.byte) : ""); Comando("Togli", lato: .trailing) { stanza.togli(c) }.accessibilityLabel("Togli \(c.nome)") }.voceElenco()
                     }
                 }
                 if stanza.lavora { Text("Leggo \(Formati.numero(stanza.letti)) file").monospacedDigit().voceElenco() }
@@ -57,14 +57,14 @@ struct SchermataFile: View {
     @ViewBuilder private var piede: some View {
         if stanza.cartelle.isEmpty { Lastra("Scegli cartella") { scegli = true }.accessibilityIdentifier("scegli-cartella") } else if !scelti.isEmpty {
             let caricati = stanza.caricati(scelti)
-            if caricati { Text("Lasciandoli su iCloud si libera l'iPhone e non perdi niente: si riscaricano aprendoli.").didascalia().frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Misure.margine).padding(.vertical, 12) }
+            if caricati { Text(scelti.count == 1 ? "Lasciandolo su iCloud si libera l'iPhone e non perdi niente: si riscarica aprendolo." : "Lasciandoli su iCloud si libera l'iPhone e non perdi niente: si riscaricano aprendoli.").didascalia().frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Misure.margine).padding(.vertical, 12) }
             HStack(spacing: 0) {
                 if caricati { Lastra("Lascia su iCloud") { stanza.lascia(scelti); scelti = [] }.accessibilityIdentifier("file-icloud") }
                 Lastra(caricati ? "Elimina" : "Elimina \(scelti.count) file, \(Formati.byte(stanza.peso(scelti)))", ruolo: .destructive) { conferma = true }.accessibilityIdentifier("file-elimina")
             }
                 .confirmationDialog("Eliminare \(scelti.count) file?", isPresented: $conferma, titleVisibility: .visible) {
                     Button("Elimina", role: .destructive) { stanza.elimina(scelti); scelti = [] }
-                } message: { Text(stanza.nomi(scelti) + "\n\n\(scelti.count == 1 ? "Finisce" : "Finiscono") in Eliminati di recente dell'app File. Dove non c'è, come su una chiavetta, Largo non elimina." + (stanza.daICloud(scelti) ? " I file di iCloud Drive spariscono anche dagli altri tuoi dispositivi." : "")) }
+                } message: { Text(stanza.nomi(scelti) + "\n\n\(scelti.count == 1 ? "Finisce" : "Finiscono") in Eliminati di recente dell'app File. Dove non c'è, come nelle cartelle di altre app, Largo non elimina." + (stanza.daICloud(scelti) ? " I file di iCloud Drive spariscono anche dagli altri tuoi dispositivi." : "")) }
         }
     }
 
@@ -131,22 +131,6 @@ struct RigaDaScegliere: View {
     func riapri() {
         guard cartelle.isEmpty else { return }
         #if DEBUG
-        if UserDefaults.standard.bool(forKey: "provaCestino") {
-            let casa = URL(fileURLWithPath: NSHomeDirectory()), gruppi = casa.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Shared/AppGroup")
-            var posti = [("documenti", URL.documentsDirectory)]
-            for g in (try? FileManager.default.contentsOfDirectory(at: gruppi, includingPropertiesForKeys: nil)) ?? [] {
-                let f = g.appendingPathComponent("File Provider Storage"); if FileManager.default.fileExists(atPath: f.path) { posti.append(("suIPhone", f)) }
-            }
-            var r = ["posti \(posti.count)", ((try? FileManager.default.contentsOfDirectory(atPath: gruppi.path)) ?? []).map { g in ((try? FileManager.default.contentsOfDirectory(atPath: gruppi.appendingPathComponent(g).path)) ?? []).joined(separator: ",") }.joined(separator: ";")]
-            for (n, p) in posti {
-                let c = p.appendingPathComponent("Prova cestino"), u = c.appendingPathComponent("a.txt")
-                do { try FileManager.default.createDirectory(at: c, withIntermediateDirectories: true); try Data("a".utf8).write(to: u) } catch { r.append("\(n): non scrive \((error as NSError).code)"); continue }
-                var dove: NSURL?
-                do { try FileManager.default.trashItem(at: u, resultingItemURL: &dove); r.append("\(n): cestino \(dove?.path?.suffix(90) ?? "?")") } catch { let e = error as NSError; r.append("\(n): \(e.domain) \(e.code) \(e.userInfo[NSUnderlyingErrorKey].map { "\($0)" } ?? "")") }
-                try? FileManager.default.removeItem(at: c)
-            }
-            esito = r.joined(separator: " | "); return
-        }
         // Il selettore di sistema non si può guidare dalle prove: qui si apre una cartella finta dentro l'app.
         if UserDefaults.standard.bool(forKey: "cartellaDiProva") {
             let u = URL.documentsDirectory.appendingPathComponent("Download di prova")

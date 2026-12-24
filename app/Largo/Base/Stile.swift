@@ -284,7 +284,7 @@ struct Cursore: View {
         }
         .onChange(of: trascina) { _, si in preso(si) }
         .frame(height: 44).foregroundStyle(Color.sullaLastra)
-        .accessibilityElement().accessibilityLabel("Posizione").accessibilityValue(Formati.durata(valore))
+        .accessibilityElement().accessibilityIdentifier("cursore").accessibilityLabel("Posizione").accessibilityValue(Formati.durata(valore))
         .accessibilityAdjustableAction { vai(min(fino, max(0, valore + fino * ($0 == .increment ? 0.1 : -0.1)))) }
     }
 }

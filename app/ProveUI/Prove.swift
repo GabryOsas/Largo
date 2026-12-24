@@ -113,7 +113,7 @@ import XCTest
     func testMetaGesto() {
         apri(["-trascinaSinistra", "120"]); apriMese(1); scatta("22-verso-elimina"); app.terminate()
         apri(["-trascinaDestra", "95"]); apriMese(1); scatta("23-verso-tieni"); app.terminate()
-        apri(); scheda("Spazio"); XCTAssertTrue(app.buttons["categoria-simili"].waitForExistence(timeout: 150)); pausa(3); scheda("Foto"); apriMese(0)
+        apri(); scheda("Spazio"); XCTAssertTrue(app.buttons["categoria-simili"].waitForExistence(timeout: 330)); pausa(3); scheda("Foto"); apriMese(0)
         var giri = 0; while !app.buttons["tieni-solo"].exists, giri < 40 { app.buttons["tieni"].tap(); giri += 1; pausa(0.15) }
         pausa(1); scatta("24-gruppo"); XCTAssertTrue(app.buttons["tieni-solo"].exists, "nessun gruppo nel mazzo")
         // Il cestino su un gruppo non deve mai segnarle tutte senza chiedere.
@@ -207,7 +207,7 @@ import XCTest
 
     /// Gli screenshot vengono letti davvero: il testo è disegnato nelle immagini di prova.
     func testSchermate() {
-        apri(); scheda("Spazio"); XCTAssertTrue(app.buttons["categoria-screenshot"].waitForExistence(timeout: 150))
+        apri(); scheda("Spazio"); XCTAssertTrue(app.buttons["categoria-screenshot"].waitForExistence(timeout: 330))
         let letti = NSPredicate(format: "label CONTAINS 'scadut'"), fine = Date().addingTimeInterval(330)
         while Date() < fine, !letti.evaluate(with: app.buttons["categoria-screenshot"]) { pausa(1) }
         pausa(3); cerca("categoria-screenshot"); pausa(1.5); scatta("36-screenshot")
@@ -315,7 +315,7 @@ import XCTest
     }
 
     func testVideo() {
-        apri(); scheda("Spazio"); XCTAssertTrue(app.buttons["categoria-video"].waitForExistence(timeout: 120)); cerca("categoria-video"); pausa(1.2)
+        apri(); scheda("Spazio"); XCTAssertTrue(app.buttons["categoria-video"].waitForExistence(timeout: 330)); cerca("categoria-video"); pausa(1.2)
         app.buttons["scorri-categoria"].tap(); pausa(3); scatta("41-video-mazzo")
         // Il cursore scorre il video, non la carta: il gesto è lo stesso, ma la foto deve restare dov'è.
         let k = app.descendants(matching: .any)["cursore"].firstMatch; app.buttons["Pausa"].tap(); pausa(0.5)

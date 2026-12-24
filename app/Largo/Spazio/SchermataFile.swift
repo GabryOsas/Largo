@@ -27,7 +27,7 @@ struct SchermataFile: View {
     private var elenco: some View {
         List {
             if stanza.cartelle.isEmpty {
-                Libero("Scegli una cartella", "Largo legge solo le cartelle che gli apri tu. Comincia da Download, in iCloud Drive o in \"Su iPhone\".").padding(.horizontal, -Misure.margine).voceElenco().listRowSeparator(.hidden)
+                Libero("I tuoi file", "Largo legge solo le cartelle che gli apri tu. Comincia da Download, in iCloud Drive o in \"Su iPhone\".").padding(.horizontal, -Misure.margine).voceElenco().listRowSeparator(.hidden)
             } else {
                 Section {
                     ForEach(stanza.cartelle) { c in

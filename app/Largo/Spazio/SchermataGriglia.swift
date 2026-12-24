@@ -141,7 +141,7 @@ struct GrigliaScelta<Testa: View>: View {
             Spacer(minLength: 8)
             // Con un mese solo basta il comando in cima.
             if sezioni.count > 1 { Comando(tutte ? "Deseleziona" : "Seleziona") { if tutte { scelte.subtract(x.voci) } else { scelte.formUnion(x.voci) } }.accessibilityIdentifier("seleziona-\(t)") }
-        }.frame(minHeight: Misure.testata).padding(.horizontal, Misure.margine).padding(.top, 8)
+        }.frame(minHeight: Misure.testata).padding(.horizontal, Misure.margine).padding(.top, 8).padding(.bottom, x.sotto == nil ? 0 : 8)
     }
 
     private func griglia(_ v: [String]) -> some View {

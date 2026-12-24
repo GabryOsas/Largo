@@ -15,7 +15,7 @@ struct SchermataImpostazioni: View {
         List {
             // Finché non hai guardato niente non c'è niente da contare.
             if prefs.totali.viste > 0 { Section {
-                Scritta(testo: Formati.byte(prefs.totali.liberati), larga: Misure.piena).voceElenco().listRowSeparator(.hidden)
+                Nome(Formati.byte(prefs.totali.liberati), alta: Misure.titolo).voceElenco().listRowSeparator(.hidden)
                 Text("recuperati, \(Formati.numero(prefs.totali.foto + prefs.totali.video)) foto e video eliminati su \(Formati.numero(prefs.totali.viste)) riviste. Serie più lunga: \(Formati.quanti(prefs.serie.record, "giorno", "giorni")).").fontWeight(.medium).voceElenco().accessibilityLabel("\(Formati.byte(prefs.totali.liberati)) recuperati")
             } }
             Section {
@@ -50,7 +50,7 @@ struct SchermataImpostazioni: View {
         .alert("Notifiche disattivate", isPresented: $negate) { Button("Apri Impostazioni") { if let u = URL(string: UIApplication.openNotificationSettingsURLString) { apri(u) } }; Button("Annulla", role: .cancel) {} } message: { Text("Consentile in Impostazioni per ricevere il promemoria.") }
     }
 
-    private func testata(_ t: String) -> some View { Text(t).font(.subheadline.weight(.bold)).foregroundStyle(Color.inchiostro).frame(maxWidth: .infinity, minHeight: Misure.testata, alignment: .bottomLeading).padding(.horizontal, Misure.margine).padding(.bottom, 4).background(Color.carta).listRowInsets(EdgeInsets()).textCase(nil).accessibilityAddTraits(.isHeader) }
+    private func testata(_ t: String) -> some View { Text(t).font(.title3.weight(.bold)).foregroundStyle(Color.inchiostro).frame(maxWidth: .infinity, minHeight: Misure.testata, alignment: .bottomLeading).padding(.horizontal, Misure.margine).padding(.bottom, 4).background(Color.carta).listRowInsets(EdgeInsets()).textCase(nil).accessibilityAddTraits(.isHeader) }
 
     private func scelta<V: Hashable>(_ t: String, _ v: Binding<V>, _ voci: [(V, String)]) -> some View {
         Menu { Picker(t, selection: v) { ForEach(voci, id: \.0) { Text($0.1).tag($0.0) } }.pickerStyle(.inline) } label: {

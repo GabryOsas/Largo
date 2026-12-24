@@ -2,7 +2,7 @@ import CoreText
 import SwiftUI
 
 /// Il carattere di Largo: Anybody, variabile, da stretto a larghissimo. "Largo" è il nome che le fonderie italiane davano ai caratteri allargati.
-/// Una parola non ha una grandezza: ha l'altezza della riga e la larghezza dello spazio che le si lascia.
+/// Ferma, una parola ha sempre la stessa forma. Si allarga solo quando si libera spazio davvero, o mentre la spingi.
 enum Lettere {
     /// Altezza delle maiuscole rispetto al corpo.
     private static let maiuscola: CGFloat = 0.675
@@ -47,6 +47,18 @@ enum Lettere {
 
     /// Quanto è larga la parola, in altezze di maiuscola, al minimo e al massimo della sua estensione.
     static func estremi(_ testo: String) -> (stretta: CGFloat, larga: CGFloat) { (sagoma(testo, 50).larga, sagoma(testo, 150).larga) }
+
+    /// La forma di tutte le parole ferme, e quella un po' più aperta dei comandi grandi.
+    static let ferma: CGFloat = 88, comando: CGFloat = 100
+    static func maiuscole(_ t: String) -> String { t.uppercased(with: Locale(identifier: "it_IT")) }
+    /// Quanto è larga una parola già maiuscola in quella forma, in altezze di maiuscola.
+    static func larga(_ testo: String, _ forma: CGFloat = ferma) -> CGFloat { sagoma(testo, forma).larga }
+    /// Quanto occupa una parola ferma. Se non ci sta si stringe; oltre il più stretto rimpicciolisce tutta, senza deformarsi.
+    static func misura(_ testo: String, alta: CGFloat, entro: CGFloat, forma: CGFloat = ferma) -> CGSize {
+        let naturale = larga(testo, forma) * alta
+        if naturale <= entro { return CGSize(width: naturale, height: alta) }
+        return CGSize(width: entro, height: min(alta, entro / max(0.01, estremi(testo).stretta)))
+    }
 
     /// La parola che riempie esattamente la larghezza data. Oltre il più largo si tende al massimo di `tira` volte.
     static func traccia(_ testo: String, in r: CGRect, tira: CGFloat = 1.06) -> Path {
@@ -111,6 +123,19 @@ struct Parola: Shape {
         var p = Path(), y = r.minY
         for t in righe { p.addPath(Lettere.traccia(t, in: CGRect(x: r.minX, y: y, width: r.width, height: h), tira: tira)); y += h * (1 + Lettere.distacco(t)) }
         return p
+    }
+}
+
+/// La scritta di un comando grande: al centro, sempre della stessa forma. `spinta` la allarga insieme alla lastra che la contiene.
+struct Insegna: Shape {
+    var testo: String
+    var spinta: CGFloat = 1
+    init(_ testo: String, spinta: CGFloat = 1) { self.testo = Lettere.maiuscole(testo); self.spinta = spinta }
+    nonisolated func path(in r: CGRect) -> Path {
+        guard r.width > 1, r.height > 1 else { return Path() }
+        var m = Lettere.misura(testo, alta: r.height, entro: r.width, forma: Lettere.comando)
+        if spinta != 1 { m.width = min(r.width, max(Lettere.estremi(testo).stretta * m.height, m.width * spinta)) }
+        return Lettere.traccia(testo, in: CGRect(x: r.midX - m.width / 2, y: r.midY - m.height / 2, width: m.width, height: m.height))
     }
 }
 

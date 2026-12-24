@@ -20,7 +20,7 @@ struct SchermataContatti: View {
                 if !certi.isEmpty { Section { ForEach(certi) { riga($0).voceElenco() } } header: { testata("Stesso numero o email", nil) } }
                 if !forse.isEmpty { Section { ForEach(forse) { riga($0).voceElenco() } } header: { testata("Solo lo stesso nome", "Potrebbero essere persone diverse: guardale una per una.") } }
             }
-            if let c = rubrica.copia { VStack(alignment: .leading, spacing: 0) { ShareLink(item: c) { Text("Condividi la copia della rubrica").comando() }; Text("Salvata prima dell'unione. Si apre con Contatti e ripristina ogni scheda.").didascalia() }.voceElenco() }
+            if let c = rubrica.copia { VStack(alignment: .leading, spacing: 0) { ShareLink(item: c) { Tasto.Scritta(testo: "Condividi la copia della rubrica", simbolo: "square.and.arrow.up", piccolo: true) }; Text("Salvata prima dell'unione. Si apre con Contatti e ripristina ogni scheda.").didascalia() }.voceElenco() }
         }
         .elenco()
         .fondo {
@@ -37,7 +37,7 @@ struct SchermataContatti: View {
     private func vuoto(_ t: String, _ d: String) -> some View { Libero(t, d).padding(.horizontal, -Misure.margine).voceElenco().listRowSeparator(.hidden) }
 
     private func testata(_ t: String, _ s: String?) -> some View {
-        VStack(alignment: .leading, spacing: 2) { Text(t).font(.subheadline.weight(.bold)).accessibilityAddTraits(.isHeader); if let s { Text(s).font(.footnote.weight(.medium)) } }
+        VStack(alignment: .leading, spacing: 2) { Text(t).font(.body.weight(.bold)).accessibilityAddTraits(.isHeader); if let s { Text(s).font(.footnote.weight(.medium)) } }
             .foregroundStyle(Color.inchiostro).frame(maxWidth: .infinity, minHeight: Misure.testata, alignment: .leading).padding(.horizontal, Misure.margine).background(Color.carta).listRowInsets(EdgeInsets()).textCase(nil)
     }
 
@@ -70,7 +70,7 @@ struct SchermataContatti: View {
                 let n = m.telefoni.count + m.email.count
                 Text(n == 0 ? "Nessun recapito nuovo" : "Aggiunge \((m.telefoni + m.email).joined(separator: ", "))").font(.footnote.weight(.medium)).lineLimit(2)
                 Spacer()
-                Comando("Unisci") { daUnire = [d] }.disabled(rubrica.lavora).modifier(chiede([d]))
+                Tasto("Unisci", piccolo: true) { daUnire = [d] }.disabled(rubrica.lavora).modifier(chiede([d]))
             }
         }
     }

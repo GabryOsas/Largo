@@ -9,7 +9,8 @@ enum Servizio: String, CaseIterable, Identifiable {
     case posta, drive
     var id: String { rawValue }
     var nome: String { self == .posta ? "Gmail" : "Drive" }
-    var stampa: String { self == .posta ? "Posta" : "Faldoni" }
+    /// Il marchio del servizio, nei suoi colori.
+    var marchio: String { self == .posta ? "Gmail" : "Drive" }
     var ambito: String { self == .posta ? Accesso.posta : Accesso.drive }
     var alMinuto: Int { self == .posta ? Gmail.alMinuto : Drive.alMinuto }
     var cestino: URL { URL(string: self == .posta ? "https://mail.google.com/mail/#trash" : "https://drive.google.com/drive/trash")! }

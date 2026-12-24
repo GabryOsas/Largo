@@ -16,7 +16,7 @@ struct SchermataFile: View {
     var body: some View {
         elenco
             .fondo { piede }
-            .pagina("File e download", indietro: "Spazio", torna: { esci() }) { if !stanza.cartelle.isEmpty { Comando("Aggiungi") { scegli = true }.accessibilityLabel("Aggiungi cartella") } }
+            .pagina("File e download", indietro: "Spazio", torna: { esci() }) { if !stanza.cartelle.isEmpty { Comando("Aggiungi", simbolo: "plus") { scegli = true }.accessibilityLabel("Aggiungi cartella") } }
             .fileImporter(isPresented: $scegli, allowedContentTypes: [.folder]) { if case let .success(u) = $0 { stanza.aggiungi(u) } }
             .alert(stanza.esito ?? "", isPresented: Binding(get: { stanza.esito != nil }, set: { if !$0 { stanza.esito = nil } })) { Button("OK") {} }
             .quickLookPreview($vista)
@@ -31,7 +31,7 @@ struct SchermataFile: View {
             } else {
                 Section {
                     ForEach(stanza.cartelle) { c in
-                        HStack { Text(c.nome).fontWeight(.semibold); Spacer(); Text(c.letta ? Formati.byte(c.byte) : ""); Comando("Togli", lato: .trailing) { stanza.togli(c) }.accessibilityLabel("Togli \(c.nome)") }.voceElenco()
+                        HStack { Text(c.nome).fontWeight(.semibold); Spacer(); Text(c.letta ? Formati.byte(c.byte) : ""); Tasto("Togli", piccolo: true) { stanza.togli(c) }.accessibilityLabel("Togli \(c.nome)") }.voceElenco()
                     }
                 }
                 if stanza.lavora { Text("Leggo \(Formati.numero(stanza.letti)) file").monospacedDigit().voceElenco() }
@@ -55,9 +55,9 @@ struct SchermataFile: View {
     }
 
     @ViewBuilder private var piede: some View {
-        if stanza.cartelle.isEmpty { Lastra("Scegli cartella") { scegli = true }.accessibilityIdentifier("scegli-cartella") } else if !scelti.isEmpty {
+        if stanza.cartelle.isEmpty { Lastra("Scegli una cartella") { scegli = true }.accessibilityIdentifier("scegli-cartella") } else if !scelti.isEmpty {
             let caricati = stanza.caricati(scelti)
-            if caricati { Text(scelti.count == 1 ? "Lasciandolo su iCloud si libera l'iPhone e non perdi niente: si riscarica aprendolo." : "Lasciandoli su iCloud si libera l'iPhone e non perdi niente: si riscaricano aprendoli.").didascalia().frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Misure.margine).padding(.vertical, 12) }
+            if caricati { Text(scelti.count == 1 ? "Lasciandolo su iCloud si libera l'iPhone e non perdi niente: si riscarica aprendolo." : "Lasciandoli su iCloud si libera l'iPhone e non perdi niente: si riscaricano aprendoli.").didascalia().frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Misure.margine).padding(.vertical, 12).overlay(alignment: .top) { Filo() } }
             HStack(spacing: 0) {
                 if caricati { Lastra("Lascia su iCloud") { stanza.lascia(scelti); scelti = [] }.accessibilityIdentifier("file-icloud") }
                 Lastra(caricati ? "Elimina" : "Elimina \(scelti.count) file, \(Formati.byte(stanza.peso(scelti)))", ruolo: .destructive) { conferma = true }.accessibilityIdentifier("file-elimina")
@@ -70,9 +70,9 @@ struct SchermataFile: View {
 
     private func testata(_ t: String, _ tutti: [Documento]?) -> some View {
         HStack {
-            Text(t).font(.subheadline.weight(.bold)).foregroundStyle(Color.inchiostro)
+            Text(t).font(.body.weight(.bold)).foregroundStyle(Color.inchiostro)
             Spacer()
-            if let ids = tutti?.map(\.id) { let si = ids.allSatisfy(scelti.contains); Comando(si ? "Deseleziona" : "Seleziona") { if si { scelti.subtract(ids) } else { scelti.formUnion(ids) } } }
+            if let ids = tutti?.map(\.id) { let si = ids.allSatisfy(scelti.contains); Tasto(si ? "Deseleziona" : "Seleziona", piccolo: true) { if si { scelti.subtract(ids) } else { scelti.formUnion(ids) } } }
         }.padding(.horizontal, Misure.margine).frame(minHeight: Misure.testata).background(Color.carta).listRowInsets(EdgeInsets()).textCase(nil)
     }
 
@@ -82,33 +82,31 @@ struct SchermataFile: View {
     }
 }
 
-/// Una riga di testo da scegliere, per file e messaggi: scelta, si sposta e lascia il posto a "Via", come le foto.
+/// Una riga da scegliere, per file e messaggi: il segno, che cos'è, quanto pesa. Il tasto in fondo mostra che cosa c'è dentro.
 struct RigaDaScegliere: View {
     var titolo: String
     var sotto: String
     var peso: String
     var scelta: Bool
     var id: String
-    /// Che cosa si apre toccando il nome; senza, tutta la riga sceglie.
     var apri: (() -> Void)?
     var azione: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var fermo
 
     var body: some View {
-        HStack(spacing: 12) {
-            Button { apri?() ?? azione() } label: {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(titolo).font(.body.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading)
-                    Text(sotto).font(.footnote.weight(.medium)).lineLimit(2).multilineTextAlignment(.leading)
-                }.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
-            }.accessibilityHint(apri == nil ? "" : "Apre l'anteprima")
-            Button { withAnimation(fermo ? nil : .gesto) { azione() } } label: {
-                HStack(spacing: 10) {
-                    Text(peso).monospacedDigit().fontWeight(.medium)
-                    if scelta { Parola("Via").fill(Color.via).frame(width: 52, height: 24) } else { Text("Scegli").fontWeight(.semibold).frame(width: 52, alignment: .trailing) }
+        HStack(spacing: 8) {
+            Button(action: azione) {
+                HStack(spacing: 14) {
+                    Segno(si: scelta, suFoto: false)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(titolo).font(.body.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading)
+                        Text(sotto).font(.footnote.weight(.medium)).lineLimit(2).multilineTextAlignment(.leading)
+                    }
+                    Spacer(minLength: 4)
+                    Text(peso).font(.subheadline.weight(.medium)).monospacedDigit().lineLimit(1).fixedSize()
                 }.frame(minHeight: 44).contentShape(.rect)
-            }.accessibilityLabel(scelta ? "Selezionato, \(titolo)" : "Seleziona \(titolo)").accessibilityIdentifier("scegli-\(id)")
-        }.buttonStyle(.plain).font(.subheadline).foregroundStyle(Color.inchiostro)
+            }.accessibilityLabel("\(titolo), \(sotto), \(peso)").accessibilityValue(scelta ? "Da eliminare" : "Non selezionato").accessibilityIdentifier("scegli-\(id)")
+            if let apri { Button(action: apri) { Image(systemName: "info.circle").font(.body.weight(.medium)).frame(width: 44, height: 44).contentShape(.rect) }.padding(.trailing, -12).accessibilityLabel("Guarda \(titolo)").accessibilityIdentifier("guarda-\(id)") }
+        }.buttonStyle(.plain).foregroundStyle(Color.inchiostro)
     }
 }
 

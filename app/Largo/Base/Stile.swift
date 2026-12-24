@@ -2,22 +2,21 @@ import SwiftUI
 import UIKit
 import Nucleo
 
-/// Tutta la grafica di Largo sta qui e in `Comune/Lettere.swift` (carattere e colori). Una regola sola: la parola si allarga quanto lo spazio liberato e spinge fuori le foto.
-/// Niente angoli tondi, ombre, icone o riquadri: righe attaccate una all'altra, parole e fotografie.
+/// Tutta la grafica di Largo sta qui e in `Comune/Lettere.swift` (carattere e colori).
+/// Tre livelli e basta: una parola grande per pagina, le righe tutte uguali fra loro, le scritte piccole. Quello che si tocca ha un fondo, una freccia o un segno: una scritta nuda non è mai un comando nascosto.
 
 @MainActor enum Misure {
     static let margine: CGFloat = 16
     static let larghezza: CGFloat = min(UIScreen.main.bounds.width, UIScreen.main.bounds.height)
-    /// Altezza delle lettere nelle righe, nella riga grande in cima, sulle lastre e nella barra in fondo.
-    static let lettere: CGFloat = 44, lettereGrandi: CGFloat = 96, lettereLastra: CGFloat = 28, lettereBarra: CGFloat = 24
-    nonisolated static let lastra: CGFloat = 76
-    static let riga: CGFloat = 100, rigaGrande: CGFloat = 168, barra: CGFloat = 56, testata: CGFloat = 48
-    /// La parola da ferma è stretta fra il margine e le foto; piena, occupa tutta la riga.
     static let piena = larghezza - margine * 2
-    static let stretta = (piena * 0.427).rounded()
-    static func parola(_ quota: Double) -> CGFloat { stretta + (piena - stretta) * CGFloat(min(1, max(0, quota))) }
-    /// Dove cominciano le foto quando la parola è stretta, e quanto spazio hanno.
-    static let foto = larghezza - stretta - margine * 2
+    /// Altezza delle maiuscole: la cifra o la parola che apre una pagina, il suo titolo, il nome di una riga, i comandi grandi, le schede.
+    static let cifra: CGFloat = 54, titolo: CGFloat = 38, nome: CGFloat = 22, comando: CGFloat = 23, scheda: CGFloat = 19
+    /// Il nome dell'app all'ingresso, che da stretto si allarga.
+    static let eroe: CGFloat = 96, stretta = (piena * 0.427).rounded()
+    /// Una riga con le sue foto quadrate, una riga senza foto, un tasto, la lastra in fondo, la testata, le schede.
+    static let riga: CGFloat = 92, voce: CGFloat = 64, tasto: CGFloat = 46, lastra: CGFloat = 60, testata: CGFloat = 48, barra: CGFloat = 50
+    /// Quanto posto lasciare in fondo a una pagina con le schede.
+    static let sottoLeSchede = barra + lastra + 28
     /// Colonne di foto attaccate: larghezze a pixel interi, altrimenti fra una e l'altra si vede un filo di carta.
     static func colonne(_ n: Int) -> [CGFloat] {
         let k = UIScreen.main.scale, tutti = Int(larghezza * k), base = tutti / n
@@ -54,73 +53,100 @@ struct Premuta: ButtonStyle {
     }
 }
 
-/// Una parola in lettere di Largo, larga e alta quanto si vuole. Per VoiceOver c'è il testo di chi la usa.
-struct Scritta: View {
+/// Una parola nelle lettere di Largo, sempre della stessa forma. Per VoiceOver c'è il testo di chi la usa.
+struct Nome: View {
     var testo: String
-    var larga: CGFloat
-    var alta: CGFloat = Misure.lettere
+    var alta: CGFloat
+    /// Lo spazio che c'è: oltre, la parola si stringe, e se è un nome lungo va su due righe.
+    var entro: CGFloat
     var colore = Color.inchiostro
-    /// Le righe si decidono sulla larghezza più stretta, così allargandosi la parola non cambia disposizione.
-    var minima: CGFloat?
+    init(_ testo: String, alta: CGFloat = Misure.nome, entro: CGFloat = Misure.piena, colore: Color = .inchiostro) { self.testo = testo; self.alta = alta; self.entro = entro; self.colore = colore }
     var body: some View {
-        let righe = Lettere.spezza(testo, in: CGSize(width: minima ?? larga, height: alta))
+        let righe = divise
+        VStack(alignment: .leading, spacing: alta * 0.3) {
+            ForEach(Array(righe.enumerated()), id: \.offset) { _, t in
+                let m = Lettere.misura(t, alta: alta, entro: entro)
+                Parola(t).fill(colore).frame(width: m.width, height: m.height)
+            }
+        }
         // La virgola scende sotto la riga: le si lascia il posto, così non tocca quello che viene dopo.
-        Parola(righe: righe).fill(colore).frame(width: max(0, larga), height: alta).padding(.bottom, righe.last?.contains(",") == true ? Lettere.altezza(alta, righe: righe) * 0.2 : 0).accessibilityHidden(true)
+        .padding(.bottom, righe.last?.contains(",") == true ? alta * 0.14 : 0).accessibilityHidden(true)
+    }
+    private var divise: [String] {
+        let t = Lettere.maiuscole(testo)
+        guard Lettere.estremi(t).stretta * alta > entro else { return [t] }
+        return Array(Lettere.spezza(testo, in: CGSize(width: entro, height: alta * 2.3)).prefix(2))
     }
 }
 
-/// La riga di Largo: a sinistra la parola, a destra le foto che la stringono. Più è fatto, più la parola è larga.
-struct RigaLarga: View {
+/// Una riga che apre delle foto: il nome, che cosa c'è dentro, e due foto quadrate attaccate al bordo. Finita, le foto non ci sono più.
+struct RigaFoto: View {
     var parola: String
     var sotto: String
-    var quota = 0.0
+    /// A che punto sei, se hai già cominciato.
+    var quota: Double?
     var foto: [String] = []
-    /// Una stampa al posto delle foto, per quello che foto non ne ha: posta, documenti, contatti.
-    var stampa: String?
-    var grande = false
     /// Da dove parte l'apertura del mazzo.
     var sorgente: (id: String, spazio: Namespace.ID)?
     /// Quello che dice VoiceOver, se la parola scritta è abbreviata.
     var nome: String?
-    @Environment(Navigatore.self) private var guida
     @Environment(\.dynamicTypeSize) private var corpo
-    @Environment(\.accessibilityReduceMotion) private var fermo
-    @State private var vista: Double?
 
     var body: some View {
-        let larga = Misure.parola(vista ?? quota), alta = grande ? Misure.lettereGrandi : Misure.lettere
-        VStack(alignment: .leading, spacing: 8) {
-            Scritta(testo: parola, larga: larga, alta: alta, minima: Misure.stretta)
-            Text(sotto).font(.subheadline.weight(.medium)).foregroundStyle(Color.inchiostro).lineLimit(corpo.isAccessibilitySize ? 3 : 1).minimumScaleFactor(corpo.isAccessibilitySize ? 0.8 : 0.72)
-                .frame(width: vuota ? Misure.piena : larga, alignment: .leading).contentTransition(.numericText())
+        let viste = Array(foto.prefix(2)), occupa = CGFloat(viste.count) * Misure.riga, libera = Misure.larghezza - occupa - Misure.margine - 14
+        VStack(alignment: .leading, spacing: 9) {
+            Nome(parola, entro: libera)
+            Text(sotto).font(.subheadline.weight(.medium)).foregroundStyle(Color.inchiostro).lineLimit(corpo.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.8).contentTransition(.numericText())
+            if let quota { Avanzamento(quota: quota, alta: 4).frame(width: min(libera, 150)) }
         }
-        .padding(.leading, Misure.margine).padding(.top, 16).padding(.bottom, 14)
-        .frame(width: Misure.larghezza, alignment: .topLeading).frame(minHeight: grande ? Misure.rigaGrande : Misure.riga, alignment: .top)
-        .background(alignment: .topLeading) { if !vuota { destra.offset(x: Misure.margine * 2 + larga) } }
-        .clipped().contentShape(.rect)
-        .accessibilityElement(children: .ignore).accessibilityLabel("\(nome ?? parola), \(sotto)").accessibilityAddTraits(.isButton)
-        .onAppear { vista = quota }
-        // Mentre è aperto un mazzo la riga aspetta: si allarga quando si torna a guardarla.
-        .onChange(of: quota) { aggiorna() }
-        .onChange(of: guida.coperta) { aggiorna() }
-    }
-
-    private var vuota: Bool { foto.isEmpty && stampa == nil }
-
-    private func aggiorna() {
-        guard !guida.coperta, vista != quota else { return }
-        if fermo { vista = quota } else { withAnimation(.spinta.delay(0.3)) { vista = quota } }
-    }
-
-    @ViewBuilder private var destra: some View {
-        if let stampa {
-            // A misura naturale: ridotto, il retino farebbe macchie.
-            Color.clear.frame(width: Misure.foto).overlay { Image(stampa).foregroundStyle(Color.inchiostro) }.clipped().accessibilityHidden(true)
-        } else {
-            let una = grande || foto.count == 1, lato = una ? Misure.foto : (Misure.foto / 2).rounded(.up)
-            let fila = HStack(spacing: 0) { ForEach(foto.prefix(una ? 1 : 3), id: \.self) { Foto(id: $0).frame(width: lato) } }
+        .frame(width: libera, alignment: .leading).padding(.leading, Misure.margine).padding(.vertical, 10)
+        .frame(width: Misure.larghezza, alignment: .leading).frame(minHeight: viste.isEmpty ? Misure.voce : Misure.riga)
+        .background(alignment: .trailing) {
+            let fila = HStack(spacing: 0) { ForEach(viste, id: \.self) { Foto(id: $0).frame(width: Misure.riga) } }
             if let sorgente { fila.matchedTransitionSource(id: sorgente.id, in: sorgente.spazio) { $0.clipShape(.rect(cornerRadius: 0)) } } else { fila }
         }
+        .clipped().contentShape(.rect)
+        .accessibilityElement(children: .ignore).accessibilityLabel("\(nome ?? parola), \(sotto)").accessibilityAddTraits(.isButton)
+    }
+}
+
+/// Una riga che porta altrove e non ha foto da mostrare: il suo segno, che cosa fa, la freccia.
+struct RigaVoce: View {
+    enum Segno { case simbolo(String), marchio(String) }
+    var segno: Segno
+    var titolo: String
+    var sotto: String
+    var body: some View {
+        HStack(spacing: 16) {
+            Group {
+                switch segno {
+                case let .simbolo(s): Image(systemName: s).font(.system(size: 22, weight: .medium))
+                case let .marchio(m): Image(m).resizable().scaledToFit().frame(width: 30, height: 26)
+                }
+            }.frame(width: 32).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) { Text(titolo).font(.body.weight(.semibold)); Text(sotto).font(.footnote.weight(.medium)) }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.footnote.weight(.bold)).opacity(0.55)
+        }
+        .foregroundStyle(Color.inchiostro).padding(.vertical, 10).frame(minHeight: Misure.voce).overlay(alignment: .top) { Filo() }.padding(.horizontal, Misure.margine).contentShape(.rect)
+        .accessibilityElement(children: .ignore).accessibilityLabel("\(titolo), \(sotto)").accessibilityAddTraits(.isButton)
+    }
+}
+
+/// La linea sottile fra una voce e l'altra.
+struct Filo: View { var body: some View { Rectangle().fill(Color.inchiostro.opacity(0.25)).frame(height: 1).accessibilityHidden(true) } }
+
+/// L'unico segno per scegliere, uguale in tutta l'app: vuoto o con la spunta. Rosso vuol dire che quella cosa si elimina.
+struct Segno: View {
+    var si: Bool
+    var rosso = true
+    var suFoto = true
+    var body: some View {
+        ZStack {
+            Rectangle().fill(si ? (rosso ? Color.via : .lastra) : suFoto ? Color.black.opacity(0.35) : .clear)
+            Rectangle().strokeBorder(suFoto ? Color.white : si ? .clear : .inchiostro, lineWidth: 2)
+            if si { Image(systemName: "checkmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(rosso || suFoto ? .white : Color.sullaLastra) }
+        }.frame(width: 26, height: 26).accessibilityHidden(true)
     }
 }
 
@@ -130,54 +156,84 @@ struct RigaLarga: View {
     var ruolo: ButtonRole?
     var lavora = false
     var secondaria = false
-    /// Dentro una pagina che scorre la lastra non tocca il fondo dello schermo.
-    var alta: CGFloat = Misure.lastra
     var azione: () -> Void
     @Environment(\.isEnabled) private var attiva
-    init(_ testo: String, ruolo: ButtonRole? = nil, lavora: Bool = false, secondaria: Bool = false, alta: CGFloat = Misure.lastra, azione: @escaping () -> Void) {
-        self.testo = testo; self.ruolo = ruolo; self.lavora = lavora; self.secondaria = secondaria; self.alta = alta; self.azione = azione
+    init(_ testo: String, ruolo: ButtonRole? = nil, lavora: Bool = false, secondaria: Bool = false, azione: @escaping () -> Void) {
+        self.testo = testo; self.ruolo = ruolo; self.lavora = lavora; self.secondaria = secondaria; self.azione = azione
     }
     private var sopra: Color { ruolo == .destructive ? .white : secondaria ? .sullaLastraDue : .sullaLastra }
     var body: some View {
         Button(role: ruolo, action: azione) {
             ZStack {
-                Parola(testo).fill(sopra).frame(height: Misure.lettereLastra).padding(.horizontal, Misure.margine).opacity(lavora ? 0 : attiva ? 1 : 0.38)
+                Insegna(testo).fill(sopra).frame(height: Misure.comando).padding(.horizontal, Misure.margine).opacity(lavora ? 0 : attiva ? 1 : 0.38)
                 if lavora { ProgressView().tint(sopra) }
-            }.frame(maxWidth: .infinity).frame(height: alta).contentShape(.rect)
+            }.frame(maxWidth: .infinity).frame(height: Misure.lastra).contentShape(.rect)
         }
         .buttonStyle(Premuta()).accessibilityLabel(testo).disabled(lavora)
         .background(ruolo == .destructive ? Color.via : secondaria ? .lastraDue : .lastra)
     }
 }
 
-/// Un comando scritto: niente cornici, ma abbastanza grande da toccarlo senza mirare.
+/// Un comando dentro la pagina: ha sempre un fondo, così si vede che è un tasto. `piccolo` sta accanto a una scritta.
+struct Tasto: View {
+    var testo: String
+    var simbolo: String?
+    var piccolo = false
+    var azione: () -> Void
+    init(_ testo: String, simbolo: String? = nil, piccolo: Bool = false, azione: @escaping () -> Void) { self.testo = testo; self.simbolo = simbolo; self.piccolo = piccolo; self.azione = azione }
+    var body: some View { Button(action: azione) { Scritta(testo: testo, simbolo: simbolo, piccolo: piccolo) }.buttonStyle(Premuta()) }
+
+    /// Come appare, anche per i menu e i collegamenti che non sono pulsanti.
+    struct Scritta: View {
+        var testo: String
+        var simbolo: String?
+        var piccolo = false
+        @Environment(\.isEnabled) private var attivo
+        var body: some View {
+            HStack(spacing: 7) {
+                if let simbolo { Image(systemName: simbolo).font(.footnote.weight(.bold)) }
+                if !testo.isEmpty { Text(testo).lineLimit(1).minimumScaleFactor(0.75) }
+            }
+            .font(.subheadline.weight(.semibold)).foregroundStyle(Color.sullaLastraDue.opacity(attivo ? 1 : 0.4)).padding(.horizontal, 12)
+            .frame(maxWidth: piccolo ? nil : .infinity, minHeight: piccolo ? 34 : Misure.tasto).background(Color.lastraDue.opacity(attivo ? 1 : 0.5))
+            .frame(minHeight: 44).contentShape(.rect)
+        }
+    }
+}
+
+/// Un comando della testata: una scritta, come nelle altre app dell'iPhone.
 struct Comando: View {
     var testo: String
-    /// Una parola corta si appoggia al bordo su cui sta, altrimenti resta staccata dal margine.
-    var lato = Alignment.center
+    var simbolo: String?
     var azione: () -> Void
     @Environment(\.isEnabled) private var attivo
-    init(_ testo: String, lato: Alignment = .center, azione: @escaping () -> Void) { self.testo = testo; self.lato = lato; self.azione = azione }
-    var body: some View { Button(action: azione) { Text(testo).comando(attivo, lato) }.buttonStyle(Premuta()) }
+    init(_ testo: String, simbolo: String? = nil, azione: @escaping () -> Void) { self.testo = testo; self.simbolo = simbolo; self.azione = azione }
+    var body: some View {
+        Button(action: azione) {
+            HStack(spacing: 5) {
+                if let simbolo { Image(systemName: simbolo).font(testo.isEmpty ? .title3.weight(.medium) : .subheadline.weight(.bold)) }
+                if !testo.isEmpty { Text(testo).font(.subheadline.weight(.semibold)).lineLimit(1) }
+            }.foregroundStyle(Color.inchiostro.opacity(attivo ? 1 : 0.4)).frame(minWidth: 44, minHeight: Misure.testata).contentShape(.rect)
+        }.buttonStyle(Premuta())
+    }
 }
 extension View {
-    func comando(_ attivo: Bool = true, _ lato: Alignment = .center) -> some View { font(.subheadline.weight(.semibold)).lineLimit(1).foregroundStyle(Color.inchiostro.opacity(attivo ? 1 : 0.4)).frame(minWidth: 44, minHeight: Misure.testata, alignment: lato).contentShape(.rect) }
     /// Le didascalie: stesso inchiostro, un po' più leggero.
     func didascalia() -> some View { font(.footnote.weight(.medium)).foregroundStyle(Color.inchiostro.opacity(0.75)) }
 }
 
-/// In cima a un mazzo: quante cose hai segnato e che fine fanno. Due righe, come la data e il conto accanto.
+/// In cima a un mazzo, appena hai segnato qualcosa: quante sono, e si va a rivederle.
 struct DaRivedere: View {
     var quante: Int
     var fine = "da eliminare"
     var azione: () -> Void
     var body: some View {
-        Button(action: azione) {
-            VStack(alignment: .trailing, spacing: 0) {
-                Text("Rivedi").font(.subheadline.weight(.semibold))
-                Text("\(Formati.numero(quante)) \(fine)").font(.footnote.weight(.medium)).monospacedDigit().contentTransition(.numericText())
-            }.lineLimit(1).foregroundStyle(Color.inchiostro.opacity(quante > 0 ? 1 : 0.4)).frame(minWidth: 44, minHeight: Misure.testata, alignment: .trailing).contentShape(.rect)
-        }.buttonStyle(Premuta()).disabled(quante == 0).accessibilityLabel("Rivedi, \(Formati.numero(quante)) \(fine)").accessibilityIdentifier("apri-cestino")
+        if quante > 0 {
+            Button(action: azione) {
+                Text("\(Formati.numero(quante)) \(fine)").font(.subheadline.weight(.bold)).monospacedDigit().contentTransition(.numericText()).lineLimit(1).foregroundStyle(.white)
+                    .padding(.horizontal, 10).frame(minHeight: 36).background(Color.via).frame(minHeight: Misure.testata).contentShape(.rect)
+            }.buttonStyle(Premuta()).accessibilityLabel("Rivedi, \(Formati.numero(quante)) \(fine)").accessibilityIdentifier("apri-cestino")
+        }
     }
 }
 
@@ -189,8 +245,8 @@ struct RigaAnnulla: View {
         HStack(spacing: 12) {
             Text(testo).font(.subheadline.weight(.medium)).contentTransition(.numericText()).minimumScaleFactor(0.8)
             Spacer(minLength: 0)
-            Comando("Annulla", azione: azione).accessibilityIdentifier("rimetti")
-        }.lineLimit(1).foregroundStyle(Color.inchiostro).padding(.horizontal, Misure.margine)
+            Tasto("Annulla", simbolo: "arrow.uturn.backward", piccolo: true, azione: azione).accessibilityIdentifier("rimetti")
+        }.lineLimit(1).foregroundStyle(Color.inchiostro).padding(.horizontal, Misure.margine).padding(.vertical, 4)
     }
 }
 
@@ -200,24 +256,11 @@ struct TitoloSezione<D: View>: View {
     @ViewBuilder var destra: D
     init(_ testo: String, @ViewBuilder destra: () -> D = { EmptyView() }) { self.testo = testo; self.destra = destra() }
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(testo).font(.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader)
+        HStack(alignment: .center) {
+            Text(testo).font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
             destra
-        }.foregroundStyle(Color.inchiostro).padding(.horizontal, Misure.margine).frame(minHeight: Misure.testata, alignment: .bottom).padding(.bottom, 2)
-    }
-}
-
-/// Il varco che si apre accanto a una foto spinta via, con scritto che cosa le succede. Le lettere salgono dal basso, come sul dorso di un libro.
-struct Varco: View {
-    var testo: String
-    var colore: Color
-    /// Quanto è aperto e quanto è alto.
-    var aperto: CGFloat
-    var alto: CGFloat
-    var body: some View {
-        let m = min(9, aperto * 0.1), spessa = max(0, aperto - m * 2), lunga = max(0, alto - m * 1.2)
-        Parola(testo, tira: 9).fill(colore).frame(width: lunga, height: spessa).rotationEffect(.degrees(-90)).frame(width: aperto, height: alto).accessibilityHidden(true)
+        }.foregroundStyle(Color.inchiostro).padding(.horizontal, Misure.margine).frame(minHeight: Misure.testata).padding(.top, 18).padding(.bottom, 2)
     }
 }
 
@@ -225,19 +268,20 @@ struct Varco: View {
 struct Targa: View {
     var testo: String
     init(_ testo: String) { self.testo = testo }
-    var body: some View { Text(testo).font(.footnote.weight(.semibold)).monospacedDigit().lineLimit(1).foregroundStyle(Color.sullaLastra).padding(.horizontal, 7).padding(.vertical, 4).background(Color.lastra) }
+    var body: some View { Text(testo).font(.footnote.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.75).foregroundStyle(Color.sullaLastra).padding(.horizontal, 7).padding(.vertical, 4).background(Color.lastra) }
 }
 
 /// Una linea d'inchiostro che dice a che punto è un lavoro.
 struct Avanzamento: View {
     var quota: Double
+    var alta: CGFloat = 6
     var body: some View {
-        Rectangle().fill(Color.inchiostro.opacity(0.2)).frame(height: 6).overlay(alignment: .leading) { GeometryReader { g in Rectangle().fill(Color.inchiostro).frame(width: g.size.width * min(1, max(0, quota))) } }
+        Rectangle().fill(Color.inchiostro.opacity(0.2)).frame(height: alta).overlay(alignment: .leading) { GeometryReader { g in Rectangle().fill(Color.inchiostro).frame(width: g.size.width * min(1, max(0, quota))) } }
             .animation(.quieta, value: quota).accessibilityElement().accessibilityLabel("Avanzamento").accessibilityValue("\(Int(quota * 100)) per cento")
     }
 }
 
-/// Quando non c'è niente: una parola larga quanto la pagina, perché lo spazio è tutto libero.
+/// Quando non c'è niente da fare qui: una parola e che cosa vuol dire.
 struct Libero<C: View>: View {
     var parola: String
     var testo: String
@@ -245,7 +289,7 @@ struct Libero<C: View>: View {
     init(_ parola: String, _ testo: String, @ViewBuilder comandi: () -> C = { EmptyView() }) { self.parola = parola; self.testo = testo; self.comandi = comandi() }
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Scritta(testo: parola, larga: Misure.piena)
+            Nome(parola, alta: Misure.titolo).padding(.bottom, 4)
             Text(testo).font(.body.weight(.medium)).foregroundStyle(Color.inchiostro)
             comandi
         }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Misure.margine).padding(.top, 16).accessibilityElement(children: .contain).accessibilityLabel("\(parola). \(testo)")
@@ -343,15 +387,17 @@ struct Testata<D: View>: View {
     var mostra = true
     /// Una scritta a sinistra, dove non c'è niente a cui tornare.
     var sinistra: String?
+    /// Appena la pagina scorre una linea la separa dalla testata: altrimenti le scritte sembrano tagliate a metà.
+    var linea = false
     var torna: () -> Void = {}
     @ViewBuilder var destra: D
     var body: some View {
         TrePosti {
-            HStack { if let indietro { Comando(indietro, azione: torna).accessibilityIdentifier(id) } else if let sinistra { Text(sinistra).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8) } }
+            HStack { if let indietro { Comando(indietro, simbolo: indietro == "Chiudi" ? nil : "chevron.left", azione: torna).accessibilityIdentifier(id) } else if let sinistra { Text(sinistra).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8) } }
             HStack { if let titolo { Text(titolo).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8).opacity(mostra ? 1 : 0).accessibilityHidden(!mostra).accessibilityAddTraits(.isHeader) } }
             HStack { destra }
         }
-        .foregroundStyle(Color.inchiostro).padding(.horizontal, Misure.margine).frame(height: Misure.testata).background(Color.carta)
+        .foregroundStyle(Color.inchiostro).padding(.horizontal, Misure.margine).frame(height: Misure.testata).background(Color.carta).overlay(alignment: .bottom) { Filo().opacity(linea ? 1 : 0) }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }
@@ -377,12 +423,11 @@ private struct Cornice<D: View>: ViewModifier {
     var titolo: String?, dopo: Bool, indietro: String?, id: String, sinistra: String?
     var torna: () -> Void
     var destra: D
-    @State private var scorso = false
+    /// 0 ferma in cima, 1 appena scorsa, 2 il titolo grande non si vede più.
+    @State private var scorsa = 0
     func body(content: Content) -> some View {
-        guardato(content).safeAreaInset(edge: .top, spacing: 0) { Testata(indietro: indietro, id: id, titolo: titolo, mostra: !dopo || scorso, sinistra: sinistra, torna: torna, destra: { destra }) }
-    }
-    @ViewBuilder private func guardato(_ c: Content) -> some View {
-        if dopo { c.onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 60 } action: { _, x in withAnimation(.quieta) { scorso = x } } } else { c }
+        content.onScrollGeometryChange(for: Int.self) { let y = $0.contentOffset.y + $0.contentInsets.top; return y > 60 ? 2 : y > 3 ? 1 : 0 } action: { _, x in withAnimation(.quieta) { scorsa = x } }
+            .safeAreaInset(edge: .top, spacing: 0) { Testata(indietro: indietro, id: id, titolo: titolo, mostra: !dopo || scorsa == 2, sinistra: sinistra, linea: scorsa > 0, torna: torna, destra: { destra }) }
     }
 }
 

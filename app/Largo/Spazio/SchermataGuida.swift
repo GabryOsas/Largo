@@ -23,10 +23,10 @@ struct SchermataGuida: View {
                 Text("iOS non lascia toccare i dati delle altre app. Ecco dove sono.").font(.subheadline.weight(.medium)).padding(.top, 8)
                 ForEach(Self.voci.filter { v in v.sempre || (v.apri.flatMap(URL.init).map { UIApplication.shared.canOpenURL($0) } ?? false) }) { v in
                     VStack(alignment: .leading, spacing: 12) {
-                        Scritta(testo: v.nome, larga: Misure.stretta * 1.35, alta: 34).padding(.bottom, 2)
+                        Nome(v.nome).padding(.bottom, 2)
                         ForEach(Array(v.passi.enumerated()), id: \.offset) { i, p in Passo(numero: i + 1, testo: p) }
                         if let n = v.nota { Text(n).didascalia() }
-                        if let a = v.apri, let u = URL(string: a) { Link(destination: u) { Text("Apri \(v.nome)").comando() } }
+                        if let a = v.apri, let u = URL(string: a) { Link(destination: u) { Tasto.Scritta(testo: "Apri \(v.nome)", piccolo: true) } }
                     }.padding(.top, 34).accessibilityElement(children: .contain).accessibilityLabel(v.nome)
                 }
             }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Misure.margine).padding(.bottom, 28)

@@ -20,8 +20,8 @@ import Nucleo
     private(set) var indice = 0
     /// Da che parte è uscita ogni carta: annullando rientra da lì.
     private(set) var uscite: [String: Verso] = [:]
-    /// Foto già decise prima di aprire il mazzo, per un contatore onesto.
-    private(set) var giaFatte = 0
+    /// Carte decise prima di aprire il mazzo: stanno davanti alla prima da decidere, così si torna indietro anche su quelle.
+    private var passate = Set<String>()
     private(set) var pronto = false
     private(set) var viste: [String] = []
     /// Con un traguardo: quanto pesa ogni foto segnata finora, e il piano che si corregge a ogni scelta.
@@ -80,7 +80,6 @@ import Nucleo
     private func componi(_ tutte: [String]) {
         let d = libreria.decisioni
         let aperte = tutte.filter { let s = d.scelta($0); return s == .nessuna || s == .dopo }
-        giaFatte = tutte.count - aperte.count
         if Preferenze.condivise.raggruppaSimili, origine != .dopo {
             let presenti = Set(aperte)
             var casa: [String: Gruppo] = [:]
@@ -96,8 +95,14 @@ import Nucleo
                 return usati.insert(g.id).inserted ? .gruppo(g) : nil
             }
         } else { carte = aperte.map { .singola($0) } }
+        let daVedere = carte.count
+        if origine != .dopo {
+            let aperteSet = Set(aperte), prima = tutte.filter { !aperteSet.contains($0) }
+            for id in prima { uscite[id] = d.scelta(id) == .elimina ? .sinistra : .destra }
+            passate = Set(prima); carte = prima.map { .singola($0) } + carte; indice = prima.count
+        }
         pronto = true
-        if carte.isEmpty, origine == .giorno { libreria.completaGiorno() }
+        if daVedere == 0, origine == .giorno { libreria.completaGiorno() }
     }
 
     var carta: Carta? { carte.indices.contains(indice) ? carte[indice] : nil }
@@ -130,8 +135,10 @@ import Nucleo
         let resto = carte.dropFirst(indice + 1).compactMap { passi[$0.voci[0]] }
         carte = Array(carte.prefix(indice + 1)) + piano.ordina(resto, mancano: mancano).map(Self.carta)
     }
-    var decise: Int { giaFatte + carte.prefix(indice).reduce(0) { $0 + $1.voci.count } }
-    var totale: Int { giaFatte + carte.reduce(0) { $0 + $1.voci.count } }
+    var decise: Int { carte.prefix(indice).reduce(0) { $0 + $1.voci.count } }
+    var totale: Int { carte.reduce(0) { $0 + $1.voci.count } }
+    /// Tutto quello che sta prima di dove sei arrivato, deciso adesso o un'altra volta.
+    var percorse: [String] { carte.prefix(indice).flatMap(\.voci) }
     /// Le carte da tenere sullo schermo: due già uscite, quella attuale e le due successive.
     var finestra: [(posizione: Int, carta: Carta)] {
         guard !carte.isEmpty else { return [] }
@@ -162,9 +169,11 @@ import Nucleo
 
     func annulla() {
         guard annullabile else { return }
-        libreria.annulla()
         indice -= 1
         let c = carte[indice]
+        // Decisa un'altra volta: non c'è un gesto da disfare, la foto torna da decidere.
+        if passate.remove(c.id) != nil { libreria.ripensa(c.voci); uscite[c.id] = nil; return }
+        libreria.annulla()
         if let x = storia.removeValue(forKey: c.id) { piano = x }
         for v in c.voci { contate[v] = nil }
         viste.removeLast(min(c.voci.count, viste.count))
@@ -196,6 +205,8 @@ extension Array where Element == String {
 }
 
 extension Categoria {
+    /// Quelle che si propongono nella schermata Spazio.
+    static let proposteInOrdine: [Categoria] = [.proposte, .copie, .simili, .video, .screenshot, .registrazioni, .difettose, .ricevute, .servizio, .live]
     var titolo: String {
         switch self {
         case .copie: "Copie identiche"; case .simili: "Scatti simili"; case .video: "Video pesanti"; case .screenshot: "Screenshot"
@@ -204,5 +215,5 @@ extension Categoria {
         }
     }
     /// Il nome scritto in grande nelle righe, dove lo spazio è poco.
-    var parola: String { switch self { case .copie: "Doppioni"; case .simili: "Simili"; case .video: "Video"; case .ricevute: "Da chat"; case .proposte: "Le solite"; default: titolo } }
+    var parola: String { switch self { case .copie: "Doppioni"; case .simili: "Simili"; case .video: "Video"; case .ricevute: "Da chat"; case .proposte: "Le solite"; case .registrazioni: "Registrazioni"; case .servizio: "Scontrini"; default: titolo } }
 }

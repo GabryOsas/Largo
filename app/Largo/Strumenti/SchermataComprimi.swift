@@ -30,7 +30,7 @@ struct SchermataComprimi: View {
                     Scelte(Compressore.Qualita.allCases.map { ($0, $0.nome) }, $qualita).disabled(passo != nil).accessibilityElement(children: .contain).accessibilityLabel("Risoluzione")
                     if let passo {
                         Avanzamento(quota: (Double(passo.quale) + passo.quota) / Double(max(1, u.count)))
-                        HStack { Text("Video \(min(passo.quale + 1, u.count)) di \(u.count). Lascia Largo aperto."); Spacer(); Comando("Interrompi") { lavoro?.cancel() } }.font(.subheadline.weight(.medium))
+                        HStack { Text("Video \(min(passo.quale + 1, u.count)) di \(u.count). Lascia Largo aperto."); Spacer(); Tasto("Interrompi", piccolo: true) { lavoro?.cancel() } }.font(.subheadline.weight(.medium))
                     } else {
                         Text("Data, luogo e album restano. Alla fine iOS ti chiede di eliminare \(ids.count == 1 ? "l'originale" : "gli originali").").didascalia().frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -76,7 +76,7 @@ struct SchermataComprimi: View {
 
     private func fine(_ e: Esito) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Scritta(testo: Formati.byte(e.prima - e.dopo), larga: Misure.piena, alta: 74).padding(.top, 18)
+            Nome(Formati.byte(e.prima - e.dopo), alta: Misure.cifra).padding(.top, 12)
             Text("in meno, \(Formati.elementi(foto: 0, video: e.video)) da \(Formati.byte(e.prima)) a \(Formati.byte(e.dopo))").font(.title3.weight(.semibold)).accessibilityLabel("\(Formati.byte(e.prima - e.dopo)) in meno")
             if e.saltati > 0 { Text(e.saltati == 1 ? "Un video è rimasto com'era: comprimerlo non conveniva." : "\(e.saltati) video sono rimasti com'erano: comprimerli non conveniva.") }
             Text("\(e.video == 1 ? "L'originale è" : "Gli originali sono") in Eliminati di recente: svuotalo da Foto per avere subito lo spazio.")

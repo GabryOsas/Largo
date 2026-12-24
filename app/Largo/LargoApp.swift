@@ -36,7 +36,7 @@ import Nucleo
     enum Scheda: Hashable { case foto, spazio }
     var scheda = Scheda.foto
     var mazzo: Mazzo?
-    var riepilogo = false
+    var riepilogo: Rivedere?
     var impostazioni = false
     var obiettivo = false
     /// Il traguardo scelto: il mazzo si apre quando il foglio si è chiuso.
@@ -44,12 +44,15 @@ import Nucleo
     /// Dentro una pagina la barra in fondo lascia il posto ai comandi di quella pagina.
     var dentro = false
     /// C'è qualcosa aperto sopra le schede.
-    var coperta: Bool { mazzo != nil || riepilogo || obiettivo }
+    var coperta: Bool { mazzo != nil || riepilogo != nil || obiettivo }
     enum Traguardo: Hashable { case byte(Int64), tutto }
 
     /// Se si può liberare poco non c'è niente da scegliere: si comincia subito.
     func libera(_ l: Libreria) { if l.traguardi.isEmpty { mazzo = Mazzo(.obiettivo(.tutto), l) } else { obiettivo = true } }
 }
+
+/// Che cosa rivedere prima di eliminare: tutto quello che hai segnato, oppure solo le foto date.
+struct Rivedere: Identifiable { let id = UUID(); var ids: [String]? }
 
 private struct Radice: View {
     @Environment(Libreria.self) private var libreria
@@ -104,7 +107,7 @@ private struct Principale: View {
         .fullScreenCover(item: $guida.mazzo) { m in
             SchermataMazzo(mazzo: m).navigationTransition(.zoom(sourceID: m.sorgente, in: spazio))
         }
-        .fullScreenCover(isPresented: $guida.riepilogo) { Riepilogo() }
+        .fullScreenCover(item: $guida.riepilogo) { Riepilogo(sessione: $0.ids) }
         .sheet(isPresented: $guida.impostazioni) { SchermataImpostazioni() }
         .sheet(isPresented: $guida.obiettivo, onDismiss: {
             guard let t = guida.traguardo else { return }
@@ -115,7 +118,7 @@ private struct Principale: View {
         .onOpenURL { u in
             guard let dove = u.host(), ["giorno", "libera"].contains(dove), dove != "giorno" || guida.mazzo?.origine != .giorno, dove != "libera" || !guida.obiettivo else { return }
             Task {
-                guida.mazzo = nil; guida.riepilogo = false; guida.impostazioni = false; guida.obiettivo = false; guida.traguardo = nil
+                guida.mazzo = nil; guida.riepilogo = nil; guida.impostazioni = false; guida.obiettivo = false; guida.traguardo = nil
                 // Una schermata nuova si apre solo quando la precedente se n'è andata del tutto.
                 for _ in 0..<30 where Self.coperta { try? await Task.sleep(for: .milliseconds(100)) }
                 // È rimasto aperto un lavoro sui video: non si interrompe.
@@ -131,45 +134,41 @@ private struct Principale: View {
     }
 }
 
-/// Due parole: quella aperta è larga, l'altra si stringe.
+/// Due metà uguali: quella aperta è piena, l'altra attenuata.
 private struct BarraSchede: View {
     @Environment(Navigatore.self) private var guida
     @Environment(\.accessibilityReduceMotion) private var fermo
 
     var body: some View {
-        let foto = guida.scheda == .foto, larga = Misure.larghezza * 0.68
-        HStack(spacing: 0) {
-            parola("Foto", .foto, larga: foto ? larga : Misure.larghezza - larga, a: .leading)
-            parola("Spazio", .spazio, larga: foto ? Misure.larghezza - larga : larga, a: .trailing)
-        }.background(Color.lastra)
+        HStack(spacing: 0) { parola("Foto", .foto); parola("Spazio", .spazio) }.background(Color.lastra)
     }
 
-    private func parola(_ t: String, _ s: Navigatore.Scheda, larga: CGFloat, a lato: HorizontalAlignment) -> some View {
-        let si = guida.scheda == s, massima = Lettere.estremi(t.uppercased()).larga * Misure.lettereBarra
+    private func parola(_ t: String, _ s: Navigatore.Scheda) -> some View {
+        let si = guida.scheda == s
         return Button { withAnimation(fermo ? nil : .spinta) { guida.scheda = s } } label: {
-            Parola(t).fill(Color.sullaLastra).frame(width: min(larga - 24, massima), height: Misure.lettereBarra).opacity(si ? 1 : 0.5)
-                .padding(lato == .leading ? .leading : .trailing, Misure.margine).frame(width: larga, height: Misure.barra, alignment: lato == .leading ? .leading : .trailing).contentShape(.rect)
+            Insegna(t).fill(Color.sullaLastra).frame(height: Misure.scheda).opacity(si ? 1 : 0.45).frame(maxWidth: .infinity).frame(height: Misure.barra).contentShape(.rect)
         }
         .buttonStyle(.plain).accessibilityLabel(t).accessibilityAddTraits(si ? .isSelected : []).accessibilityIdentifier("scheda-\(t)")
     }
 }
 
-/// Sempre a portata di mano sopra le schede: quanto pesa quello che hai segnato, e le ultime foto scelte.
+/// Sempre a portata di mano sopra le schede: quante ne hai segnate, quanto pesano, e il modo per rivederle prima di eliminarle.
 private struct BarraCestino: View {
     @Environment(Libreria.self) private var libreria
     @Environment(Navigatore.self) private var guida
 
     var body: some View {
         let n = libreria.conta(libreria.cestino), p = libreria.peso(libreria.cestino)
-        Button { guida.riepilogo = true } label: {
-            HStack(spacing: 14) {
-                Parola(Formati.byte(p.byte)).fill(.white).frame(width: 112, height: 22)
-                VStack(alignment: .leading, spacing: 0) { Text("Rivedi").fontWeight(.bold); Text("\(Formati.numero(libreria.cestino.count)) da eliminare").contentTransition(.numericText()) }.font(.footnote.weight(.medium)).foregroundStyle(.white)
+        Button { guida.riepilogo = Rivedere() } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("\(Formati.elementi(foto: n.foto, video: n.video)) da eliminare").font(.body.weight(.bold)).contentTransition(.numericText())
+                    Text(Formati.byte(p.byte)).font(.footnote.weight(.medium)).contentTransition(.numericText())
+                }
                 Spacer(minLength: 0)
+                HStack(spacing: 5) { Text("Rivedi").font(.body.weight(.bold)); Image(systemName: "chevron.right").font(.footnote.weight(.heavy)) }
             }
-            .lineLimit(1).minimumScaleFactor(0.8).padding(.leading, Misure.margine).frame(height: Misure.barra)
-            .overlay(alignment: .trailing) { HStack(spacing: 0) { ForEach(Array(libreria.cestino.suffix(2)), id: \.self) { Foto(id: $0).frame(width: Misure.barra, height: Misure.barra) } } }
-            .contentShape(.rect)
+            .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75).padding(.horizontal, Misure.margine).frame(height: Misure.lastra).contentShape(.rect)
         }
         .buttonStyle(Premuta()).background(Color.via).dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityLabel("\(Formati.elementi(foto: n.foto, video: n.video)) da eliminare, \(Formati.byte(p.byte)). Rivedi")
@@ -191,10 +190,10 @@ private struct Benvenuto: View {
         VStack(alignment: .leading, spacing: 0) {
             Color.clear.frame(height: 240)
                 .overlay(alignment: .topLeading) { Image("Valigie").foregroundStyle(Color.inchiostro).frame(height: 240).clipped().offset(x: Misure.margine * 2 + w).accessibilityHidden(true) }
-                .overlay(alignment: .bottomLeading) { Scritta(testo: "Largo", larga: w, alta: Misure.lettereGrandi).padding(.leading, Misure.margine).padding(.bottom, 16) }
+                .overlay(alignment: .bottomLeading) { Parola("Largo").fill(Color.inchiostro).frame(width: w, height: Misure.eroe).accessibilityLabel("Largo").padding(.leading, Misure.margine).padding(.bottom, 16) }
                 .clipped()
             VStack(alignment: .leading, spacing: 22) {
-                Text("Scorri le foto: a destra le tieni, a sinistra le elimini.").font(.title3.weight(.semibold))
+                Text("Scorri le foto: a sinistra le elimini, a destra le tieni.").font(.title3.weight(.semibold))
                 riga("Niente si cancella da solo", "Rivedi sempre la lista prima, e iOS ti chiede conferma.")
                 riga("Le foto restano sull'iPhone", "Largo le guarda qui, senza mandarle a nessuno.")
             }.padding(.horizontal, Misure.margine).padding(.top, 24)

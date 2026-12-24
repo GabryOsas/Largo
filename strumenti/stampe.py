@@ -1,5 +1,5 @@
-"""Stampe di Largo: fotografie fatte con Nano Banana 3, ridotte a un inchiostro solo con un retino a 45 gradi.
-Non possono essere scambiate per foto della libreria, e prendono il colore delle lettere. Per lo scuro il retino è rovesciato."""
+"""La stampa dell'ingresso di Largo: una fotografia fatta con Nano Banana 3, ridotta a un inchiostro solo con un retino a 45 gradi.
+Non può essere scambiata per una foto della libreria, e prende il colore delle lettere. Per lo scuro il retino è rovesciato."""
 import json, pathlib
 import numpy as np
 from PIL import Image, ImageOps
@@ -8,7 +8,7 @@ qui = pathlib.Path(__file__).resolve().parent
 casa = qui.parent / "app/Largo/Assets.xcassets"
 PASSO = 6.0  # pixel fra un punto e l'altro: 2 punti sullo schermo
 
-for nome, taglia in {"posta": (786, 524), "faldoni": (786, 524), "cavi": (786, 524), "rubriche": (786, 524), "valigie": (1206, 804)}.items():
+for nome, taglia in {"valigie": (1206, 804)}.items():
     a = np.asarray(ImageOps.autocontrast(Image.open(qui / f"stampe/{nome}.jpg").convert("L").resize(taglia, Image.LANCZOS), cutoff=2), float) / 255
     a = np.clip((a - .08) / .84, 0, 1) ** .8
     y, x = np.mgrid[0:a.shape[0], 0:a.shape[1]]; r = np.sqrt(.5) / PASSO

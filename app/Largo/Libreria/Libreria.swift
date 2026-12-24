@@ -263,6 +263,9 @@ struct Album: Identifiable, Hashable {
     /// Cambia una scelta dalle liste, senza toccare la storia dei gesti.
     func correggi(_ ids: [String], _ s: Scelta) { decisioni.correggi(ids, s); aggiornaScelte(); programmaRicalcolo() }
 
+    /// Una foto decisa in un'altra sessione torna da decidere.
+    func ripensa(_ ids: [String]) { Preferenze.condivise.totali.viste -= min(ids.count, Preferenze.condivise.totali.viste); correggi(ids, .nessuna) }
+
     /// Rimette in gioco un mese già finito.
     func riapri(_ ids: [String]) { decisioni.dimentica(Set(ids)); aggiornaScelte(); programmaRicalcolo(dopo: .zero) }
 

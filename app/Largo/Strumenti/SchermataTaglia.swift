@@ -37,7 +37,7 @@ struct SchermataTaglia: View {
             }.contentShape(.rect).onTapGesture { suona() }
             VStack(spacing: 10) {
                 HStack {
-                    Comando(gira ? "Pausa" : "Riproduci") { suona() }.frame(width: 90, alignment: .leading)
+                    Tasto("", simbolo: gira ? "pause.fill" : "play.fill", piccolo: true) { suona() }.accessibilityLabel(gira ? "Pausa" : "Riproduci").frame(width: 90, alignment: .leading)
                     Spacer()
                     Text("\(preciso(da)) – \(preciso(a))").font(.body.weight(.bold)).monospacedDigit()
                     Spacer()

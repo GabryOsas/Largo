@@ -36,17 +36,17 @@ struct SchermataGriglia: View {
     }
 }
 
-/// In cima a una categoria: la stessa parola della riga da cui si arriva, adesso larga quanto la pagina.
+/// In cima a una categoria: la stessa parola della riga da cui si arriva, quante sono e perché stanno qui.
 struct Titolone: View {
     var categoria: Categoria
     var spiegazione: String?
     @Environment(Libreria.self) private var libreria
     var body: some View {
         let v = libreria.daRivedere(categoria), n = libreria.conta(v)
-        VStack(alignment: .leading, spacing: 8) {
-            Scritta(testo: categoria.parola, larga: Misure.piena)
+        VStack(alignment: .leading, spacing: 12) {
+            Nome(categoria.parola, alta: Misure.titolo)
             Text("\(Formati.elementi(foto: n.foto, video: n.video)), \(Formati.byte(libreria.inventario[categoria].byte))" + (spiegazione.map { ". \($0)" } ?? "")).font(.subheadline.weight(.medium)).fixedSize(horizontal: false, vertical: true)
-        }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Misure.margine).padding(.top, 16).padding(.bottom, 14).accessibilityElement(children: .combine)
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Misure.margine).padding(.top, 12).padding(.bottom, 14).accessibilityElement(children: .combine)
     }
 }
 
@@ -115,7 +115,7 @@ struct GrigliaScelta<Testa: View>: View {
         .scrollIndicators(.hidden)
         .fondo { if !voci.isEmpty { piede(s) } }
         .pagina(titolo, dopo: true, indietro: "Spazio", torna: { esci() }) {
-            if !voci.isEmpty { Comando(s.count == voci.count ? "Deseleziona" : "Seleziona") { scelte = s.count == voci.count ? [] : Set(voci) }.accessibilityLabel(s.count == voci.count ? "Deseleziona tutto" : "Seleziona tutto").accessibilityIdentifier("tutte") }
+            if !voci.isEmpty { Comando(s.count == voci.count ? "Deseleziona tutto" : "Seleziona tutto") { scelte = s.count == voci.count ? [] : Set(voci) }.accessibilityIdentifier("tutte") }
         }
         .fullScreenCover(item: $esito) { e in Fatto(pulizia: e.pulizia, muro: e.muro) { esito = nil } }
         .sheet(item: $comprimi) { SchermataComprimi(ids: $0.video) }
@@ -135,12 +135,12 @@ struct GrigliaScelta<Testa: View>: View {
         let tutte = x.voci.allSatisfy(scelte.contains)
         return HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(t).font(.subheadline.weight(.bold)).accessibilityAddTraits(.isHeader)
+                Text(t).font(.body.weight(.bold)).accessibilityAddTraits(.isHeader)
                 if let s = x.sotto { Text(s).font(.footnote.weight(.medium)) }
             }
             Spacer(minLength: 8)
             // Con un mese solo basta il comando in cima.
-            if sezioni.count > 1 { Comando(tutte ? "Deseleziona" : "Seleziona") { if tutte { scelte.subtract(x.voci) } else { scelte.formUnion(x.voci) } }.accessibilityIdentifier("seleziona-\(t)") }
+            if sezioni.count > 1 { Tasto(tutte ? "Deseleziona" : "Seleziona", piccolo: true) { if tutte { scelte.subtract(x.voci) } else { scelte.formUnion(x.voci) } }.accessibilityIdentifier("seleziona-\(t)") }
         }.frame(minHeight: Misure.testata).padding(.horizontal, Misure.margine).padding(.top, 8).padding(.bottom, x.sotto == nil ? 0 : 8)
     }
 
@@ -148,7 +148,8 @@ struct GrigliaScelta<Testa: View>: View {
         let colonne = modo == .video ? 2 : 3
         return LazyVGrid(columns: Misure.colonne(colonne).map { GridItem(.fixed($0), spacing: 0) }, spacing: 0) {
             ForEach(v, id: \.self) { id in
-                Casella(id: id, stato: scelte.contains(id) ? .scelta : .libera, etichetta: etichetta(id), segno: modo == .foto ? "Via" : "Questo") {
+                // Un video scelto si può anche solo comprimere, e di una Live si toglie il movimento: il segno è rosso solo dove si elimina.
+                Casella(id: id, segnata: scelte.contains(id), rosso: modo == .foto, etichetta: etichetta(id)) {
                     Vibra.tieni()
                     if scelte.remove(id) == nil { scelte.insert(id) }
                 }
@@ -179,10 +180,10 @@ struct GrigliaScelta<Testa: View>: View {
             let b = s.reduce(Int64(0)) { $0 + (libreria.voce($1)?.movimento ?? 0) }
             Lastra(s.isEmpty ? "Scegli le Live Photo" : "Togli il movimento, \(Formati.byte(b))", lavora: lavora) { fermaLive(s) }.disabled(s.isEmpty)
         } else if s.isEmpty {
-            Lastra("Una alla volta") { guida.mazzo = Mazzo(mazzo, libreria) }.accessibilityLabel("Scorri una alla volta").accessibilityIdentifier("scorri-categoria")
+            Lastra(modo == .video ? "Guardali uno alla volta" : "Guardale una alla volta") { guida.mazzo = Mazzo(mazzo, libreria) }.accessibilityIdentifier("scorri-categoria")
         } else if modo == .video {
             // Con i video la scelta che non fa perdere niente è comprimere: sta accanto a quella che elimina.
-            Text("\(Formati.quanti(s.count, "video scelto", "video scelti")), \(Formati.byte(p.byte))").font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Misure.margine).padding(.vertical, 12)
+            Text("\(Formati.quanti(s.count, "video scelto", "video scelti")), \(Formati.byte(p.byte))").font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Misure.margine).padding(.vertical, 12).overlay(alignment: .top) { Filo() }
             HStack(spacing: 0) {
                 Lastra("Elimina", ruolo: .destructive, lavora: lavora) { elimina(s) }.accessibilityIdentifier("griglia-elimina")
                 Lastra("Comprimi") { comprimi = Voluti(video: s) }.disabled(lavora).accessibilityIdentifier("comprimi")

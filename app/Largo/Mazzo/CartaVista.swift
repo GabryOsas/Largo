@@ -189,46 +189,48 @@ struct VistaLettore: UIViewRepresentable {
 
 // MARK: Live Photo
 
+/// Il movimento si apre solo toccando il comando, e si vede solo mentre va: sopra la foto già nitida non si appoggia mai una sua copia sfocata.
 private struct LiveVista: View {
     var asset: PHAsset
     @State private var live: PHLivePhoto?
-    @State private var gira = 0
+    @State private var gira = false
+    @State private var apre = false
 
     var body: some View {
         GeometryReader { g in
             ZStack(alignment: .topLeading) {
-                if let live { TelaLive(live: live, gira: gira).allowsHitTesting(false) }
-                Button { gira += 1 } label: { Targa("Riproduci Live").padding([.bottom, .trailing], 16).contentShape(.rect) }
-                    .buttonStyle(.plain)
-                    .opacity(live == nil ? 0 : 1).accessibilityLabel("Riproduci Live Photo")
+                if let live, gira { TelaLive(live: live) { gira = false }.allowsHitTesting(false) }
+                Button { Task { await suona(g.size) } } label: { Targa(apre ? "Apro la Live" : "Riproduci Live").padding([.bottom, .trailing], 16).contentShape(.rect) }
+                    .buttonStyle(.plain).disabled(apre || gira).opacity(gira ? 0 : 1).accessibilityLabel("Riproduci Live Photo")
             }
-            .task { await carica(g.size) }
         }
     }
 
-    private func carica(_ s: CGSize) async {
-        let o = PHLivePhotoRequestOptions(); o.isNetworkAccessAllowed = true; o.deliveryMode = .opportunistic
-        let flusso = AsyncStream<PHLivePhoto> { c in
-            let id = PHImageManager.default().requestLivePhoto(for: asset, targetSize: CGSize(width: s.width * 3, height: s.height * 3), contentMode: .aspectFit, options: o) { l, info in
-                if let l { c.yield(l) }
-                if !((info?[PHImageResultIsDegradedKey] as? Bool) ?? false) { c.finish() }
+    private func suona(_ s: CGSize) async {
+        if live == nil {
+            apre = true; defer { apre = false }
+            let o = PHLivePhotoRequestOptions(); o.isNetworkAccessAllowed = true; o.deliveryMode = .highQualityFormat
+            live = await withCheckedContinuation { c in
+                PHImageManager.default().requestLivePhoto(for: asset, targetSize: CGSize(width: s.width * 3, height: s.height * 3), contentMode: .aspectFit, options: o) { l, _ in c.resume(returning: l) }
             }
-            c.onTermination = { _ in PHImageManager.default().cancelImageRequest(id) }
         }
-        for await l in flusso { live = l }
+        gira = live != nil
     }
 }
 
 private struct TelaLive: UIViewRepresentable {
     var live: PHLivePhoto
-    var gira: Int
-    func makeUIView(context: Context) -> PHLivePhotoView { let v = PHLivePhotoView(); v.contentMode = .scaleAspectFit; v.isMuted = true; return v }
-    func updateUIView(_ v: PHLivePhotoView, context: Context) {
-        if v.livePhoto !== live { v.livePhoto = live }
-        if context.coordinator.ultimo != gira { context.coordinator.ultimo = gira; v.startPlayback(with: .full) }
+    var finita: () -> Void
+    func makeUIView(context: Context) -> PHLivePhotoView {
+        let v = PHLivePhotoView(); v.contentMode = .scaleAspectFit; v.isMuted = true; v.livePhoto = live; v.delegate = context.coordinator; v.startPlayback(with: .full); return v
     }
-    final class Memoria { var ultimo = 0 }
-    func makeCoordinator() -> Memoria { Memoria() }
+    func updateUIView(_ v: PHLivePhotoView, context: Context) {}
+    final class Fine: NSObject, PHLivePhotoViewDelegate {
+        let finita: () -> Void
+        init(_ f: @escaping () -> Void) { finita = f }
+        func livePhotoView(_ v: PHLivePhotoView, didEndPlaybackWith s: PHLivePhotoViewPlaybackStyle) { finita() }
+    }
+    func makeCoordinator() -> Fine { Fine(finita) }
 }
 
 // MARK: Condivisione

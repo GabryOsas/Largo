@@ -22,19 +22,32 @@ enum Immagini {
         func annulla() { l.lock(); chiusa = true; let x = id; l.unlock(); if let x { gestore.cancelImageRequest(x) } }
     }
 
+    /// Una versione arrivata da Foto. `provvisoria`: è quella sfocata che precede quella buona.
+    struct Arrivo: Sendable { var immagine: UIImage, nitidezza: Nitidezza }
+
     /// Prima una versione veloce, poi quella definitiva, scaricandola da iCloud se serve.
-    static func flusso(_ a: PHAsset, pixel: CGSize, riempi: Bool) -> AsyncStream<UIImage> {
+    static func flusso(_ a: PHAsset, pixel: CGSize, riempi: Bool) -> AsyncStream<Arrivo> {
         AsyncStream { c in
             let r = Richiesta()
             c.onTermination = { _ in r.annulla() }
             coda.addOperation {
                 guard !r.annullata else { return }
                 r.partita(gestore.requestImage(for: a, targetSize: pixel, contentMode: riempi ? .aspectFill : .aspectFit, options: opzioni()) { i, info in
-                    if let i { c.yield(i) }
-                    if !((info?[PHImageResultIsDegradedKey] as? Bool) ?? false) { c.finish() }
+                    let provvisoria = (info?[PHImageResultIsDegradedKey] as? Bool) ?? false
+                    if let i { c.yield(Arrivo(immagine: i, nitidezza: Nitidezza(pixel: Int(i.size.width * i.scale * i.size.height * i.scale), provvisoria: provvisoria))) }
+                    if !provvisoria { c.finish() }
                 })
             }
         }
+    }
+
+    /// Le ultime foto mostrate. Una vista che nasce di nuovo, come una riga che torna scorrendo o la foto dopo nel mazzo, parte da qui e non da un riquadro vuoto.
+    final class Ricordo { let arrivo: Arrivo, edizione: Date?; init(_ a: Arrivo, _ e: Date?) { arrivo = a; edizione = e } }
+    nonisolated(unsafe) private static let memoria: NSCache<NSString, Ricordo> = { let c = NSCache<NSString, Ricordo>(); c.totalCostLimit = 72_000_000; return c }()
+    static func ricorda(_ id: String) -> Ricordo? { memoria.object(forKey: id as NSString) }
+    static func tieni(_ id: String, _ r: Ricordo) {
+        if let gia = ricorda(id), gia.edizione == r.edizione, !r.arrivo.nitidezza.batte(gia.arrivo.nitidezza) { return }
+        memoria.setObject(r, forKey: id as NSString, cost: r.arrivo.nitidezza.pixel * 4)
     }
 
     private final class Raccolta: @unchecked Sendable {
@@ -82,13 +95,15 @@ struct Foto: View {
     var scala: CGFloat = 1
     @Environment(Libreria.self) private var libreria
     @Environment(\.displayScale) private var densita
-    @State private var immagine: UIImage?
-    @State private var mostrata: String?
+    @State private var vista: (id: String, ricordo: Immagini.Ricordo)?
+
+    /// Quella caricata qui, oppure l'ultima vista altrove: si comincia da lì invece che da un riquadro vuoto.
+    private var ricordo: Immagini.Ricordo? { id.flatMap { x in vista?.id == x ? vista?.ricordo : Immagini.ricorda(x) } }
 
     var body: some View {
         GeometryReader { g in
             ZStack {
-                if let immagine {
+                if let immagine = ricordo?.arrivo.immagine {
                     if riempi { ritaglio(immagine, g.size) } else { Image(uiImage: immagine).resizable().scaledToFit().frame(width: g.size.width, height: g.size.height) }
                 } else {
                     Rectangle().fill(Color.inchiostro.opacity(0.12))
@@ -113,12 +128,18 @@ struct Foto: View {
         return Image(uiImage: i).resizable().frame(width: w, height: h).offset(x: ox - (s.width - w) / 2, y: oy - (s.height - h) / 2)
     }
 
+    /// Sullo schermo si cambia solo in meglio: la versione sfocata vale finché non c'è niente, e una misura più piccola non si chiede.
     private func carica(_ s: CGSize) async {
-        guard let id, let a = libreria.asset[id], s.width > 1, s.height > 1 else { if id == nil || mostrata != id { immagine = nil; mostrata = nil }; return }
-        if mostrata != id { immagine = nil }
-        for await i in Immagini.flusso(a, pixel: CGSize(width: s.width * densita * scala, height: s.height * densita * scala), riempi: riempi) {
+        guard let id, let a = libreria.asset[id], s.width > 1, s.height > 1 else { return }
+        let edizione = libreria.contenuto[id], k = densita * scala, r = CGFloat(max(1, a.pixelWidth)) / CGFloat(max(1, a.pixelHeight))
+        let w = riempi ? max(s.width, s.height * r) : min(s.width, s.height * r), servono = min(a.pixelWidth * a.pixelHeight, Int(w * k * w / r * k))
+        if let gia = ricordo { vista = (id, gia); if gia.edizione == edizione, gia.arrivo.nitidezza.basta(per: servono) { return } }
+        for await n in Immagini.flusso(a, pixel: CGSize(width: s.width * k, height: s.height * k), riempi: riempi) {
             if Task.isCancelled { return }
-            immagine = i; mostrata = id
+            let ora = vista?.id == id ? vista?.ricordo : nil
+            guard n.nitidezza.batte(ora?.arrivo.nitidezza, ritoccata: ora.map { $0.edizione != edizione } ?? false) else { continue }
+            let nuovo = Immagini.Ricordo(n, edizione); vista = (id, nuovo)
+            if !n.nitidezza.provvisoria { Immagini.tieni(id, nuovo) }
         }
     }
 }

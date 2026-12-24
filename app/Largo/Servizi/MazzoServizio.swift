@@ -30,12 +30,10 @@ struct MazzoServizio: View {
                             .onAppear { spazio = g.size }.onChange(of: g.size) { spazio = g.size }
                     }.clipped().padding(.top, 8)
                     HStack(spacing: 8) {
-                        Comando("Annulla", azione: annulla).disabled(indice == 0).accessibilityIdentifier("annulla")
-                        Spacer(minLength: 0)
-                        Comando("Dopo") { esegui(.dopo) }.accessibilityIdentifier("dopo")
-                        Spacer(minLength: 0)
-                        Comando("Guarda", lato: .trailing) { dentro = ora }.accessibilityHint("Mostra che cosa c'è dentro")
-                    }.padding(.horizontal, Misure.margine).dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                        Tasto("Indietro", simbolo: "arrow.uturn.backward", azione: annulla).disabled(indice == 0).accessibilityIdentifier("annulla")
+                        Tasto("Decidi dopo") { esegui(.dopo) }.accessibilityIdentifier("dopo")
+                        Tasto("", simbolo: "info.circle") { dentro = ora }.frame(width: 56).accessibilityLabel("Guarda che cosa c'è dentro")
+                    }.padding(.horizontal, Misure.margine).padding(.vertical, 12).dynamicTypeSize(...DynamicTypeSize.xxLarge)
                     Bilancia(nastro: nastro, via: "Cestina", elimina: { esegui(.elimina) }, tieni: { esegui(.tieni) })
                 }.transition(fermo ? .opacity : .move(edge: .leading))
             }
@@ -67,17 +65,9 @@ struct MazzoServizio: View {
             Color.clear
             ForEach(vicini, id: \.1.id) { i, m in
                 Foglio(mucchio: m).frame(width: s.width, height: s.height)
+                    .overlay { if let d = nastro.destino(m.id, inVista: i == indice, s) { Destino(scelta: d.scelta, quanto: d.quanto, via: "Cestina") } }
                     .offset(i == indice ? CGSize(width: nastro.x.x, height: nastro.y.x) : v?.dove ?? .zero)
                     .opacity(i == indice || m.id == v?.vicina ? 1 : 0).allowsHitTesting(false).accessibilityHidden(i != indice)
-            }
-            if let v {
-                let colore = v.scelta == .elimina ? Color.via : .inchiostro
-                if nastro.asse == .lato {
-                    Varco(testo: v.scelta == .elimina ? "Cestina" : "Tieni", colore: colore, aperto: v.aperto, alto: s.height).offset(x: v.lato > 0 ? s.width + nastro.x.x : nastro.x.x - v.aperto)
-                } else {
-                    let m = min(9, v.aperto * 0.1)
-                    Parola("Dopo", tira: 9).fill(colore).frame(width: Misure.piena, height: max(0, v.aperto - m * 2)).offset(x: Misure.margine, y: v.lato > 0 ? s.height + nastro.y.x + m : nastro.y.x - v.aperto + m).accessibilityHidden(true)
-                }
             }
         }
     }
@@ -123,24 +113,21 @@ private struct Foglio: View {
 
     var body: some View {
         GeometryReader { g in
-            // Senza esempi da mostrare il nome prende il posto che c'è.
-            let solo = mucchio.esempi.isEmpty, alta = min(g.size.height * 0.36, 190), righe = Lettere.spezza(mucchio.titolo, in: CGSize(width: Misure.piena, height: alta))
             VStack(alignment: .leading, spacing: 0) {
-                // Un nome corto resta basso e largo: non si gonfia per riempire lo spazio.
-                Parola(righe: righe).fill(Color.sullaLastraDue).frame(width: Misure.piena, height: solo ? max(alta, min(g.size.height * 0.7, Lettere.massima(righe, larga: Misure.piena))) : min(alta, CGFloat(righe.count) * 84)).accessibilityHidden(true)
+                Nome(mucchio.titolo, alta: 34, colore: .sullaLastraDue)
                 Text(mucchio.peso.iniziale).font(.title2.weight(.bold)).padding(.top, 18)
                 Text(mucchio.sotto()).font(.body.weight(.medium))
                 if !mucchio.esempi.isEmpty {
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(mucchio.esempi.prefix(corpo.isAccessibilitySize ? 2 : 4), id: \.self) { e in
-                            Rectangle().fill(Color.sullaLastraDue.opacity(0.35)).frame(height: 1)
+                            Filo()
                             Text(e).font(.body).lineLimit(corpo.isAccessibilitySize ? 2 : 1).padding(.vertical, 11)
                         }
                     }.padding(.top, 22)
                 }
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(Color.sullaLastraDue).padding(Misure.margine).padding(.top, 6).frame(width: g.size.width, height: g.size.height, alignment: .topLeading).background(Color.lastraDue).clipped()
+            .foregroundStyle(Color.sullaLastraDue).padding(Misure.margine).padding(.top, 8).frame(width: g.size.width, height: g.size.height, alignment: .topLeading).background(Color.lastraDue).clipped()
         }
         .accessibilityElement(children: .ignore).accessibilityLabel("\(mucchio.titolo), \(mucchio.sotto()), \(mucchio.peso)").accessibilityIdentifier("foglio")
     }

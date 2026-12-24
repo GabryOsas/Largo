@@ -1,9 +1,9 @@
 import SwiftUI
 import Nucleo
 
-/// Copie e scatti simili, un gruppo per riga. Sotto ogni foto è scritto se resta o se si elimina.
+/// Scatti simili, un gruppo per riga. Quelle con la spunta si eliminano, la migliore resta.
 struct SchermataGruppi: View {
-    var categoria: Categoria
+    private let categoria = Categoria.simili
     @Environment(Libreria.self) private var libreria
     @Environment(\.dismiss) private var esci
     /// Solo ciò che hai cambiato rispetto alla proposta: vero = da eliminare.
@@ -27,12 +27,12 @@ struct SchermataGruppi: View {
     var body: some View {
         let gruppi = libreria.gruppiDaRivedere(categoria), s = scelte(gruppi), n = libreria.conta(s), p = libreria.peso(s)
         ScrollView {
-            if gruppi.isEmpty { Libero("Tutto libero", categoria == .copie ? "Non ci sono copie identiche." : "Non ci sono scatti da confrontare.") } else {
-                LazyVStack(alignment: .leading, spacing: 20) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Scritta(testo: categoria.parola, larga: Misure.piena)
-                        Text("Di ogni gruppo resta la migliore. Tocca una foto per tenerla o eliminarla.").font(.subheadline.weight(.medium)).fixedSize(horizontal: false, vertical: true)
-                    }.padding(.horizontal, Misure.margine).padding(.top, 16)
+            if gruppi.isEmpty { Libero("Tutto libero", "Non ci sono scatti da confrontare.") } else {
+                LazyVStack(alignment: .leading, spacing: 22) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Nome(categoria.parola, alta: Misure.titolo)
+                        Text("Quelle con la spunta si eliminano, la migliore resta. Tocca una foto per cambiare idea.").font(.subheadline.weight(.medium)).fixedSize(horizontal: false, vertical: true)
+                    }.padding(.horizontal, Misure.margine).padding(.top, 12)
                     ForEach(gruppi) { g in riga(g).transition(.opacity) }
                 }.padding(.bottom, 20)
             }
@@ -55,21 +55,21 @@ struct SchermataGruppi: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(libreria.voce(g.voci[0])?.data?.giornoCompleto ?? "Senza data").font(.subheadline.weight(.bold))
+                    Text(libreria.voce(g.voci[0])?.data?.giornoCompleto ?? "Senza data").font(.body.weight(.bold))
                     Text(sotto(g)).font(.footnote.weight(.medium)).lineLimit(1).contentTransition(.numericText())
                 }
                 Spacer()
-                Comando("Tieni tutte") { tieni(g) }.accessibilityIdentifier("gruppo-tieni")
+                Tasto("Tieni tutte", piccolo: true) { tieni(g) }.accessibilityIdentifier("gruppo-tieni")
             }.padding(.horizontal, Misure.margine)
             ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: 0) { ForEach(g.voci, id: \.self) { id in casella(id, g) } }
+                LazyHStack(alignment: .top, spacing: 2) { ForEach(g.voci, id: \.self) { id in casella(id, g) } }
             }.scrollIndicators(.hidden)
         }
     }
 
     private func sotto(_ g: Gruppo) -> String {
         let t = g.voci.count, r = g.voci.filter { !via($0, g) }.count
-        return (categoria == .copie ? "\(t) copie identiche, " : "\(t) foto simili, ") + (r == 0 ? "non ne resta nessuna" : r == t ? "restano tutte" : r == 1 ? "ne resta 1" : "ne restano \(r)")
+        return "\(t) foto simili, " + (r == 0 ? "non ne resta nessuna" : r == t ? "restano tutte" : r == 1 ? "ne resta 1" : "ne restano \(r)")
     }
 
     private func tieni(_ g: Gruppo) {
@@ -91,20 +91,16 @@ struct SchermataGruppi: View {
         let v = libreria.voce(id), va = via(id, g)
         let r = CGFloat(max(1, v?.larghezza ?? 3)) / CGFloat(max(1, v?.altezza ?? 4))
         return Button {
-            // Delle copie ne resta sempre almeno una; fra gli scatti simili si può decidere che non ne serve nessuno.
-            if categoria == .copie, !va, g.voci.filter({ !via($0, g) }).count == 1 { Vibra.no(); return }
             Vibra.tieni()
-            withAnimation(fermo ? nil : .gesto) { cambi[id] = !va }
+            withAnimation(fermo ? nil : .quieta) { cambi[id] = !va }
         } label: {
-            let w = (176 * min(1.35, max(0.62, r))).rounded(), varco: CGFloat = va ? 46 : 0
+            let w = (176 * min(1.35, max(0.62, r))).rounded()
             VStack(alignment: .leading, spacing: 6) {
-                ZStack(alignment: .leading) {
-                    Color.carta
-                    Foto(id: id).overlay(alignment: .topTrailing) { if v?.preferita == true { Targa("Preferita") } }.frame(width: w, height: 176).offset(x: -varco)
-                    if va { Varco(testo: "Via", colore: .via, aperto: varco, alto: 176).offset(x: w - varco).transition(.move(edge: .trailing)) }
-                }.frame(width: w, height: 176).clipped()
+                Foto(id: id).frame(width: w, height: 176)
+                    .overlay(alignment: .topTrailing) { if v?.preferita == true { Targa("Preferita") } }
+                    .overlay(alignment: .bottomTrailing) { Segno(si: va).padding(6) }
                 // Corta apposta: se una non ci sta si rimpicciolisce tutta la fila.
-                Text(!va && id == g.migliore && categoria == .simili ? "La migliore" : "\(va ? "Elimina" : "Resta"), \(Formati.byte(v?.peso ?? 0))").font(.footnote.weight(va ? .medium : .bold)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 6).frame(width: w, alignment: .leading)
+                Text((id == g.migliore ? "La migliore, " : "") + Formati.byte(v?.peso ?? 0)).font(.footnote.weight(id == g.migliore ? .bold : .medium)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 6).frame(width: w, alignment: .leading)
             }.contentShape(.rect)
         }
         .buttonStyle(Premuta())

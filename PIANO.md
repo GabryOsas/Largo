@@ -112,7 +112,7 @@ La prima versione (App Store, tessere, vetro, carattere di sistema) è nella sto
 
 ## 4 bis. Gmail e Drive
 
-Fattibilità e fonti in `docs/servizi.md`, passi per l'utente in `docs/passi.md`. Provati solo con servizi finti: **nessuna prova ha mai toccato posta o file veri**.
+Fattibilità e fonti in `docs/servizi.md`, passi per collegarli in `sito/gmail/`. Provati solo con servizi finti: **nessuna prova ha mai toccato posta o file veri**.
 
 - **Dividere la posta senza leggerla tutta** (`Spoglio`). Un elenco di 500 messaggi costa 5 unità, un messaggio 20. Si legge un messaggio a caso, si scopre chi lo manda, si chiede l'elenco dei suoi e si tolgono dal mucchio. A caso, chi ha scritto di più esce per primo. Su 20.000 messaggi finti ne legge meno di 400.
 - **Le protezioni stanno dentro la ricerca** (`Filtro.testo`): non esiste un modo di cercare senza. Si ricontrollano sul messaggio letto e di nuovo un attimo prima di spostare. Fuori: importanti, con stella, inviati, con etichette tue, acquisti, prenotazioni, ultimi 30 giorni, e chiunque a cui tu abbia mai scritto. Gli avvisi automatici solo dopo un anno, i codici dopo due giorni. Gli allegati pesanti possono stare nella posta principale: si propongono uno per uno, con mittente e oggetto, e mai tutti insieme.

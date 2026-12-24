@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Largo: free up iPhone storage, no subscription</title>
+<meta name="description" content="A free, open-source iPhone app. It finds duplicate photos, similar shots, heavy videos, old Gmail and Drive files. You decide what goes.">
+<link rel="canonical" href="https://gabryosas.github.io/Largo/en/">
+<link rel="alternate" hreflang="it" href="https://gabryosas.github.io/Largo/">
+<link rel="alternate" hreflang="en" href="https://gabryosas.github.io/Largo/en/">
+<link rel="alternate" hreflang="x-default" href="https://gabryosas.github.io/Largo/en/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="it_IT">
+<meta property="og:site_name" content="Largo">
+<meta property="og:title" content="Largo: free up iPhone storage, no subscription">
+<meta property="og:description" content="A free, open-source iPhone app. It finds duplicate photos, similar shots, heavy videos, old Gmail and Drive files. You decide what goes.">
+<meta property="og:url" content="https://gabryosas.github.io/Largo/en/">
+<meta property="og:image" content="https://gabryosas.github.io/Largo/condividi.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The word Largo growing wider next to five photos">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#a9c6de">
+<link rel="icon" href="../icona.png">
+<link rel="apple-touch-icon" href="../icona.png">
+<link rel="preload" href="../anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../stile.css">
+<script type="module" src="../sito.js"></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Largo", "alternateName": "Fai largo", "description": "A free, open-source iPhone app. It finds duplicate photos, similar shots, heavy videos, old Gmail and Drive files. You decide what goes.", "url": "https://gabryosas.github.io/Largo/en/", "image": "https://gabryosas.github.io/Largo/icona.png", "screenshot": "https://gabryosas.github.io/Largo/img/doppioni.webp", "applicationCategory": "UtilitiesApplication", "operatingSystem": "iOS 27", "inLanguage": "it", "softwareVersion": "2.0", "downloadUrl": "https://github.com/GabryOsas/Largo/releases/latest/download/Largo.ipa", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@type": "Person", "name": "GabryOsas", "url": "https://github.com/GabryOsas"}}</script>
+</head>
+<body>
+<a class="salta" href="#trova">Skip to content</a>
+<main>
+<div class="apertura">
+<nav class="cima" aria-label="Main"><a href="./">Largo</a><a href="#installa">Install</a><a href="gmail/">Gmail and Drive</a><a href="https://github.com/GabryOsas/Largo">GitHub</a><a href="../" hreflang="it" lang="it">Italiano</a></nav>
+<div class="intro"><h1>Free up your iPhone. No price, no subscription.</h1><a class="pulsante" href="#installa">Install Largo</a></div>
+<div class="scena"><div class="largo" aria-hidden="true"><span class="parola"><span>Lar</span></span><span class="parola"><span>Go</span></span></div>
+<ul class="pila" aria-label="Photos to decide on"><li class="foto" data-kb="3100" data-dice="Blurry."><img src="../img/mossa.webp" alt="Two palm trees, blurry"></li><li class="foto larga" data-kb="3400" data-dice="Almost the same as the next one."><img src="../img/quasi.webp" alt="The same palm trees, almost identical"></li><li class="foto" data-kb="3300" data-dice="The sharpest one."><img src="../img/nitida.webp" alt="The same palm trees, sharp"></li><li class="foto larga" data-kb="410" data-dice="A code you already used."><div class="schermo"><b>Messages</b><span>Your verification code is 482913</span><span>Expires in 10 minutes</span></div></li><li class="foto" data-kb="2800" data-dice="A sunset."><img src="../img/tramonto.webp" alt="A field at sunset"></li></ul></div>
+<div class="stato"><p id="stato" aria-live="polite">Try it: delete or keep.</p><button id="annulla" type="button" disabled>Back</button></div>
+<div class="comandi"><button id="elimina" class="elimina prova" type="button"><span class="parola" data-forma="100"><span>Delete</span></span></button><button id="tieni" class="tieni prova" type="button"><span class="parola" data-forma="100"><span>Keep</span></span></button><button id="rifai" class="rifai dopo" type="button" hidden><span class="parola" data-forma="100"><span>Again</span></span></button><a class="tieni dopo" href="#installa" hidden><span class="parola" data-forma="100"><span>Install</span></span></a></div>
+</div>
+
+<section id="trova" class="trova"><div><div class="testa"><h2><span class="parola" data-forma="88"><span>Find</span></span></h2><p class="frase">What takes up space and no longer earns it, one thing at a time.</p></div>
+<ul class="righe"><li class="attiva"><button class="riga" type="button" aria-expanded="true"><span class="parola" data-forma="88"><span>Duplicates</span></span><span>Identical copies. One always stays.</span></button><img src="../img/doppioni.webp" width="780" height="1696" alt="Largo on iPhone: duplicates"></li>
+<li><button class="riga" type="button" aria-expanded="false"><span class="parola" data-forma="88"><span>Similar</span></span><span>Shots that are nearly the same. Largo picks the sharpest.</span></button><img src="../img/simili.webp" width="780" height="1696" alt="Largo on iPhone: similar shots" loading="lazy"></li>
+<li><button class="riga" type="button" aria-expanded="false"><span class="parola" data-forma="88"><span>Videos</span></span><span>Heaviest first. Delete them, trim them or compress them.</span></button><img src="../img/video.webp" width="780" height="1696" alt="Largo on iPhone: videos" loading="lazy"></li>
+<li><button class="riga" type="button" aria-expanded="false"><span class="parola" data-forma="88"><span>Screenshots</span></span><span>Used codes, past tickets, expired offers: it reads them and puts them together.</span></button><img src="../img/screenshot.webp" width="780" height="1696" alt="Largo on iPhone: screenshots" loading="lazy"></li>
+<li><button class="riga" type="button" aria-expanded="false"><span class="parola" data-forma="88"><span>Gmail</span></span><span>Every email from one sender on one line, with its weight.</span></button><img src="../img/gmail.webp" width="780" height="1696" alt="Largo on iPhone: Gmail" loading="lazy"></li>
+<li><button class="riga" type="button" aria-expanded="false"><span class="parola" data-forma="88"><span>Drive</span></span><span>Files that are duplicated, huge or never opened.</span></button><img src="../img/drive.webp" width="780" height="1696" alt="Largo on iPhone: Drive" loading="lazy"></li>
+<li><button class="riga" type="button" aria-expanded="false"><span class="parola" data-forma="88"><span>Files</span></span><span>The folders you choose, iCloud Drive included.</span></button><img src="../img/file.webp" width="780" height="1696" alt="Largo on iPhone: files" loading="lazy"></li>
+<li><button class="riga" type="button" aria-expanded="false"><span class="parola" data-forma="88"><span>Contacts</span></span><span>Repeated cards become one, with every number.</span></button><img src="../img/contatti.webp" width="780" height="1696" alt="Largo on iPhone: contacts" loading="lazy"></li>
+</ul></div></section>
+
+<section class="nero"><div class="testa"><h2><span class="parola" data-forma="88"><span>Decide</span></span></h2><p class="frase">Nothing goes until you say so.</p></div>
+<ol class="passi">
+<li><div><h3>Swipe</h3><p>Left to delete, right to keep. Or tap the two words at the bottom.</p></div><img src="../img/scegli.webp" width="780" height="1696" loading="lazy" alt="A photo to decide on, with Delete and Keep at the bottom"></li>
+<li><div><h3>Review</h3><p>Photos with the red mark are about to go. Tap one and it stays. Changed your mind? One button keeps them all.</p></div><img class="alto" src="../img/rivedi.webp" width="780" height="1696" loading="lazy" alt="The summary of the photos about to be deleted"></li>
+<li><div><h3>Confirm</h3><p>iOS asks one last time. Then the photos stay in Recently Deleted for 30 days.</p></div><img class="alto" src="../img/conferma.webp" width="780" height="1696" loading="lazy" alt="How much space was freed and how to empty Recently Deleted"></li>
+</ol></section>
+
+<section class="gratis"><h2><span class="parola"><span>Free</span></span></h2>
+<div class="colonne">
+<div><h3>There is nothing to buy</h3><p>No subscription, no three-day trial, no ads. Every feature is open from the first launch.</p></div>
+<div><h3>Your photos stay on your iPhone</h3><p>Largo has no server and never asks you to sign up. If you connect Gmail or Drive, the app talks to Google directly.</p></div>
+<div><h3>The code is public</h3><p>Anyone can read what it does, report a bug or change it. It is all <a href="https://github.com/GabryOsas/Largo">on GitHub</a>.</p></div>
+</div></section>
+
+<section id="installa" class="installa"><div><div class="testa"><h2><span class="parola" data-forma="88"><span>Install</span></span></h2><p class="frase">You do it from a computer, in about ten minutes.</p></div>
+<div class="serve"><div><h3>What you need</h3><p>An iPhone with iOS 27, its cable, a computer with Windows, macOS or Linux, and your Apple ID. A free one is fine. The app itself is in Italian for now.</p></div>
+<div><h3>It lasts seven days</h3><p>That is Apple's limit for apps installed with a free Apple ID. When it stops opening, install it again on top: your choices stay.</p></div>
+<div><h3>Why it is not on the App Store</h3><p>Apple charges developers 99 dollars a year. Largo makes no money.</p></div></div></div>
+<ol class="numeri">
+<li><div><h3>Get iloader</h3><p>It is the free program that puts the app on your iPhone. Download it only from <a href="https://iloader.app">iloader.app</a>. On Windows you also need <a href="https://apple.co/ms">iTunes</a>.</p></div></li>
+<li><div><h3>Download Largo</h3><p>It is a file called Largo.ipa. Save it on your computer, no need to open it.</p><a class="pulsante" href="https://github.com/GabryOsas/Largo/releases/latest/download/Largo.ipa">Download Largo.ipa</a></div></li>
+<li><div><h3>Connect your iPhone</h3><p>Use the cable and tap Trust on the phone. Then open iloader and sign in with your Apple ID.</p></div></li>
+<li><div><h3>Install the file</h3><p>In iloader press Import IPA and choose Largo.ipa.</p></div></li>
+<li><div><h3>Trust the app</h3><p>On the iPhone open Settings, General, VPN &amp; Device Management: tap your Apple ID and trust it. If iOS asks, also turn on Developer Mode in Privacy &amp; Security.</p></div></li>
+</ol></section>
+
+<section class="domande"><div class="testa"><h2><span class="parola" data-forma="88"><span>Questions</span></span></h2></div><div>
+<details><summary>How much space will I get back?</summary><p>That depends on what you delete: Largo shows the weight of everything before you choose.</p><p>Deleted photos stay in Recently Deleted for 30 days. The space comes back when you empty that album, and Largo shows you how.</p></details>
+<details><summary>Why do Gmail and Drive ask for a code?</summary><p>Google only lets registered projects read mail. A personal one is free, but it only works with the account that made it, so everyone uses their own. <a href="gmail/">Here is how to make it</a>, in about ten minutes.</p><p>If you do not care about it, the rest of Largo works without it.</p></details>
+<details><summary>Does it clean WhatsApp too?</summary><p>No. iOS does not let one app touch another app's data. Largo shows you where to do it inside WhatsApp, Telegram, Safari and Messages.</p></details>
+<details><summary>What if I delete the wrong photo?</summary><p>There is a Back button while you swipe. You review everything before confirming. After that, the photo stays in Recently Deleted for 30 days.</p></details>
+<details><summary>Is there an Android version?</summary><p>No. You need an iPhone with iOS 27.</p></details>
+</div></section>
+</main>
+<a class="fondo nero" href="#installa" aria-label="Make room: install the app"><span class="parola"><span>Make room</span></span></a>
+<footer class="nero"><a href="https://github.com/GabryOsas/Largo">Code on GitHub</a><a href="https://github.com/GabryOsas/Largo/issues">Report a problem</a><a href="gmail/">Connect Gmail and Drive</a><p>Made by <a href="https://github.com/GabryOsas">GabryOsas</a>. Sample photos from Unsplash, typeface Anybody.</p></footer>
+</body>
+</html>

@@ -1,4 +1,5 @@
 import AVFoundation
+import os
 import Photos
 import UIKit
 import VideoToolbox
@@ -90,17 +91,20 @@ enum Compressore {
         scrittore.startSession(atSourceTime: tratto.start)
 
         nonisolated(unsafe) let l = lettore, s = scrittore
+        let ferma = OSAllocatedUnfairLock(initialState: false)
         let inizio = tratto.start.seconds, lunga = max(0.01, tratto.duration.seconds)
         await withTaskCancellationHandler {
             await withTaskGroup(of: Void.self) { g in
                 for (i, c) in coppie.enumerated() {
                     nonisolated(unsafe) let (da, a) = c
                     g.addTask {
-                        await travasa(da, a, l, s, "largo.travaso.\(i)") { t in if i == 0 { progresso(min(1, (t - inizio) / lunga)) } }
+                        await travasa(da, a, s, ferma, "largo.travaso.\(i)") { t in if i == 0 { progresso(min(1, (t - inizio) / lunga)) } }
                     }
                 }
             }
-        } onCancel: { l.cancelReading() }
+        } onCancel: { ferma.withLock { $0 = true } }
+        // Il lettore si chiude solo adesso che nessuno legge più: farlo durante una lettura è vietato da Apple e faceva cadere l'app.
+        if l.status == .reading { l.cancelReading() }
         if Task.isCancelled { s.cancelWriting(); try? FileManager.default.removeItem(at: u); throw CancellationError() }
         guard s.status == .writing else { throw s.error ?? Guaio("Scrittura del video interrotta.") }
         guard l.status == .completed else { s.cancelWriting(); throw l.error ?? Guaio("Lettura del video interrotta.") }
@@ -110,13 +114,13 @@ enum Compressore {
     }
 
     /// Sposta i campioni finché ce ne sono. Se la scrittura si interrompe, si annulla o resta ferma un minuto esce, invece di aspettare per sempre.
-    private static func travasa(_ da: AVAssetReaderTrackOutput, _ a: AVAssetWriterInput, _ l: AVAssetReader, _ s: AVAssetWriter, _ nome: String, _ tempo: @escaping @Sendable (Double) -> Void) async {
-        nonisolated(unsafe) let da = da, a = a, l = l, s = s
+    private static func travasa(_ da: AVAssetReaderTrackOutput, _ a: AVAssetWriterInput, _ s: AVAssetWriter, _ ferma: OSAllocatedUnfairLock<Bool>, _ nome: String, _ tempo: @escaping @Sendable (Double) -> Void) async {
+        nonisolated(unsafe) let da = da, a = a, s = s
         await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
             DispatchQueue(label: nome, qos: .userInitiated).async {
                 // Si contano le attese e non l'orologio: con l'app sospesa il tempo passa ma il lavoro è fermo per davvero.
                 var n = 0, attese = 0
-                while s.status == .writing, l.status != .cancelled {
+                while s.status == .writing, !ferma.withLock({ $0 }) {
                     guard a.isReadyForMoreMediaData else { attese += 1; if attese > 20_000 { break }; usleep(3_000); continue }
                     attese = 0
                     let continua = autoreleasepool { () -> Bool in

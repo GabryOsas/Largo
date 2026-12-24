@@ -243,8 +243,12 @@ import XCTest
     func testVideo() {
         apri(); scheda("Spazio"); XCTAssertTrue(app.buttons["categoria-video"].waitForExistence(timeout: 120)); cerca("categoria-video"); pausa(1.2)
         app.buttons["scorri-categoria"].tap(); pausa(3); scatta("41-video-mazzo"); app.buttons["chiudi"].tap(); pausa(1)
-        app.buttons["casella"].firstMatch.tap(); pausa(0.4); scatta("42-video-griglia"); app.buttons["comprimi"].tap(); XCTAssertTrue(app.descendants(matching: .any)["confronto"].firstMatch.waitForExistence(timeout: 60), "manca l'anteprima della compressione"); pausa(0.5); scatta("43-comprimi")
-        app.buttons["avvia-comprimi"].tap(); XCTAssertTrue(sistema.alerts.firstMatch.waitForExistence(timeout: 260), "la compressione non arriva in fondo, " + messaggio); conferma(); pausa(2.5); scatta("44-compresso")
+        app.buttons["casella"].firstMatch.tap(); pausa(0.4); scatta("42-video-griglia"); app.buttons["comprimi"].tap()
+        // Cambiare idea a metà: l'anteprima di prima si annulla mentre sta ancora leggendo il video, e l'app cadeva.
+        let q = app.segmentedControls.buttons; XCTAssertTrue(q["720p"].waitForExistence(timeout: 10)); pausa(4); q["720p"].tap(); pausa(3); q["1080p"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["confronto"].firstMatch.waitForExistence(timeout: 120), "manca l'anteprima della compressione"); pausa(0.5); scatta("43-comprimi")
+        app.buttons["avvia-comprimi"].tap(); pausa(4); if app.buttons["Interrompi"].exists { app.buttons["Interrompi"].tap(); XCTAssertTrue(app.buttons["avvia-comprimi"].waitForExistence(timeout: 60), "non si interrompe"); pausa(1); app.buttons["avvia-comprimi"].tap() }
+        XCTAssertTrue(sistema.alerts.firstMatch.waitForExistence(timeout: 260), "la compressione non arriva in fondo, " + messaggio); conferma(); pausa(2.5); scatta("44-compresso")
     }
 
     /// Apre uno strumento e sceglie il primo video. Il selettore è di Apple.

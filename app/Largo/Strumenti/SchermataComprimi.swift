@@ -101,8 +101,13 @@ struct SchermataComprimi: View {
             let q = qualita, tratto = CMTimeRange(start: CMTime(seconds: t, preferredTimescale: 600), duration: CMTime(seconds: min(1, v.durata), preferredTimescale: 600))
             nonisolated(unsafe) let sorgente = video
             let prova = Task { try await Compressore.comprimi(sorgente, in: u, q, tratto: tratto) { _ in } }
-            // Un secondo di video richiede un attimo: se il codificatore si pianta si va avanti senza anteprima.
-            let limite = Task { try await Task.sleep(for: .seconds(20)); prova.cancel(); campioneMancato = true }
+            // Un secondo di video richiede un attimo: se il codificatore si pianta si va avanti senza anteprima. Il simulatore non ha il codificatore dell'iPhone.
+            #if targetEnvironment(simulator)
+            let pazienza = 100
+            #else
+            let pazienza = 20
+            #endif
+            let limite = Task { try await Task.sleep(for: .seconds(pazienza)); prova.cancel(); campioneMancato = true }
             defer { limite.cancel() }
             try await withTaskCancellationHandler { try await prova.value } onCancel: { prova.cancel(); limite.cancel() }
             if Task.isCancelled { return }
@@ -134,6 +139,7 @@ struct SchermataComprimi: View {
                     let dura = (try? await video.load(.duration).seconds) ?? x.durata
                     if let n = await Compressore.valido(u, durata: dura, prima: x.peso) { coppie.append((p, u)); a += x.peso; b += n } else { saltati += 1; try? FileManager.default.removeItem(at: u) }
                 }
+                try Task.checkCancellation()
                 guard !coppie.isEmpty else { throw Guaio("Questi video sono già compressi bene: non conviene rifarli.") }
                 do { try await Archivista.sostituisci(coppie) } catch let e as PHPhotosError where e.code == .userCancelled { return }
                 Preferenze.condivise.totali.compressi += a - b

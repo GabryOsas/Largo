@@ -37,14 +37,24 @@ enum Immagini {
         }
     }
 
+    private final class Raccolta: @unchecked Sendable {
+        private let l = NSLock(); private var foto: [UIImage] = [], attesa: CheckedContinuation<[UIImage], Never>?
+        init(_ c: CheckedContinuation<[UIImage], Never>) { attesa = c }
+        var serve: Bool { l.lock(); defer { l.unlock() }; return attesa != nil }
+        func aggiungi(_ i: UIImage) { l.lock(); foto.append(i); l.unlock() }
+        func consegna() { l.lock(); let c = attesa, f = foto; attesa = nil; l.unlock(); c?.resume(returning: f) }
+    }
+
     /// Miniature subito, da mostrare mentre le foto se ne vanno: dopo l'eliminazione non si possono più chiedere.
-    static func miniature(_ a: [PHAsset], lato: CGFloat) async -> [UIImage] {
+    /// Sono un di più: passato il tempo dato si va avanti con quelle arrivate, perché chi elimina aspetta la domanda di iOS, non loro.
+    static func miniature(_ a: [PHAsset], lato: CGFloat, entro: Double = 0.5) async -> [UIImage] {
         await withCheckedContinuation { c in
+            let r = Raccolta(c)
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + entro) { r.consegna() }
             coda.addOperation {
                 let o = PHImageRequestOptions(); o.isSynchronous = true; o.deliveryMode = .fastFormat; o.resizeMode = .fast
-                var r: [UIImage] = []
-                for x in a { gestore.requestImage(for: x, targetSize: CGSize(width: lato, height: lato), contentMode: .aspectFill, options: o) { i, _ in if let i { r.append(i) } } }
-                c.resume(returning: r)
+                for x in a where r.serve { gestore.requestImage(for: x, targetSize: CGSize(width: lato, height: lato), contentMode: .aspectFill, options: o) { i, _ in if let i { r.aggiungi(i) } } }
+                r.consegna()
             }
         }
     }

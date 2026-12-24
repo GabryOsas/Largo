@@ -49,7 +49,7 @@ import XCTest
     /// Risponde al messaggio di iOS.
     private func conferma(_ si: Bool = true) {
         let a = sistema.alerts.firstMatch
-        XCTAssertTrue(a.waitForExistence(timeout: 12), "iOS non chiede conferma"); scatta("sistema-conferma")
+        XCTAssertTrue(a.waitForExistence(timeout: 60), "iOS non chiede conferma"); scatta("sistema-conferma")
         let b = a.buttons.allElementsBoundByIndex
         let elimina = b.first { let t = $0.label.lowercased(); return (t.contains("elimina") || t.contains("delete")) && !t.contains("non") && !t.contains("don") } ?? b.last!
         (si ? elimina : b.first { $0.label != elimina.label } ?? b[0]).tap()

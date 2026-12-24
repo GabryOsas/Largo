@@ -149,7 +149,8 @@ struct Analizzo: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(frase(s)).font(.subheadline.weight(.medium)).monospacedDigit()
             // Nel confronto finale non si sa quanto manca: la linea resta piena invece di sparire e tornare.
-            Avanzamento(quota: s.totale == 0 ? 1 : s.quota)
+            // Ogni fase ha la sua linea: cambiando fase riparte da capo, senza tornare indietro sotto gli occhi.
+            Avanzamento(quota: s.totale == 0 ? 1 : s.quota).id(s.fase)
         }.foregroundStyle(Color.inchiostro).accessibilityElement(children: .combine)
     }
 

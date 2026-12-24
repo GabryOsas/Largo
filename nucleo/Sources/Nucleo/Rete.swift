@@ -99,14 +99,14 @@ public struct Cliente: Sendable {
     let dormi: @Sendable (Double) async throws -> Void
     public init(_ trasporto: any Trasporto, ritmo: Ritmo, dormi: @escaping @Sendable (Double) async throws -> Void = { try await Task.sleep(nanoseconds: UInt64($0 * 1e9)) }) { self.trasporto = trasporto; self.ritmo = ritmo; self.dormi = dormi }
 
-    @discardableResult public func manda(_ r: Richiesta, costo: Int) async throws -> Data {
+    @discardableResult public func manda(_ r: Richiesta, costo: Int) async throws -> Risposta {
         var prova = 0
         while true {
             try await ritmo.spendi(costo)
             let e: Risposta
             // Per leggere una casella grande servono centinaia di richieste: un attimo senza rete non deve buttare via tutto. Ripeterle non fa danni.
             do { e = try await trasporto.manda(r) } catch Guasto.senzaRete where prova < 3 { try await dormi(pow(2, Double(prova))); prova += 1; continue }
-            if (200..<300).contains(e.stato) { return e.dati }
+            if (200..<300).contains(e.stato) { return e }
             let g = Guasto.leggi(e)
             guard g.passeggero, prova < 5 else { throw g }
             try await dormi(e.attesa ?? pow(2, Double(prova))); prova += 1
@@ -114,9 +114,9 @@ public struct Cliente: Sendable {
     }
 
     public func chiedi<T: Decodable>(_ r: Richiesta, costo: Int, _ tipo: T.Type = T.self) async throws -> T {
-        let d = try await manda(r, costo: costo)
-        // Con `fields`, quando non trova niente Gmail risponde 204 senza corpo invece di un elenco vuoto.
-        do { return try JSONDecoder().decode(T.self, from: d.isEmpty ? Data("{}".utf8) : d) } catch { throw Guasto.illeggibile("\(r.indirizzo.lastPathComponent), \(d.count) byte") }
+        let e = try await manda(r, costo: costo)
+        // Con `fields`, quando non trova niente Gmail risponde 204 senza corpo invece di un elenco vuoto. Solo il 204 vuol dire "niente": un 200 muto è un guasto, e non deve far credere che a qualcuno non si sia mai scritto.
+        do { return try JSONDecoder().decode(T.self, from: e.stato == 204 ? Data("{}".utf8) : e.dati) } catch { throw Guasto.illeggibile("\(r.indirizzo.lastPathComponent), \(e.stato), \(e.dati.count) byte") }
     }
 }
 

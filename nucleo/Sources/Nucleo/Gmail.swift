@@ -27,7 +27,7 @@ public struct Gmail: Cassetta {
     public func leggi(_ id: String) async throws -> Messaggio {
         let u = Richiesta.url(Self.base + "/messages/" + Richiesta.codifica(id), [("format", "metadata")] + Self.righe.map { ("metadataHeaders", $0) } + [("fields", "id,labelIds,internalDate,sizeEstimate,payload/headers")])
         let g: Grezzo = try await cliente.chiedi(Richiesta(u), costo: 20)
-        guard let ms = g.internalDate.flatMap(Double.init) else { throw Guasto.incomprensibile }
+        guard let ms = g.internalDate.flatMap(Double.init) else { throw Guasto.illeggibile("senza data") }
         let h = (g.payload?.headers ?? []).map { (nome: $0.name, valore: $0.value ?? "") }
         func una(_ n: String) -> String? { h.first { $0.nome.caseInsensitiveCompare(n) == .orderedSame }?.valore }
         return Messaggio(id: g.id, mittente: una("From").flatMap { Mittente($0) }, oggetto: Codificate.sciogli(una("Subject") ?? "").split(whereSeparator: \.isWhitespace).joined(separator: " "),

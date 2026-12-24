@@ -177,7 +177,7 @@ private func cliente(_ t: Finto) -> Cliente { Cliente(t, ritmo: Ritmo(alMinuto: 
     }
     @Test func errori() async {
         func prova(_ r: Risposta, _ g: Guasto) async { await #expect(throws: g) { try await Gmail(cliente(Finto([r]))).indirizzo() } }
-        await prova(json("{}", 401), .accesso); await prova(json("no"), .illeggibile("profile, 2 byte")); await prova(json(#"{"error":{"message":"Request had insufficient authentication scopes.","status":"PERMISSION_DENIED"}}"#, 403), .permesso)
+        await prova(json("{}", 401), .accesso); await prova(json("no"), .illeggibile("profile, 200, 2 byte")); await prova(json(#"{"error":{"message":"Request had insufficient authentication scopes.","status":"PERMISSION_DENIED"}}"#, 403), .permesso)
         await prova(json(#"{"error":{"message":"Gmail API has not been used in project 1 before","errors":[{"reason":"accessNotConfigured"}]}}"#, 403), .spento)
     }
     @Test func ritmoSottoIlLimite() async throws {
@@ -255,10 +255,28 @@ private actor GmailFinta: Trasporto {
         // Se la rete non torna, invece, ci si ferma e lo si dice.
         await #expect(throws: Guasto.senzaRete) { try await spoglio(GmailFinta(quante: 2_000, mittenti: 40, cade: (25, 100))).mittenti(.pubblicita) }
     }
+    /// Una mail strana si salta; un accesso che non si rinnova no, altrimenti sembrerebbero tutte strane.
+    @Test func siSaltaLaMailNonLAccesso() async throws {
+        struct Cassa: Cassetta {
+            let guasto: Guasto
+            func indirizzo() async throws -> String { "" }
+            func elenco(_ f: Filtro, pagina: String?) async throws -> (ids: [String], prossima: String?) { (["a", "b"], nil) }
+            func leggi(_ id: String) async throws -> Messaggio { throw guasto }
+            func haScritto(a m: Mittente) async throws -> Bool { false }
+            func cestina(_ ids: [String]) async throws {}
+            func ripristina(_ ids: [String]) async throws {}
+        }
+        #expect(try await Spoglio(Cassa(guasto: .illeggibile("x")), adesso: oggi).mittenti(.pubblicita).isEmpty)
+        await #expect(throws: Guasto.incomprensibile) { try await Spoglio(Cassa(guasto: .incomprensibile), adesso: oggi).mittenti(.pubblicita) }
+    }
     @Test func senzaCorpoNonVuolDireTutto() async throws {
         let vuota = Risposta(stato: 204)
         let e = try await Gmail(cliente(Finto([vuota]))).elenco(Filtro(.codici), pagina: nil); #expect(e.ids.isEmpty); #expect(e.prossima == nil)
         let d = try await Drive(cliente(Finto([vuota]))).elenco(pagina: nil); #expect(d.file.isEmpty); #expect(d.prossima == nil)
+        let anna = Mittente(nome: "", indirizzo: "anna@esempio.example")
+        for nessuno in [vuota, json("{}"), json(#"{"resultSizeEstimate":0}"#)] { #expect(try await !Gmail(cliente(Finto([nessuno]))).haScritto(a: anna)) }
+        // Un 200 senza corpo non è un "mai scritto": nel dubbio ci si ferma, non si propone la posta di una persona.
+        await #expect(throws: Guasto.illeggibile("messages, 200, 0 byte")) { try await Gmail(cliente(Finto([json("")]))).haScritto(a: anna) }
         // Dove una risposta serve davvero, il silenzio resta un errore.
         await #expect(throws: Guasto.self) { try await Gmail(cliente(Finto([vuota]))).indirizzo() }; await #expect(throws: Guasto.self) { try await Gmail(cliente(Finto([vuota]))).leggi("1") }; await #expect(throws: Guasto.self) { try await Drive(cliente(Finto([vuota]))).spazio() }
     }

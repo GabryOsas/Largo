@@ -230,6 +230,57 @@ import XCTest
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Bolletta copia.pdf'")).count > 1, "la conferma non dice quale file")
         app.buttons["Elimina"].firstMatch.tap(); XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10)); XCTAssertTrue(app.alerts.firstMatch.label.contains("Eliminati 1 file"), app.alerts.firstMatch.label)
         app.alerts.buttons.firstMatch.tap(); pausa(1.5); XCTAssertFalse(app.staticTexts["Doppi"].exists, "la copia c'è ancora")
+        // Un file già su iCloud: si può togliere solo dall'iPhone. Il comando compare solo se vale per tutti quelli scelti.
+        app.buttons["scegli-Regata finta.mov"].tap(); pausa(0.5); scatta("49-file-icloud"); XCTAssertTrue(app.buttons["file-elimina"].exists)
+        app.buttons["file-icloud"].tap(); XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10)); XCTAssertTrue(app.alerts.firstMatch.label.contains("solo su iCloud"), app.alerts.firstMatch.label); app.alerts.buttons.firstMatch.tap(); pausa(1)
+        XCTAssertFalse(app.buttons["scegli-Regata finta.mov"].exists)
+    }
+
+    // MARK: Gmail e Drive, con servizi finti: nessuna prova tocca posta o file veri
+
+    private var conto: String { app.staticTexts["contatore"].label }
+    private func apriServizio(_ n: String) { apri(["-serviziFinti", "YES"]); scheda("Spazio"); cerca("altro-\(n)"); XCTAssertTrue(app.buttons["servizio-scorri"].waitForExistence(timeout: 60), "la lettura non arriva in fondo") }
+
+    /// Dalla lista allo scorrimento al riepilogo: quello che è protetto non compare, e tutto si può rimettere a posto.
+    func testPosta() {
+        apriServizio("Gmail"); scatta("50-posta-legge")
+        let ferma = app.staticTexts["Allegati pesanti"]; for _ in 0..<30 where !ferma.exists { app.swipeUp(velocity: .slow); pausa(0.4) }
+        XCTAssertTrue(ferma.exists, "mancano gli allegati"); scatta("51-posta-lista"); app.swipeUp(); pausa(0.6); scatta("52-posta-avvisi")
+        for n in ["Anna Esempio", "Banca di Prova", "Notaio di Prova"] { XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", n)).count, 0, "ha proposto \(n)") }
+        for _ in 0..<4 { app.swipeDown(velocity: .fast) }; pausa(8)
+        let riga = app.buttons["scegli-Bottega Lampo"]; XCTAssertTrue(riga.waitForExistence(timeout: 10)); riga.tap(); pausa(0.6); scatta("53-posta-scelta")
+        XCTAssertTrue(app.buttons["servizio-rivedi"].exists, "la scelta non si vede"); riga.tap(); pausa(0.5); XCTAssertFalse(app.buttons["servizio-rivedi"].exists, "la scelta non si toglie")
+        app.buttons["servizio-scorri"].tap(); pausa(1.2); scatta("54-posta-mazzo"); XCTAssertTrue(conto.hasPrefix("1 di"), conto)
+        trascina(-230, 20); XCTAssertTrue(conto.hasPrefix("2 di"), "sinistra: \(conto)"); trascina(230, 20); XCTAssertTrue(conto.hasPrefix("3 di"), "destra: \(conto)"); trascina(0, -330); XCTAssertTrue(conto.hasPrefix("4 di"), "su: \(conto)")
+        XCTAssertTrue(app.buttons["apri-cestino"].label.contains("1"), app.buttons["apri-cestino"].label)
+        app.buttons["annulla"].tap(); pausa(0.5); app.buttons["annulla"].tap(); pausa(0.5); XCTAssertTrue(conto.hasPrefix("2 di"), "annulla: \(conto)"); app.buttons["elimina"].tap(); pausa(0.6); scatta("55-posta-mazzo-dopo")
+        app.buttons["apri-cestino"].tap(); pausa(1.2); scatta("56-posta-riepilogo")
+        let t = app.buttons.matching(identifier: "riepilogo-tieni"), prima = app.buttons["servizio-cestina"].label; XCTAssertEqual(t.count, 2); t.element(boundBy: 1).tap(); pausa(0.6); XCTAssertEqual(t.count, 1, "la lista non si aggiorna"); XCTAssertNotEqual(prima, app.buttons["servizio-cestina"].label)
+        app.buttons["rimetti"].tap(); pausa(0.6); XCTAssertEqual(t.count, 2); XCTAssertEqual(prima, app.buttons["servizio-cestina"].label)
+        app.buttons["servizio-cestina"].tap(); pausa(1); scatta("57-posta-conferma"); app.buttons["Sposta nel Cestino"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["fatto"].waitForExistence(timeout: 20), "manca la schermata finale, " + messaggio); pausa(1); scatta("58-posta-fatto")
+        app.buttons["servizio-rimetti"].tap(); pausa(1.5); app.buttons["chiudi"].firstMatch.tap(); pausa(1); XCTAssertTrue(app.buttons["servizio-scorri"].waitForExistence(timeout: 60)); pausa(8); for _ in 0..<3 { app.swipeDown(velocity: .fast) }; pausa(0.8)
+        XCTAssertTrue(app.buttons["scegli-Bottega Lampo"].waitForExistence(timeout: 20), "rimettere a posto non riporta la posta")
+    }
+
+    func testDrive() {
+        apriServizio("Google Drive"); pausa(1.5); scatta("60-drive"); for n in ["Tesi definitiva.pdf", "Video del collega.mp4", "Contratto.pdf", "Bloccato.zip"] { XCTAssertFalse(app.buttons["scegli-\(n)"].exists, "ha proposto \(n)") }
+        app.buttons["scegli-Dispense.pdf"].tap(); pausa(0.5); app.buttons["servizio-rivedi"].tap(); pausa(1); scatta("61-drive-riepilogo"); XCTAssertTrue(app.buttons["servizio-cestina"].label.contains("2 file"), app.buttons["servizio-cestina"].label)
+        app.buttons["servizio-cestina"].tap(); pausa(0.8); app.buttons["Sposta nel Cestino"].firstMatch.tap(); XCTAssertTrue(app.staticTexts["fatto"].waitForExistence(timeout: 20)); pausa(1); scatta("62-drive-fatto"); app.buttons["fatto-fine"].tap(); pausa(1)
+        XCTAssertFalse(app.buttons["scegli-Dispense.pdf"].exists, "le copie sono ancora in elenco")
+        // Fino in fondo con i comandi: dopo l'ultimo file entra il riepilogo.
+        app.buttons["servizio-scorri"].tap(); pausa(1); scatta("63-drive-mazzo"); var giri = 0; while app.buttons["tieni"].exists, giri < 20 { (giri == 1 ? app.buttons["elimina"] : app.buttons["tieni"]).tap(); giri += 1; pausa(0.35) }
+        pausa(1); scatta("64-drive-fine"); XCTAssertTrue(app.buttons["servizio-cestina"].exists)
+    }
+
+    /// Senza un codice la schermata dice come averlo, e non accetta un testo qualunque.
+    func testCollega() {
+        apri(); scheda("Spazio"); cerca("altro-Gmail"); pausa(1); scatta("65-collega"); let campo = app.descendants(matching: .any)["servizio-id"].firstMatch
+        for _ in 0..<4 where !campo.isHittable { app.swipeUp(velocity: .slow); pausa(0.4) }
+        campo.tap(); campo.typeText("ciao"); app.buttons["servizio-codice"].tap(); pausa(0.8); scatta("66-collega-errore"); XCTAssertTrue(app.staticTexts["servizio-guaio"].exists, "accetta un codice sbagliato")
+        for _ in 0..<4 where !campo.isHittable { app.swipeUp(velocity: .slow); pausa(0.4) }
+        campo.tap(); campo.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "1234567890-abcdef.apps.googleusercontent.com"); app.buttons["servizio-codice"].tap(); pausa(0.8)
+        XCTAssertTrue(app.buttons["servizio-collega"].waitForExistence(timeout: 5), "il codice giusto non basta"); scatta("67-collega-pronto")
     }
 
     private func indietro() { app.buttons["indietro"].firstMatch.tap(); pausa(0.9) }

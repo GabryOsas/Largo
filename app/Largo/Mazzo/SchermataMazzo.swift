@@ -207,13 +207,14 @@ struct SchermataMazzo: View {
 /// Due lastre che si dividono il fondo dello schermo: mentre trascini, quella che stai scegliendo si allarga e stringe l'altra.
 struct Bilancia: View {
     var nastro: Nastro
-    var tutte: Bool
+    var tutte = false
+    var via = "Elimina"
     var elimina: () -> Void
     var tieni: () -> Void
     var body: some View {
         let w = Misure.larghezza * nastro.quota.x
         HStack(spacing: 0) {
-            lato(tutte ? "Elimina tutte" : "Elimina", w, .via, .white, elimina).accessibilityIdentifier("elimina")
+            lato(tutte ? "Elimina tutte" : via, w, .via, .white, elimina).accessibilityIdentifier("elimina")
             lato(tutte ? "Tieni tutte" : "Tieni", Misure.larghezza - w, .lastra, .sullaLastra, tieni).accessibilityIdentifier("tieni")
         }
     }

@@ -36,7 +36,7 @@ struct MazzoServizio: View {
                         Spacer(minLength: 0)
                         Comando("Guarda") { dentro = ora }.accessibilityHint("Mostra che cosa c'è dentro")
                     }.padding(.horizontal, Misure.margine).dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                    Bilancia(nastro: nastro, tutte: false, elimina: { esegui(.elimina) }, tieni: { esegui(.tieni) })
+                    Bilancia(nastro: nastro, via: "Cestina", elimina: { esegui(.elimina) }, tieni: { esegui(.tieni) })
                 }.transition(fermo ? .opacity : .move(edge: .leading))
             }
         }
@@ -72,7 +72,7 @@ struct MazzoServizio: View {
             if let v {
                 let colore = v.scelta == .elimina ? Color.via : .inchiostro
                 if nastro.asse == .lato {
-                    Varco(testo: v.scelta == .elimina ? "Cestino" : "Tieni", colore: colore, aperto: v.aperto, alto: s.height).offset(x: v.lato > 0 ? s.width + nastro.x.x : nastro.x.x - v.aperto)
+                    Varco(testo: v.scelta == .elimina ? "Cestina" : "Tieni", colore: colore, aperto: v.aperto, alto: s.height).offset(x: v.lato > 0 ? s.width + nastro.x.x : nastro.x.x - v.aperto)
                 } else {
                     let m = min(9, v.aperto * 0.1)
                     Parola("Dopo", tira: 9).fill(colore).frame(width: Misure.piena, height: max(0, v.aperto - m * 2)).offset(x: Misure.margine, y: v.lato > 0 ? s.height + nastro.y.x + m : nastro.y.x - v.aperto + m).accessibilityHidden(true)

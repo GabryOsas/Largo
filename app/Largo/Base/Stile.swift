@@ -10,7 +10,8 @@ import Nucleo
     static let larghezza: CGFloat = min(UIScreen.main.bounds.width, UIScreen.main.bounds.height)
     /// Altezza delle lettere nelle righe, nella riga grande in cima, sulle lastre e nella barra in fondo.
     static let lettere: CGFloat = 44, lettereGrandi: CGFloat = 96, lettereLastra: CGFloat = 28, lettereBarra: CGFloat = 24
-    static let riga: CGFloat = 100, rigaGrande: CGFloat = 168, lastra: CGFloat = 76, barra: CGFloat = 56, testata: CGFloat = 48
+    nonisolated static let lastra: CGFloat = 76
+    static let riga: CGFloat = 100, rigaGrande: CGFloat = 168, barra: CGFloat = 56, testata: CGFloat = 48
     /// La parola da ferma è stretta fra il margine e le foto; piena, occupa tutta la riga.
     static let piena = larghezza - margine * 2
     static let stretta = (piena * 0.427).rounded()

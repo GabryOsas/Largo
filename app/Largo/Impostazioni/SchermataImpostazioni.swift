@@ -29,7 +29,7 @@ struct SchermataImpostazioni: View {
             Group {
                 TitoloSezione("In questo giorno").voceTitolo()
                 Toggle("Ricordami le foto di oggi", isOn: $prefs.promemoria).voceElenco()
-                if prefs.promemoria { scelta("Alle", $prefs.oraPromemoria, orari) }
+                if prefs.promemoria { scelta("A che ora", $prefs.oraPromemoria, orari) }
             }
             Group { TitoloSezione("Aspetto").voceTitolo(); scelta("Chiaro o scuro", $prefs.tema, [(.sistema, "Automatico"), (.chiaro, "Chiaro"), (.scuro, "Scuro")]) }
             // Finché non hai guardato niente non c'è niente da contare.
@@ -57,13 +57,26 @@ struct SchermataImpostazioni: View {
     }
 
     private func scelta<V: Hashable>(_ t: String, _ v: Binding<V>, _ voci: [(V, String)]) -> some View {
-        Menu { Picker(t, selection: v) { ForEach(voci, id: \.0) { Text($0.1).tag($0.0) } }.pickerStyle(.inline) } label: {
-            HStack { Text(t); Spacer(minLength: 12); HStack(spacing: 5) { Text(voci.first { $0.0 == v.wrappedValue }?.1 ?? "").fontWeight(.bold); Image(systemName: "chevron.down").font(.footnote.weight(.bold)).opacity(0.55) } }.foregroundStyle(Color.inchiostro).frame(minHeight: 32).contentShape(.rect)
-        }.voceElenco()
+        RigaScelta(titolo: t, valore: v, voci: voci).voceElenco()
     }
 
     /// Ogni mezz'ora, più quella che avevi già scelto.
     private var orari: [(Int, String)] {
         Set(stride(from: 7 * 60, through: 23 * 60, by: 30)).union([prefs.oraPromemoria]).sorted().map { ($0, "\($0 / 60):" + String(format: "%02d", $0 % 60)) }
+    }
+}
+
+/// Una scelta fra poche: la riga dice quella di adesso, toccandola si vedono tutte.
+private struct RigaScelta<V: Hashable>: View {
+    var titolo: String
+    @Binding var valore: V
+    var voci: [(V, String)]
+    @State private var aperta = false
+    var body: some View {
+        Button { aperta = true } label: {
+            HStack { Text(titolo); Spacer(minLength: 12); HStack(spacing: 5) { Text(voci.first { $0.0 == valore }?.1 ?? "").fontWeight(.bold); Freccia() } }.foregroundStyle(Color.inchiostro).frame(minHeight: 32).contentShape(.rect)
+        }
+        .buttonStyle(Premuta())
+        .opzioni(aperte: $aperta, [Opzioni(titolo, voci.map { v in Opzione(v.1, scelta: v.0 == valore) { valore = v.0 } })])
     }
 }

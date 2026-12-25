@@ -81,10 +81,18 @@ import XCTest
         app.swipeUp(); pausa(1); scatta("02-casa-mesi")
         app.swipeDown(); app.swipeDown(); pausa(0.5)
         app.swipeUp(); pausa(0.5); scatta("03-casa-anni"); app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast); pausa(0.8)
-        tocca("impostazioni"); pausa(1); scatta("04-impostazioni"); app.swipeUp(); pausa(0.6); scatta("05-impostazioni-fondo")
+        tocca("impostazioni"); pausa(1); scatta("04-impostazioni")
+        // Le scelte sono lo stesso foglio delle domande: quella di adesso ha la spunta, un'altra si vede subito nella riga.
+        let avanza = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Avanza da solo'")).firstMatch; XCTAssertTrue(avanza.label.contains("No"), avanza.label)
+        avanza.tap(); XCTAssertTrue(app.buttons["Dopo 5 secondi"].waitForExistence(timeout: 5), "mancano le scelte"); XCTAssertTrue(app.buttons["No"].isSelected); pausa(0.8); scatta("04-impostazioni-scelta"); app.buttons["Dopo 5 secondi"].tap(); pausa(1); XCTAssertTrue(avanza.label.contains("5 secondi"), avanza.label)
+        avanza.tap(); XCTAssertTrue(app.buttons["No"].waitForExistence(timeout: 5)); pausa(0.8); app.buttons["No"].tap(); pausa(1); XCTAssertTrue(avanza.label.contains("No"), avanza.label)
+        app.swipeUp(); pausa(0.6); scatta("05-impostazioni-fondo")
         // Le domande sono fogli di Largo, non finestre di sistema: si aprono, dicono che cosa succede e con Annulla non cambia niente.
         app.buttons["Dimentica tutte le scelte"].tap(); XCTAssertTrue(app.buttons["domanda-annulla"].waitForExistence(timeout: 5), "dimentica senza chiedere"); pausa(0.8); scatta("05-domanda"); app.buttons["domanda-annulla"].tap(); pausa(0.8); XCTAssertFalse(app.buttons["domanda-annulla"].exists)
         tocca("chiudi-impostazioni"); pausa(1.2)
+        let ordina = app.buttons["ordina"]; for _ in 0..<5 where !libera(ordina) { app.swipeUp(velocity: .slow); pausa(0.4) }
+        XCTAssertEqual(ordina.label, "Per data"); ordina.tap(); XCTAssertTrue(app.buttons["Per spazio occupato"].waitForExistence(timeout: 5), "manca l'ordine per spazio"); pausa(0.8); scatta("02-ordina"); app.buttons["Per spazio occupato"].tap(); pausa(1.2); XCTAssertEqual(app.buttons["ordina"].label, "Per spazio"); scatta("02-per-spazio")
+        ordina.tap(); XCTAssertTrue(app.buttons["Per numero di foto"].waitForExistence(timeout: 5)); pausa(0.8); app.buttons.matching(NSPredicate(format: "label == 'Per data'")).element(boundBy: app.buttons.matching(NSPredicate(format: "label == 'Per data'")).count - 1).tap(); pausa(1.2); XCTAssertEqual(app.buttons["ordina"].label, "Per data"); for _ in 0..<3 { app.swipeDown(velocity: .fast) }; pausa(0.8)
         let album = app.buttons["tutti-album"]; for _ in 0..<4 where !libera(album) { app.swipeUp(velocity: .slow); pausa(0.4) }
         album.tap(); pausa(1); scatta("06-album"); indietro()
     }
@@ -342,7 +350,7 @@ import XCTest
         XCTAssertTrue(ferma.exists, "mancano gli allegati"); scatta("51-posta-lista"); app.swipeUp(); pausa(0.6); scatta("52-posta-avvisi")
         for n in ["Anna Esempio", "Banca di Prova", "Notaio di Prova"] { XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", n)).count, 0, "ha proposto \(n)") }
         for _ in 0..<4 { app.swipeDown(velocity: .fast) }; pausa(8)
-        let riga = app.buttons["scegli-Bottega Lampo"]; XCTAssertTrue(riga.waitForExistence(timeout: 10)); riga.tap(); pausa(0.6); scatta("53-posta-scelta")
+        let riga = app.buttons["scegli-Bottega Lampo"]; XCTAssertTrue(riga.waitForExistence(timeout: 10)); riga.tap(); pausa(0.6); scatta("53-posta-scelta"); app.buttons["servizio-altro"].tap(); XCTAssertTrue(app.buttons["opzioni-chiudi"].waitForExistence(timeout: 5), "Altro non si apre"); pausa(0.8); scatta("53-posta-altro"); app.buttons["opzioni-chiudi"].tap(); pausa(0.8)
         XCTAssertTrue(app.buttons["servizio-rivedi"].exists, "la scelta non si vede"); riga.tap(); pausa(0.5); XCTAssertFalse(app.buttons["servizio-rivedi"].exists, "la scelta non si toglie")
         app.buttons["servizio-scorri"].tap(); pausa(1.2); scatta("54-posta-mazzo"); XCTAssertTrue(conto.hasPrefix("1 di"), conto)
         // Il foglio si chiude con il suo comando e anche tirandolo giù.

@@ -91,8 +91,8 @@ Le regole. Ogni misura sta in `Misure` e nessuna schermata ne inventa.
 - **Un segno solo per scegliere**: il quadrato, nell'angolo di una foto o all'inizio di una riga. Rosso con la spunta vuol dire "si elimina"; nelle righe vuoto vuol dire "resta", sulle foto che restano non c'è niente.
 - **Righe con un filo**, tutte della stessa altezza, con il peso a destra. Niente riquadri attorno.
 - **Spigoli vivi**: lastre, segni ed etichette squadrati, foto e tasti piccoli 4, carta del mazzo 10. Niente pillole, cerchi, ombre, vetro, sfumature.
-- **Le domande sono fogli di Largo**, non finestre di sistema: salgono dal fondo da bordo a bordo, sopra dicono che cosa succede, sotto la lastra dice quello che fa. «Annulla» sta in cima, dove le pagine hanno «Chiudi». Di iOS restano solo i menu e la sua conferma quando si eliminano le foto.
-- **Le pagine piccole sono lo stesso foglio** (`foglio` in `Domanda.swift`): quanto liberi, informazioni di una foto, che cosa c'è in un mucchio. Alte quanto quello che contengono, si chiudono con «Chiudi», toccando fuori o tirandole giù.
+- **Le domande sono fogli di Largo**, non finestre di sistema: salgono dal fondo da bordo a bordo, sopra dicono che cosa succede, sotto la lastra dice quello che fa. «Annulla» sta in cima, dove le pagine hanno «Chiudi». Di iOS resta solo la sua conferma quando si eliminano le foto.
+- **Le pagine piccole sono lo stesso foglio** (`foglio` in `Domanda.swift`): quanto liberi, informazioni di una foto, che cosa c'è in un mucchio. Alte quanto quello che contengono, si chiudono con «Chiudi», toccando fuori o tirandole giù. Anche i menu sono così (`opzioni`): un comando per riga, sotto che cosa fa; fra le scelte la spunta sta su quella di adesso.
 - **Foto e video stanno grandi quanto sono fatti**, con gli angoli da 10 e la carta intorno: nessun riquadro che li contiene.
 - **La riga sotto un nome o un titolo** è sempre `didascalia`: un corpo solo, un tono solo.
 - **Si torna sempre indietro.** Nel mazzo "Indietro" risale anche sulle foto decise un altro giorno. Nel riepilogo le foto a cui togli la spunta restano in vista, e una lastra le tiene o le rimette tutte.

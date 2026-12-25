@@ -10,6 +10,7 @@ struct SchermataServizio: View {
     @State private var scorre = false
     @State private var rivede = false
     @State private var scollega = false
+    @State private var piu = false
     @State private var dentro: Mucchio?
     @State private var aperte = Set<String>()
     @Environment(\.scenePhase) private var fase
@@ -20,14 +21,15 @@ struct SchermataServizio: View {
         Group { if google.collegati.contains(s) { elenco } else { Collegamento(stanza: stanza) } }
             .pagina(s.nome, dopo: true, indietro: "Spazio", torna: { esci() }) {
                 if google.collegati.contains(s) {
-                    Menu {
-                        Button("Leggi di nuovo", systemImage: "arrow.clockwise") { stanza.leggi() }.disabled(stanza.fase == .legge)
-                        Button("Scollega \(s.nome)", systemImage: "xmark.circle", role: .destructive) { scollega = true }.disabled(google.finti)
-                    } label: { Comando.Scritta(testo: "Altro") }.accessibilityLabel("Altro").accessibilityIdentifier("servizio-altro")
+                    Comando("Altro") { piu = true }.accessibilityIdentifier("servizio-altro")
                 }
                 // Un codice scritto bene ma di un altro progetto si scopre solo sulla pagina di Google: si deve poter cambiare.
                 else if google.accesso != nil { Comando("Cambia codice") { withAnimation(.quieta) { google.cliente = "" } } }
             }
+            .opzioni(aperte: $piu, [Opzioni([
+                Opzione("Leggi di nuovo", s == .posta ? "Cerca anche la posta arrivata adesso" : "Cerca anche i file nuovi", spenta: stanza.fase == .legge) { stanza.leggi() },
+                Opzione("Scollega \(s.nome)", "Largo dimentica l'accesso", spenta: google.finti) { scollega = true },
+            ])])
             .domanda("Scollegare \(s.nome)?", "Largo dimentica l'accesso e toglie il permesso anche da Google. Non cambia niente \(s == .posta ? "nella posta" : "nei file").", aperta: $scollega, Lastra("Scollega", id: "domanda-si") { Task { await google.scollega(s); stanza.chiudi() } })
             .onAppear { stanza.apri() }
             .onChange(of: google.collegati) { stanza.apri() }

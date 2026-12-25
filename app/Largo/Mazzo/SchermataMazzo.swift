@@ -15,6 +15,8 @@ struct SchermataMazzo: View {
     @State private var info: Voluta?
     @State private var comprimi: Voluta?
     @State private var cestino = false
+    /// I comandi che non stanno in fondo: si aprono con «Altro».
+    @State private var piu = false
     /// Il gruppo che si sta per eliminare per intero: prima si chiede.
     @State private var intero: Gruppo?
     @State private var condividi: Condiviso?
@@ -65,6 +67,7 @@ struct SchermataMazzo: View {
         .onDisappear { attesa?.cancel() }
         .domanda("Eliminare tutte e \(intero?.voci.count ?? 0)?", intero?.stessaImmagine == true ? "Sono copie della stessa foto: di questa non ti resta niente." : "Sono foto dello stesso momento: non te ne resta nessuna.", aperta: Binding(get: { intero != nil }, set: { if !$0 { intero = nil } }),
                  Lastra("Elimina tutte", sotto: "si aggiungono a quelle da rivedere", .rossa, id: "domanda-si") { Vibra.elimina(); manda(.elimina) })
+        .opzioni(aperte: $piu, [Opzioni(altro)])
         .foglio($info, id: "informazioni-chiudi") { Informazioni(id: $0.id) }
         .fullScreenCover(isPresented: $cestino, onDismiss: { mazzo.aggiorna() }) { Riepilogo() }
         .fullScreenCover(item: $comprimi) { SchermataComprimi(ids: [$0.id]) }
@@ -90,7 +93,7 @@ struct SchermataMazzo: View {
         let secondi = max(Double(prefs.avanzamento), libreria.voce(id).map { $0.video ? min(30, $0.durata) : 0 } ?? 0)
         attesa = Task {
             try? await Task.sleep(for: .seconds(secondi))
-            guard !Task.isCancelled, !preso, info == nil, comprimi == nil, !cestino, condividi == nil else { return }
+            guard !Task.isCancelled, !preso, !piu, intero == nil, info == nil, comprimi == nil, !cestino, condividi == nil else { return }
             esegui(.tieni)
         }
     }
@@ -184,26 +187,24 @@ struct SchermataMazzo: View {
 
     // MARK: Comandi
 
-    /// Quello che non è né tenere né eliminare: tornare sulla foto prima, rimandare, e il resto in un menu. Sempre gli stessi tre, anche nei gruppi.
+    /// Quello che non è né tenere né eliminare: tornare sulla foto prima, rimandare, e il resto in un foglio. Sempre gli stessi tre, anche nei gruppi.
     private var comandi: some View {
         Fila {
             Button(action: annulla) { VoceFila(testo: "Indietro", simbolo: "arrow.uturn.backward") }.disabled(!mazzo.annullabile).accessibilityHint("Torna alla foto di prima e toglie la scelta fatta").accessibilityIdentifier("annulla")
             Button { esegui(.dopo) } label: { VoceFila(testo: "Decidi dopo", accesa: nastro.versoDopo) }.accessibilityIdentifier("dopo")
-            altro
+            Button { attesa?.cancel(); piu = true } label: { VoceFila(testo: preparo ? "Preparo" : "Altro") }.disabled(preparo).accessibilityLabel(preparo ? "Preparo la foto da condividere" : "Altro").accessibilityIdentifier("altro")
         }.buttonStyle(Premuta())
     }
 
-    private var altro: some View {
-        Menu {
-            if let id = mostrata, let v = libreria.voce(id) {
-                // Per un video che vuoi tenere: stesso ricordo, molto meno spazio.
-                if v.video { Button("Comprimi", systemImage: "arrow.down.right.and.arrow.up.left") { comprimi = Voluta(id: id) } }
-                Button("Condividi", systemImage: "square.and.arrow.up") { preparo = true; Task { condividi = await Condiviso.prepara(id, libreria); preparo = false } }
-                Button("Informazioni", systemImage: "info.circle") { info = Voluta(id: id) }
-                if let g = gruppo { Button("Elimina tutte e \(g.voci.count)", systemImage: "trash", role: .destructive) { intero = g } }
-            }
-        } label: { VoceFila(testo: preparo ? "Preparo" : "Altro") }
-            .buttonStyle(.plain).disabled(preparo).accessibilityLabel(preparo ? "Preparo la foto da condividere" : "Altro").accessibilityIdentifier("altro")
+    private var altro: [Opzione] {
+        guard let id = mostrata, let v = libreria.voce(id) else { return [] }
+        var x: [Opzione] = []
+        // Per un video che vuoi tenere: stesso ricordo, molto meno spazio.
+        if v.video { x.append(Opzione("Comprimi", "Il video resta, più leggero") { comprimi = Voluta(id: id) }) }
+        x.append(Opzione("Condividi", "Con un messaggio, AirDrop o un'altra app") { preparo = true; Task { condividi = await Condiviso.prepara(id, libreria); preparo = false } })
+        x.append(Opzione("Informazioni", "Data, peso e dimensioni") { info = Voluta(id: id) })
+        if let g = gruppo { x.append(Opzione("Elimina tutte e \(g.voci.count)", "Di questo gruppo non resta niente") { intero = g }) }
+        return x
     }
 
     /// Le due lastre. Sulle foto singole il numero è quante ne hai segnate finora; in un gruppo è quante se ne vanno adesso. Sotto c'è sempre scritto quale dei due.

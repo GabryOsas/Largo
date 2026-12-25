@@ -31,6 +31,65 @@ extension View {
     func foglio<C: View>(aperto: Binding<Bool>, id: String, poi: @escaping () -> Void = {}, @ViewBuilder _ dentro: @escaping () -> C) -> some View {
         foglio(Binding<Voluta?>(get: { aperto.wrappedValue ? Voluta(id: id) : nil }, set: { if $0 == nil { aperto.wrappedValue = false } }), id: id, poi: poi) { _ in dentro() }
     }
+    /// Al posto dei menu di sistema: i comandi, o le scelte, uno sotto l'altro nello stesso foglio.
+    func opzioni(aperte: Binding<Bool>, _ gruppi: [Opzioni]) -> some View { modifier(ApreOpzioni(aperte: aperte, gruppi: gruppi)) }
+}
+
+/// Una cosa che si può toccare in un foglio: un comando, con scritto sotto che cosa fa, o una scelta fra tante, con la spunta su quella di adesso.
+struct Opzione {
+    var testo: String
+    var sotto: String?
+    var scelta = false
+    var spenta = false
+    var azione: () -> Void
+    init(_ testo: String, _ sotto: String? = nil, scelta: Bool = false, spenta: Bool = false, azione: @escaping () -> Void) { self.testo = testo; self.sotto = sotto; self.scelta = scelta; self.spenta = spenta; self.azione = azione }
+}
+
+/// Quelle che vanno insieme, con il loro titolo.
+struct Opzioni {
+    var titolo: String?
+    var voci: [Opzione]
+    init(_ voci: [Opzione]) { self.voci = voci }
+    init(_ titolo: String, _ voci: [Opzione]) { self.titolo = titolo; self.voci = voci }
+}
+
+/// L'opzione toccata parte quando il foglio se n'è andato: può aprire a sua volta un'altra pagina.
+private struct ApreOpzioni: ViewModifier {
+    @Binding var aperte: Bool
+    var gruppi: [Opzioni]
+    @State private var poi: (() -> Void)?
+    func body(content: Content) -> some View {
+        content.foglio(aperto: $aperte, id: "opzioni-chiudi", poi: { let f = poi; poi = nil; f?() }) { ElencoOpzioni(gruppi: gruppi) { poi = $0 } }
+    }
+}
+
+private struct ElencoOpzioni: View {
+    var gruppi: [Opzioni]
+    var tocca: (@escaping () -> Void) -> Void
+    @Environment(\.scendi) private var scendi
+
+    var body: some View {
+        ScrollViewReader { p in
+            QuantoBasta {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(gruppi.indices, id: \.self) { i in
+                        if let t = gruppi[i].titolo { Text(t).font(.title2.weight(.bold)).accessibilityAddTraits(.isHeader).fixedSize(horizontal: false, vertical: true).padding(.horizontal, Misure.margine).padding(.top, i == 0 ? 6 : 26).padding(.bottom, 8) }
+                        Filo().padding(.horizontal, Misure.margine)
+                        ForEach(gruppi[i].voci.indices, id: \.self) { j in riga(gruppi[i].voci[j]).id("\(i)-\(j)") }
+                    }
+                }.padding(.bottom, 12)
+            }
+            // In un elenco lungo si parte da quella di adesso.
+            .onAppear { for i in gruppi.indices { if let j = gruppi[i].voci.firstIndex(where: \.scelta), j > 6 { p.scrollTo("\(i)-\(j)", anchor: .center) } } }
+        }
+    }
+
+    private func riga(_ v: Opzione) -> some View {
+        Button { tocca(v.azione); scendi() } label: {
+            RigaBase(v.testo, v.sotto, alta: v.sotto == nil ? 54 : Misure.voce, dopo: { if v.scelta { Image(systemName: "checkmark").font(.body.weight(.bold)).accessibilityHidden(true) } }).opacity(v.spenta ? 0.4 : 1)
+        }
+        .buttonStyle(Premuta()).disabled(v.spenta).accessibilityAddTraits(v.scelta ? .isSelected : [])
+    }
 }
 
 extension EnvironmentValues {

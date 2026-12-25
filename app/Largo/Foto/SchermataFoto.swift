@@ -9,6 +9,7 @@ struct SchermataFoto: View {
     @Environment(Preferenze.self) private var prefs
     @State private var daCapo: Fascia?
     @State private var percorso = NavigationPath()
+    @State private var ordinando = false
 
     var body: some View {
         @Bindable var guida = guida
@@ -33,7 +34,13 @@ struct SchermataFoto: View {
             .navigationDestination(for: Tutti.self) { _ in TuttiGliAlbum(spazio: spazio) { percorso.removeLast() } }
         }
         .onChange(of: percorso.isEmpty) { _, vuoto in guida.dentro = !vuoto }
+        .opzioni(aperte: $ordinando, [
+            Opzioni("Ordina i mesi", [ordine(.data, "Per data"), ordine(.peso, "Per spazio occupato"), ordine(.numero, "Per numero di foto")]),
+            Opzioni("Dentro il mese", [true, false].map { v in Opzione(v ? "Dalla più vecchia" : "Dalla più recente", scelta: prefs.primaLeVecchie == v) { prefs.primaLeVecchie = v } }),
+        ])
     }
+
+    private func ordine(_ o: Preferenze.Ordine, _ t: String) -> Opzione { Opzione(t, scelta: prefs.ordineMesi == o) { withAnimation(.quieta) { prefs.ordineMesi = o } } }
 
     private struct Tutti: Hashable {}
 
@@ -117,14 +124,7 @@ struct SchermataFoto: View {
     }
 
     private var ordina: some View {
-        @Bindable var prefs = prefs
-        return Menu {
-            Picker("Ordina i mesi", selection: $prefs.ordineMesi.animation(.quieta)) {
-                Text("Per data").tag(Preferenze.Ordine.data); Text("Per spazio occupato").tag(Preferenze.Ordine.peso); Text("Per numero di foto").tag(Preferenze.Ordine.numero)
-            }.pickerStyle(.inline)
-            Picker("Dentro il mese", selection: $prefs.primaLeVecchie) { Text("Dalla più vecchia").tag(true); Text("Dalla più recente").tag(false) }.pickerStyle(.inline)
-        } label: { Tasto.Scritta(testo: prefs.ordineMesi == .data ? "Per data" : prefs.ordineMesi == .peso ? "Per spazio" : "Per numero") }
-            .buttonStyle(.plain).accessibilityIdentifier("ordina")
+        Tasto(prefs.ordineMesi == .data ? "Per data" : prefs.ordineMesi == .peso ? "Per spazio" : "Per numero") { ordinando = true }.accessibilityHint("Cambia l'ordine dei mesi").accessibilityIdentifier("ordina")
     }
 
     private func fascia(_ f: Fascia, conAnno: Bool) -> some View {

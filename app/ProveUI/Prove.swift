@@ -70,6 +70,28 @@ import XCTest
         (si ? elimina : b.first { $0.label != elimina.label } ?? b[0]).tap()
     }
 
+    /// Dopo il sì è Foto di iOS a eliminare: su un Mac carico può volerci molto più del solito.
+    /// Si aspetta un minuto, come per la domanda, e si scrive quanto è servito: oltre non è lentezza, è un blocco.
+    private func fotoHaFinito() {
+        let da = Date(), si = app.staticTexts["fatto"].waitForExistence(timeout: 60)
+        print("Tempo: Foto ha risposto dopo \(Int(Date().timeIntervalSince(da))) s, schermata finale \(si)")
+        XCTAssertTrue(si, "manca la schermata finale, " + messaggio)
+    }
+
+    /// Il simulatore comprime senza il codificatore dell'iPhone, quindi il tempo dipende dal Mac.
+    /// Finché la barra avanza si aspetta; ferma per un minuto e mezzo vuol dire che la compressione si è bloccata.
+    private func compressioneFinita() {
+        let barra = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Avanzamento'")).firstMatch, da = Date()
+        var quota = "", mossa = Date()
+        while !sistema.alerts.firstMatch.exists {
+            let ora = barra.exists ? barra.value as? String ?? "" : "barra chiusa"
+            if ora != quota { quota = ora; mossa = Date() }
+            guard Date().timeIntervalSince(mossa) < 90 else { return XCTFail("la compressione è ferma, \(quota), " + messaggio) }
+            pausa(3)
+        }
+        print("Tempo: compressione finita dopo \(Int(Date().timeIntervalSince(da))) s")
+    }
+
     /// Che cosa sta dicendo l'app, per capire una prova fallita senza indovinare.
     private var messaggio: String {
         scatta("guasto")
@@ -102,7 +124,7 @@ import XCTest
         apri(); apriMese(1)
         for i in 0..<14 { app.buttons[i % 5 == 4 ? "tieni" : "elimina"].tap(); pausa(0.6) }
         scatta("70-sito-mazzo"); app.buttons["apri-cestino"].tap(); pausa(1.5); scatta("71-sito-rivedi")
-        app.buttons["conferma-elimina"].tap(); conferma(); XCTAssertTrue(app.staticTexts["fatto"].waitForExistence(timeout: 20), "manca la schermata finale"); pausa(1.2); scatta("72-sito-fatto")
+        app.buttons["conferma-elimina"].tap(); conferma(); fotoHaFinito(); pausa(1.2); scatta("72-sito-fatto")
     }
 
     /// Non controlla niente: fa i gesti più comuni con calma, per guardare le animazioni nel video. Non è fra le prove complete.
@@ -214,7 +236,7 @@ import XCTest
         app.buttons["casella"].firstMatch.tap(); pausa(0.5); XCTAssertEqual(prima, app.buttons["conferma-elimina"].label)
         // Prima si rifiuta: non deve cambiare niente.
         app.buttons["conferma-elimina"].tap(); conferma(false); pausa(1); XCTAssertEqual(prima, app.buttons["conferma-elimina"].label)
-        app.buttons["conferma-elimina"].tap(); conferma(); XCTAssertTrue(app.staticTexts["fatto"].waitForExistence(timeout: 12), "manca la schermata finale"); pausa(0.8); scatta("17-fatto")
+        app.buttons["conferma-elimina"].tap(); conferma(); fotoHaFinito(); pausa(0.8); scatta("17-fatto")
         app.buttons["fatto-fine"].tap(); pausa(1.5); XCTAssertTrue(app.buttons["scheda-Foto"].isHittable); scatta("18-mese-finito")
         let finito = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'mese-' AND label CONTAINS 'Finito'")).firstMatch
         for _ in 0..<8 where !libera(finito) { app.swipeUp(velocity: .slow); pausa(0.3) }
@@ -263,7 +285,7 @@ import XCTest
         let una = app.buttons.matching(NSPredicate(format: "label == 'Da eliminare'")).firstMatch.frame, punto = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: una.midX, dy: una.midY))
         punto.tap(); pausa(0.6); XCTAssertTrue(app.buttons["gruppi-elimina"].label.contains("11 foto"), "il comando non segue la scelta: " + app.buttons["gruppi-elimina"].label); scatta("35-simili-tolta")
         punto.tap(); pausa(0.6); XCTAssertTrue(app.buttons["gruppi-elimina"].label.contains("12 foto"), app.buttons["gruppi-elimina"].label)
-        app.buttons["gruppi-elimina"].tap(); conferma(); XCTAssertTrue(app.staticTexts["fatto"].waitForExistence(timeout: 12)); app.buttons["fatto-fine"].tap(); pausa(1.5)
+        app.buttons["gruppi-elimina"].tap(); conferma(); fotoHaFinito(); app.buttons["fatto-fine"].tap(); pausa(1.5)
         if !app.buttons["categoria-video"].exists { indietro() }
         cerca("categoria-difettose"); pausa(1.2); scatta("37-difettose"); XCTAssertLessThanOrEqual(app.buttons.matching(identifier: "casella").count, 5, "foto buone fra quelle venute male")
         // Senza la barra di sistema il gesto dal bordo deve restare: qui si torna indietro così, altrove con il comando scritto.
@@ -409,6 +431,7 @@ import XCTest
     }
 
     func testVideo() {
+        executionTimeAllowance = 840
         apri(); scheda("Spazio"); XCTAssertTrue(app.buttons["categoria-video"].waitForExistence(timeout: 330)); cerca("categoria-video"); pausa(1.2)
         app.buttons["scorri-categoria"].tap(); pausa(3); scatta("41-video-mazzo")
         // Il cursore scorre il video, non la carta: il gesto è lo stesso, ma la foto deve restare dov'è.
@@ -422,7 +445,7 @@ import XCTest
         let q = app.buttons; XCTAssertTrue(q["720p"].waitForExistence(timeout: 10)); pausa(4); q["720p"].tap(); pausa(3); q["1080p"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["confronto"].firstMatch.waitForExistence(timeout: 120), "manca l'anteprima della compressione"); pausa(0.5); scatta("43-comprimi")
         app.buttons["avvia-comprimi"].tap(); pausa(4); if app.buttons["Interrompi"].exists { app.buttons["Interrompi"].tap(); XCTAssertTrue(app.buttons["avvia-comprimi"].waitForExistence(timeout: 60), "non si interrompe"); pausa(1); app.buttons["avvia-comprimi"].tap() }
-        XCTAssertTrue(sistema.alerts.firstMatch.waitForExistence(timeout: 260), "la compressione non arriva in fondo, " + messaggio); conferma(); pausa(2.5); scatta("44-compresso")
+        compressioneFinita(); conferma(); pausa(2.5); scatta("44-compresso")
     }
 
     /// Apre uno strumento e tocca il video di dodici secondi. I video devono stare dal più pesante al più leggero.

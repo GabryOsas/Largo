@@ -57,7 +57,7 @@ struct SchermataContatti: View {
             ForEach(Array(d.persone.enumerated()), id: \.element.id) { i, p in
                 VStack(alignment: .leading, spacing: 1) {
                     HStack { Text(p.completo).font(.body.weight(i == 0 ? .bold : .regular)); Spacer(); Text(i == 0 ? "Resta" : "Si unisce").font(.subheadline.weight(i == 0 ? .bold : .regular)) }
-                    Text((p.telefoni + p.email).joined(separator: ", ")).font(.subheadline).lineLimit(2)
+                    Text((p.telefoni + p.email).joined(separator: ", ")).didascalia().lineLimit(2)
                 }
             }
             HStack {

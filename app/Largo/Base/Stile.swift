@@ -120,7 +120,7 @@ struct TitoloSezione<D: View>: View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(testo).font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader)
-                if let sotto { Text(sotto).font(.subheadline).fixedSize(horizontal: false, vertical: true).contentTransition(.numericText()) }
+                if let sotto { Text(sotto).didascalia().fixedSize(horizontal: false, vertical: true).contentTransition(.numericText()) }
             }
             Spacer(minLength: 0)
             destra

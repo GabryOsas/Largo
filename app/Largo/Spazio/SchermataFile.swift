@@ -45,7 +45,7 @@ struct SchermataFile: View {
         }.elenco()
     }
 
-    private struct Trovati: Identifiable { var titolo: String, nota: String?, file: [Documento], daScegliere: [Documento]?, doppi = false; var id: String { titolo } }
+    private struct Trovati: Identifiable { var titolo: String, nota: String? = nil, file: [Documento], daScegliere: [Documento]?, doppi = false; var id: String { titolo } }
     /// Dal più sicuro da togliere al più incerto. Dei doppi il primo di ogni gruppo resta.
     private var trovati: [Trovati] {
         [Trovati(titolo: "Doppi", nota: "Lo stesso file, più volte.", file: stanza.doppi.flatMap { $0 }, daScegliere: stanza.doppi.flatMap { Array($0.dropFirst()) }, doppi: true),

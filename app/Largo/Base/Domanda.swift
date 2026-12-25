@@ -95,6 +95,8 @@ private struct ElencoOpzioni: View {
 extension EnvironmentValues {
     /// Fa scendere il foglio che contiene la vista.
     @Entry var scendi: @MainActor () -> Void = {}
+    /// Da che parte sta un comando della testata: una scritta corta deve toccare il margine, non il centro del suo spazio.
+    @Entry var lato: Alignment = .leading
 }
 
 /// Il foglio si muove da sé: la pagina che lo contiene compare e sparisce senza animazione.

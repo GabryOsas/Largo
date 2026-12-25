@@ -21,7 +21,6 @@ struct SchermataSpazio: View {
     @Environment(\.scenePhase) private var fase
     @State private var disco = Disco.noto
     @State private var percorso = NavigationPath()
-    @State private var officina = Officina()
     @State private var posta = Stanza(.posta)
     @State private var drive = Stanza(.drive)
     @State private var ordine = Categoria.proposteInOrdine
@@ -39,8 +38,8 @@ struct SchermataSpazio: View {
                     }
                     categorie
                     TitoloSezione("Alleggerisci un video")
-                    strumento("Comprimi", "Stesso video, meno spazio", "arrow.down.right.and.arrow.up.left", "strumento-comprimi") { officina.scegli(.comprimi) }
-                    strumento("Taglia", "Tieni solo il pezzo che serve", "scissors", "strumento-taglia") { officina.scegli(.taglia) }
+                    strumento("Comprimi", "Stesso video, meno spazio", "arrow.down.right.and.arrow.up.left", "strumento-comprimi", .comprimi)
+                    strumento("Taglia", "Tieni solo il pezzo che serve", "scissors", "strumento-taglia", .taglia)
                     TitoloSezione("Posta, file e contatti")
                     riga("Gmail", stato(posta, "Newsletter, codici, allegati", daCollegare: "Da collegare, per la posta vecchia"), .marchio("Gmail"), .posta)
                     riga("Google Drive", stato(drive, "Doppi, grandi, fermi da anni", daCollegare: "Da collegare, per i file grandi"), .marchio("Drive"), .drive)
@@ -60,12 +59,12 @@ struct SchermataSpazio: View {
                 default: SchermataGriglia(categoria: c)
                 }
             }
+            .navigationDestination(for: Attrezzo.self) { SchermataVideo(attrezzo: $0) }
             .navigationDestination(for: Altro.self) { a in
                 switch a { case .posta: SchermataServizio(stanza: posta); case .drive: SchermataServizio(stanza: drive); case .file: SchermataFile(); case .contatti: SchermataContatti(); case .guida: SchermataGuida() }
             }
         }
         .onChange(of: percorso.isEmpty) { _, vuoto in guida.dentro = !vuoto }
-        .officina(officina)
         .task(id: "\(fase == .active)-\(libreria.edizione)") { if fase == .active { disco = await Disco.aggiorna() } }
         // Dal più pesante. Si riordina solo a lavoro finito o tornando qui: mentre guardi, le righe stanno ferme.
         .onAppear(perform: riordina).onChange(of: libreria.scansione.fase) { _, f in if f == .finita { riordina() } }.onChange(of: percorso.isEmpty) { _, vuoto in if vuoto { riordina() } }
@@ -131,8 +130,8 @@ struct SchermataSpazio: View {
         }
     }
 
-    private func strumento(_ t: String, _ s: String, _ simbolo: String, _ id: String, _ azione: @escaping () -> Void) -> some View {
-        Button(action: azione) { RigaVoce(segno: .simbolo(simbolo), titolo: t, sotto: s) }.buttonStyle(Premuta()).accessibilityIdentifier(id)
+    private func strumento(_ t: String, _ s: String, _ simbolo: String, _ id: String, _ a: Attrezzo) -> some View {
+        Button { percorso.append(a) } label: { RigaVoce(segno: .simbolo(simbolo), titolo: t, sotto: s) }.buttonStyle(Premuta()).accessibilityIdentifier(id)
     }
 
     /// Quello che si sa senza chiedere niente: la posta si legge solo quando si apre.

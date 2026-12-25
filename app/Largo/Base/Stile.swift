@@ -71,16 +71,18 @@ struct Piena: View {
     var alta: CGFloat
     var entro: CGFloat
     var colore = Color.inchiostro
-    @MainActor init(_ testo: String, alta: CGFloat = Misure.titolo, entro: CGFloat? = nil, colore: Color = .inchiostro) { self.testo = testo; self.alta = alta; self.entro = entro ?? Misure.piena; self.colore = colore }
+    /// Una cifra che cambia sotto gli occhi è sempre alta uguale, e il posto della virgola c'è anche quando la virgola non c'è: quello che sta sotto non si sposta.
+    var cambia = false
+    @MainActor init(_ testo: String, alta: CGFloat = Misure.titolo, entro: CGFloat? = nil, colore: Color = .inchiostro, cambia: Bool = false) { self.testo = testo; self.alta = alta; self.entro = entro ?? Misure.piena; self.colore = colore; self.cambia = cambia }
     /// Quanto è grande davvero: una parola cortissima si ferma dove finiscono le lettere più larghe.
     static func misura(_ testo: String, alta: CGFloat, entro: CGFloat) -> CGSize {
         let t = Lettere.maiuscole(testo), h = Lettere.altezza(t, entro: entro, alta: alta)
         return CGSize(width: min(entro, Lettere.estremi(t).larga * h * 1.06), height: h)
     }
     var body: some View {
-        let m = Self.misura(testo, alta: alta, entro: entro)
+        let m = cambia ? CGSize(width: min(entro, Lettere.estremi(Lettere.maiuscole(testo)).larga * alta * 1.06), height: alta) : Self.misura(testo, alta: alta, entro: entro)
         // La virgola scende sotto la riga.
-        Parola(testo).fill(colore).frame(width: m.width, height: m.height).padding(.bottom, testo.contains(",") ? m.height * 0.12 : 0).accessibilityHidden(true)
+        Parola(testo).fill(colore).frame(width: m.width, height: m.height).padding(.bottom, cambia || testo.contains(",") ? m.height * 0.12 : 0).accessibilityHidden(true)
     }
 }
 
@@ -90,12 +92,13 @@ struct Titolo: View {
     var sotto: String?
     var alta: CGFloat
     var detto: String?
-    /// `detto` è quello che legge VoiceOver, se non basta la scritta.
-    @MainActor init(_ parola: String, _ sotto: String? = nil, alta: CGFloat = Misure.titolo, detto: String? = nil) { self.parola = parola; self.sotto = sotto; self.alta = alta; self.detto = detto }
+    var cambia: Bool
+    /// `detto` è quello che legge VoiceOver, se non basta la scritta. `cambia` dove la parola è una cifra che si muove mentre la si guarda.
+    @MainActor init(_ parola: String, _ sotto: String? = nil, alta: CGFloat = Misure.titolo, detto: String? = nil, cambia: Bool = false) { self.parola = parola; self.sotto = sotto; self.alta = alta; self.detto = detto; self.cambia = cambia }
     var body: some View {
         VStack(alignment: .leading, spacing: 11) {
             // VoiceOver legge parola e spiegazione insieme.
-            Piena(parola, alta: alta).background { Color.clear.accessibilityElement().accessibilityLabel(detto ?? [parola, sotto].compactMap { $0 }.joined(separator: ". ")).accessibilityAddTraits([.isHeader, .isStaticText]) }
+            Piena(parola, alta: alta, cambia: cambia).background { Color.clear.accessibilityElement().accessibilityLabel(detto ?? [parola, sotto].compactMap { $0 }.joined(separator: ". ")).accessibilityAddTraits([.isHeader, .isStaticText]) }
             if let sotto { Text(sotto).font(.subheadline.weight(.semibold)).foregroundStyle(Color.inchiostro).fixedSize(horizontal: false, vertical: true).contentTransition(.numericText()).accessibilityHidden(true) }
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Misure.margine).padding(.top, 4).padding(.bottom, sotto == nil ? 10 : 14)
@@ -447,11 +450,12 @@ struct Comando: View {
         var testo: String
         var simbolo: String?
         @Environment(\.isEnabled) private var attivo
+        @Environment(\.lato) private var lato
         var body: some View {
             HStack(spacing: 6) {
                 if let simbolo { Image(systemName: simbolo).font(.subheadline.weight(.bold)) }
                 Text(testo).font(.subheadline.weight(.semibold)).lineLimit(1).monospacedDigit().contentTransition(.numericText())
-            }.foregroundStyle(Color.inchiostro.opacity(attivo ? 1 : 0.4)).frame(minWidth: 44, minHeight: Misure.testata).contentShape(.rect)
+            }.foregroundStyle(Color.inchiostro.opacity(attivo ? 1 : 0.4)).frame(minWidth: 44, minHeight: Misure.testata, alignment: lato).contentShape(.rect)
         }
     }
 }
@@ -618,7 +622,7 @@ struct Testata<D: View>: View {
         TrePosti {
             HStack { if let indietro { Comando(indietro, simbolo: indietro == "Chiudi" ? nil : "chevron.left", azione: torna).accessibilityIdentifier(id) } else if let sinistra { Text(sinistra).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8) } }
             HStack { if let titolo { Text(titolo).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8).opacity(mostra ? 1 : 0).accessibilityHidden(!mostra).accessibilityAddTraits(.isHeader) } }
-            HStack { destra }
+            HStack { destra }.environment(\.lato, .trailing)
         }
         .foregroundStyle(Color.inchiostro).padding(.horizontal, Misure.margine).frame(height: Misure.testata).background(Color.carta).overlay(alignment: .bottom) { Filo().opacity(linea ? 1 : 0) }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)

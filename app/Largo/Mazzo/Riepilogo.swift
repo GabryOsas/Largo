@@ -143,7 +143,7 @@ struct Casella: View {
         }
         .buttonStyle(Premuta())
         .contextMenu { Button(segnata ? "Togli la spunta" : "Seleziona", action: azione) } preview: { Anteprima(id: id).environment(libreria) }
-        .accessibilityLabel([v?.video == true ? "Video" : "Foto", v?.data?.giornoCompleto, v?.testoPeso, etichetta].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityLabel([v?.video == true ? "Video" : "Foto", v?.data?.giornoCompleto, v.flatMap { etichetta?.hasPrefix($0.testoPeso) == true ? nil : $0.testoPeso }, etichetta].compactMap { $0 }.joined(separator: ", "))
         .accessibilityValue(segnata ? (rosso ? "Da eliminare" : "Selezionato") : "Non selezionata")
         .accessibilityIdentifier("casella")
     }

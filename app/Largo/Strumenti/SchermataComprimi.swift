@@ -61,7 +61,7 @@ struct SchermataComprimi: View {
         let a = u.reduce(Int64(0)) { $0 + $1.peso }, b = u.reduce(Int64(0)) { $0 + Compressore.previsto($1, qualita) }
         // Una cifra sola, quella che conta: quanto spazio torna libero. Quanto pesa prima e dopo sta sotto.
         let poi = u.isEmpty ? "da recuperare con questa risoluzione" : "in meno, da \(Formati.byte(a)) a circa \(Formati.byte(b))"
-        return Titolo(u.isEmpty ? "0 MB" : Formati.byte(max(0, a - b)), poi, alta: Misure.mazzo, detto: "Da \(Formati.byte(a)) a circa \(Formati.byte(b)). Recuperi \(Formati.byte(max(0, a - b)))").animation(.gesto, value: qualita)
+        return Titolo(u.isEmpty ? "0 MB" : Formati.byte(max(0, a - b)), poi, alta: Misure.mazzo, detto: "Da \(Formati.byte(a)) a circa \(Formati.byte(b)). Recuperi \(Formati.byte(max(0, a - b)))", cambia: true).animation(.gesto, value: qualita)
     }
 
     private func fine(_ e: Esito) -> some View {

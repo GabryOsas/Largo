@@ -425,17 +425,23 @@ import XCTest
         XCTAssertTrue(sistema.alerts.firstMatch.waitForExistence(timeout: 260), "la compressione non arriva in fondo, " + messaggio); conferma(); pausa(2.5); scatta("44-compresso")
     }
 
-    /// Apre uno strumento e sceglie il primo video. Il selettore è di Apple.
-    private func strumento(_ s: String) {
-        cerca("strumento-\(s)"); pausa(3)
-        let v = app.images.matching(identifier: "PXGGridLayout-Info").firstMatch
-        XCTAssertTrue(v.waitForExistence(timeout: 90), "il selettore è vuoto"); scatta("69-selettore"); v.tap(); pausa(1.5)
+    /// Apre uno strumento e tocca il video di dodici secondi. I video devono stare dal più pesante al più leggero.
+    @discardableResult private func strumento(_ s: String) -> XCUIElement {
+        cerca("strumento-\(s)")
+        XCTAssertTrue(app.buttons["casella"].firstMatch.waitForExistence(timeout: 90), "non c'è nessun video da scegliere"); pausa(0.8); scatta("69-quale-video-\(s)")
+        let pesi = app.buttons.matching(identifier: "casella").allElementsBoundByIndex.compactMap { v in v.label.range(of: "[0-9,]+ MB", options: .regularExpression).flatMap { Double(v.label[$0].dropLast(3).replacingOccurrences(of: ",", with: ".")) } }
+        XCTAssertEqual(pesi.count, 3); XCTAssertEqual(pesi, pesi.sorted(by: >), "i video non sono in ordine di peso")
+        let v = app.buttons.matching(NSPredicate(format: "identifier == 'casella' AND label CONTAINS '0:12'")).firstMatch; v.tap(); pausa(1.5)
+        return v
     }
 
     /// Viene dopo testVideo, che ha bisogno del video ancora intero: l'ordine è quello alfabetico.
     /// Accorciare deve sostituire il video, dopo la conferma di iOS, e dire quanto si recupera.
     func testVideoTaglia() {
-        apri(); scheda("Spazio"); strumento("taglia"); let b = app.buttons["taglia-salva"]; XCTAssertTrue(b.waitForExistence(timeout: 15)); pausa(4); scatta("74-taglia"); XCTAssertFalse(b.isEnabled, "senza accorciare non c'è niente da fare")
+        apri(); scheda("Spazio"); let v = strumento("comprimi"), avanti = app.buttons["video-continua"]; scatta("69-video-scelto")
+        XCTAssertTrue(avanti.isEnabled, "il video scelto non si vede in fondo: \(avanti.label)"); v.tap(); pausa(0.5); XCTAssertFalse(avanti.isEnabled, "senza video si va avanti lo stesso")
+        v.tap(); pausa(0.5); avanti.tap(); XCTAssertTrue(app.buttons["avvia-comprimi"].waitForExistence(timeout: 20)); app.buttons["comprimi-chiudi"].tap(); pausa(1); indietro()
+        strumento("taglia"); let b = app.buttons["taglia-salva"]; XCTAssertTrue(b.waitForExistence(timeout: 15)); pausa(4); scatta("74-taglia"); XCTAssertFalse(b.isEnabled, "senza accorciare non c'è niente da fare")
         XCTAssertGreaterThan(app.buttons["taglia-chiudi"].frame.minY, 50, "la testata finisce sotto l'orologio")
         let m = app.descendants(matching: .any)["taglia-fine"].firstMatch, c = m.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         c.press(forDuration: 0.1, thenDragTo: c.withOffset(CGVector(dx: -150, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.2); pausa(1); scatta("75-taglia-accorciato")

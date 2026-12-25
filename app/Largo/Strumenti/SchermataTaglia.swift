@@ -21,6 +21,8 @@ struct SchermataTaglia: View {
     @State private var recuperati: Int64?
     /// Quanto pesa l'originale: si legge una volta sola, perché a taglio fatto non esiste più.
     @State private var peso: Int64 = 0
+    /// Le proporzioni si leggono una volta sola, per lo stesso motivo.
+    @State private var forma: CGFloat?
 
     private var accorciato: Bool { da >= 0.05 || a <= durata - 0.05 }
     /// Senza ricodifica il peso scende in proporzione alla durata.
@@ -28,14 +30,14 @@ struct SchermataTaglia: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Titolo(accorciato ? preciso(a - da) : "Taglia", accorciato ? "da \(preciso(da)) a \(preciso(a)), era \(preciso(durata))" : "Trascina i due bordi: resta il pezzo in mezzo.", alta: Misure.mazzo)
+            Titolo(accorciato ? preciso(a - da) : "Taglia", accorciato ? "da \(preciso(da)) a \(preciso(a)), era \(preciso(durata))" : "Trascina i due bordi: resta il pezzo in mezzo.", alta: Misure.mazzo, cambia: true)
             ZStack {
                 // La copertina subito: aprire un video lungo richiede qualche istante.
                 Foto(id: id)
                 VistaLettore(lettore: lettore)
                 if video == nil { Targa("Apro il video") }
             }
-            .aspectRatio(CartaVista.forma(id, libreria), contentMode: .fit).clipShape(.rect(cornerRadius: Misure.angoloCarta)).contentShape(.rect).onTapGesture { suona() }
+            .aspectRatio(forma ?? CartaVista.forma(id, libreria), contentMode: .fit).clipShape(.rect(cornerRadius: Misure.angoloCarta)).contentShape(.rect).onTapGesture { suona() }
             .frame(maxWidth: .infinity, maxHeight: .infinity).padding(.horizontal, Misure.margine)
             Nastrino(strisce: strisce, durata: durata, da: $da, a: $a, testina: $testina) { t in lettore.pause(); gira = false; vai(t) }.frame(height: 60).padding(.horizontal, Misure.margine).padding(.top, 14)
             Fila { Button { suona() } label: { VoceFila(testo: gira ? "Pausa" : "Guarda", simbolo: gira ? "pause.fill" : "play.fill") }.buttonStyle(Premuta()).accessibilityLabel(gira ? "Pausa" : "Riproduci") }
@@ -62,6 +64,7 @@ struct SchermataTaglia: View {
 
     private func prepara() async {
         guard let p = libreria.asset[id] else { return }
+        forma = CartaVista.forma(id, libreria)
         await libreria.pesaSubito([id]); peso = libreria.voce(id)?.peso ?? 0
         do {
             let v = try await Compressore.apri(p)

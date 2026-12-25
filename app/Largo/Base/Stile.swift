@@ -293,8 +293,8 @@ struct RigaVoce: View {
     }
 }
 
-/// Una riga da scegliere, per mail, file e copie: che cos'è, quanto pesa e in fondo il segno. Il tocco sceglie; se c'è qualcosa da guardare, la parola sotto la cifra lo apre.
-struct RigaDaScegliere<A: View>: View {
+/// Una riga da scegliere, per mail, file e copie: il segno, che cos'è, quanto pesa. Il tocco sceglie; se c'è qualcosa da guardare, la parola sotto la cifra lo apre.
+struct RigaDaScegliere: View {
     var titolo: String
     var sotto: String
     var peso: String
@@ -302,15 +302,13 @@ struct RigaDaScegliere<A: View>: View {
     var id: String
     var apri: (() -> Void)?
     var azione: () -> Void
-    @ViewBuilder var prima: A
     @Environment(\.dynamicTypeSize) private var corpo
-    init(titolo: String, sotto: String, peso: String, scelta: Bool, id: String, apri: (() -> Void)? = nil, azione: @escaping () -> Void, @ViewBuilder prima: () -> A = { EmptyView() }) { self.titolo = titolo; self.sotto = sotto; self.peso = peso; self.scelta = scelta; self.id = id; self.apri = apri; self.azione = azione; self.prima = prima() }
 
     var body: some View {
         HStack(spacing: 0) {
             Button(action: azione) {
-                HStack(spacing: 12) {
-                    prima
+                HStack(spacing: 14) {
+                    Segno(si: scelta, suFoto: false)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(titolo).font(.body.weight(.bold)).lineLimit(2)
                         Text(sotto).font(.subheadline).foregroundStyle(Color.inchiostro.opacity(0.78)).lineLimit(corpo.isAccessibilitySize ? 4 : 2)
@@ -320,10 +318,9 @@ struct RigaDaScegliere<A: View>: View {
             }.accessibilityLabel("\(titolo), \(sotto), \(peso)").accessibilityValue(scelta ? "Da eliminare" : "Non selezionato").accessibilityIdentifier("scegli-\(id)")
             if let apri {
                 Button(action: apri) {
-                    VStack(alignment: .trailing, spacing: 3) { cifra; Text("Guarda").font(.subheadline.weight(.semibold)).underline() }.frame(minWidth: 60, minHeight: 44, maxHeight: .infinity, alignment: .trailing).padding(.leading, 8).contentShape(.rect)
+                    VStack(alignment: .trailing, spacing: 3) { cifra; Text("Guarda").font(.subheadline.weight(.semibold)).underline() }.frame(minWidth: 64, minHeight: 44, maxHeight: .infinity, alignment: .trailing).padding(.leading, 8).contentShape(.rect)
                 }.accessibilityLabel("Guarda \(titolo)").accessibilityIdentifier("guarda-\(id)")
             }
-            Button(action: azione) { Segno(si: scelta, suFoto: false).frame(minWidth: 40, maxHeight: .infinity, alignment: .trailing).contentShape(.rect) }.accessibilityHidden(true)
         }
         .buttonStyle(.plain).foregroundStyle(Color.inchiostro).padding(.vertical, 8).frame(minHeight: Misure.voce).fixedSize(horizontal: false, vertical: true).overlay(alignment: .bottom) { Filo() }.padding(.horizontal, Misure.margine)
     }
@@ -352,7 +349,7 @@ struct Spunta: Shape {
     }
 }
 
-/// L'unico segno per scegliere, uguale in tutta l'app: un quadrato vuoto o con la spunta. Rosso vuol dire che quella cosa si elimina.
+/// L'unico segno per scegliere, uguale in tutta l'app: un quadrato vuoto o con la spunta; su una foto c'è solo quando è scelta. Rosso vuol dire che quella cosa si elimina.
 struct Segno: View {
     var si: Bool
     var rosso = true
@@ -362,8 +359,8 @@ struct Segno: View {
     var body: some View {
         let bordo = suFoto ? Color.notte : .inchiostro
         ZStack {
-            Rectangle().fill(si ? (rosso ? Color.via : bordo) : suFoto ? .alba : .clear)
-            if !si { Rectangle().strokeBorder(bordo, lineWidth: 2) }
+            Rectangle().fill(si ? (rosso ? Color.via : bordo) : .clear)
+            if !si, !suFoto { Rectangle().strokeBorder(bordo, lineWidth: 2) }
             Spunta(quota: si ? 1 : 0).stroke(rosso ? .white : suFoto ? Color.alba : .carta, lineWidth: lato * 0.125)
         }.frame(width: lato, height: lato).animation(fermo ? nil : .spring(response: 0.3, dampingFraction: 0.75), value: si).accessibilityHidden(true)
     }

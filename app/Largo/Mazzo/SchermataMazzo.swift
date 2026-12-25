@@ -108,7 +108,7 @@ struct SchermataMazzo: View {
             if case .gruppo = c { alta -= Scatti.alta }
             return Posto(c.id, p, forma: CartaVista.forma(CartaVista.id(c, p == 0 ? scelta : nil), libreria), larga: s.width, alta: alta)
         }
-        return FotoImpilate(posti: posti, quali: Dictionary(f.map { ($0.carta.id, $0.carta) }, uniquingKeysWith: { a, _ in a }), nastro: nastro, spazio: s, scelta: scelta, targa: targa, zooma: $zooma)
+        return FotoInFila(posti: posti, quali: Dictionary(f.map { ($0.carta.id, $0.carta) }, uniquingKeysWith: { a, _ in a }), nastro: nastro, spazio: s, scelta: scelta, targa: targa, zooma: $zooma)
     }
 
     /// Due parole sulla foto in cima: perché è qui, o perché è quella consigliata.
@@ -234,8 +234,8 @@ struct Bilancia: View {
     var body: some View { Lastre(via, resta, spinta: nastro.quota.x) }
 }
 
-/// Le foto del mazzo, una sull'altra.
-private struct FotoImpilate: View {
+/// Le foto del mazzo, in fila.
+private struct FotoInFila: View {
     var posti: [Posto]
     var quali: [String: Mazzo.Carta]
     var nastro: Nastro

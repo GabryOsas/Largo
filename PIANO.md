@@ -87,8 +87,8 @@ Le regole. Ogni misura sta in `Misure` e nessuna schermata ne inventa.
 - **Una parola per pagina, e riempie la riga.** Le lettere sono alte uguali e si allargano finché la parola tocca i due margini. Sotto c'è una riga sola in carattere di sistema che dice quanto o che cosa.
 - **I comandi sono lastre da bordo a bordo**, in fondo, squadrate e attaccate: rossa per eliminare, d'inchiostro per tenere o andare avanti. Dentro c'è la parola e, sotto, che cosa succede toccandola.
 - **Nel mazzo il confine fra le due lastre si sposta con il dito.** Trascinando verso Elimina la lastra rossa si allarga e la parola con lei: è l'idea di Largo, e si vede prima di decidere.
-- **Le carte sono impilate**: sotto quella in mano si vede la prossima. Seguono il dito, si inclinano e tornano al loro posto con una molla che si può fermare a metà.
-- **Un segno solo per scegliere**: il quadrato nell'angolo. Rosso con la spunta vuol dire "si elimina", vuoto vuol dire "resta".
+- **Le foto scorrono in fila**: quella al centro segue il dito e dall'altra parte entra la prossima. Non si inclinano e non si colorano: che cosa succede lo dicono le lastre. La molla si può fermare a metà.
+- **Un segno solo per scegliere**: il quadrato, nell'angolo di una foto o all'inizio di una riga. Rosso con la spunta vuol dire "si elimina"; nelle righe vuoto vuol dire "resta", sulle foto che restano non c'è niente.
 - **Righe con un filo**, tutte della stessa altezza, con il peso a destra. Niente riquadri attorno.
 - **Spigoli vivi**: lastre, segni ed etichette squadrati, foto e tasti piccoli 4, carta del mazzo 10. Niente pillole, cerchi, ombre, vetro, sfumature.
 - **Si torna sempre indietro.** Nel mazzo "Indietro" risale anche sulle foto decise un altro giorno. Nel riepilogo le foto a cui togli la spunta restano in vista, e una lastra le tiene o le rimette tutte.
@@ -96,7 +96,7 @@ Le regole. Ogni misura sta in `Misure` e nessuna schermata ne inventa.
 - **Quattro colori con un compito.** Carta da zucchero (`#A9C6DE`) è lo spazio libero, inchiostro (`#101214`) è quello che c'è scritto, rosso (`#C41B13`) solo per eliminare, azzurro scuro (`#8DB0CC`) per quello che si tocca dentro la pagina. Al buio carta e inchiostro si scambiano.
 - **Una parola non si schiaccia mai**: se non ci sta si stringe poco, poi rimpicciolisce tutta, e un nome lungo va su due righe.
 - **Una foto nitida non torna mai sfocata** (`Nitidezza` nel nucleo), e la Live Photo si carica solo quando la tocchi.
-- **Gmail e Drive con il loro marchio**, chi scrive con le sue iniziali. Nessuna illustrazione: all'ingresso ci sono la parola e le foto.
+- **Gmail e Drive con il loro marchio**, chi scrive con il suo nome e basta: niente iniziali in un tondo. Nessuna illustrazione: all'ingresso ci sono la parola e le foto.
 - **Movimento**: molle brevi che si interrompono con il dito. Con Riduci movimento tutto cambia senza animazione.
 
 **Perché questa e non le altre.** Tre criteri: si riconosce anche senza logo; cambia mentre si libera spazio, non è una decorazione; regge a dimensioni diverse senza inventare forme nuove. Confronto in `docs/identita/alternative.jpg` (sono bozze: nel Volantino gli oggetti ritagliati sono tagliati male, la scelta non dipende da quello).

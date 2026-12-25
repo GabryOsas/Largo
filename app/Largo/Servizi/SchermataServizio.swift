@@ -52,7 +52,7 @@ struct SchermataServizio: View {
                 TitoloSezione(z.titolo, z.nota).voceTitolo()
                 ForEach(z.mucchi.prefix(quante)) { m in
                     // Che i pesi sono stimati lo dice una volta sola il titolo.
-                    RigaDaScegliere(titolo: m.titolo, sotto: m.sotto(), peso: Formati.byte(m.byte), scelta: x.scelta(m.id) == .elimina, id: m.titolo, apri: { dentro = m }) { Vibra.tieni(); stanza.decidi(m.id, x.scelta(m.id) == .elimina ? .nessuna : .elimina) } prima: { if s == .posta { Volto(nome: m.firma) } }.voceTitolo()
+                    RigaDaScegliere(titolo: m.titolo, sotto: m.sotto(), peso: Formati.byte(m.byte), scelta: x.scelta(m.id) == .elimina, id: m.titolo, apri: { dentro = m }) { Vibra.tieni(); stanza.decidi(m.id, x.scelta(m.id) == .elimina ? .nessuna : .elimina) }.voceTitolo()
                 }
                 if z.mucchi.count > quante { Tasto("Mostra altri \(Formati.numero(z.mucchi.count - quante))") { withAnimation(.quieta) { _ = aperte.insert(z.id) } }.voceElenco(false) }
             }
@@ -79,20 +79,6 @@ struct SchermataServizio: View {
 private extension String {
     /// Le mail sono femminili, i file no.
     func maschile(_ si: Bool) -> String { si ? replacingOccurrences(of: "una alla", with: "uno alla").replacingOccurrences(of: "Una alla", with: "Uno alla").replacingOccurrences(of: "spostarle", with: "spostarli") : self }
-}
-
-extension Mucchio {
-    /// Il nome da cui prendere le iniziali: di un allegato conta chi l'ha mandato, non l'oggetto.
-    var firma: String { switch genere { case let .messaggio(m): m.mittente?.titolo ?? titolo; case .codici: "Codici"; default: titolo } }
-}
-
-/// Le iniziali di chi scrive, nello stesso carattere delle parole grandi: un quadrato come le foto delle altre righe.
-struct Volto: View {
-    var nome: String
-    var body: some View {
-        let parole = nome.split { !$0.isLetter && !$0.isNumber }, iniziali = parole.prefix(2).compactMap { $0.first.map { String($0).uppercased() } }.joined()
-        Piena(iniziali.isEmpty ? "A" : iniziali, alta: 19, entro: 30, colore: .sullaLastraDue).frame(width: 44, height: 44).background(Color.lastraDue, in: .rect(cornerRadius: Misure.angolo)).accessibilityHidden(true)
-    }
 }
 
 /// Che cosa c'è in un mucchio, prima di decidere.

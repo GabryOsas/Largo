@@ -42,7 +42,7 @@ struct Riepilogo: View {
                     LazyVGrid(columns: Misure.griglia(Muro.colonne), spacing: Misure.filo) {
                         ForEach(lista, id: \.self) { id in
                             let si = ferme != nil || libreria.scelta(id) == .elimina
-                            Casella(id: id, segnata: si, sbiadita: !si) { cambia([id], si ? .tieni : .elimina) }
+                            Casella(id: id, segnata: si) { cambia([id], si ? .tieni : .elimina) }
                         }
                     }
                     .padding(.horizontal, Misure.margine)
@@ -127,8 +127,6 @@ struct Casella: View {
     var id: String
     var segnata: Bool
     var colonne = 4
-    /// La foto resta in vista ma non fa più parte di quelle da eliminare.
-    var sbiadita = false
     /// Rosso solo se scegliere vuol dire eliminare.
     var rosso = true
     var etichetta: String?
@@ -138,7 +136,7 @@ struct Casella: View {
     var body: some View {
         let v = libreria.voce(id), t = etichetta ?? (v?.video == true ? Formati.durata(v!.durata) : nil), aria: CGFloat = 5
         Button(action: azione) {
-            Foto(id: id).opacity(sbiadita ? 0.4 : 1).frame(width: Misure.lato(colonne), height: Misure.alto(colonne))
+            Foto(id: id).frame(width: Misure.lato(colonne), height: Misure.alto(colonne))
                 .overlay(alignment: .bottomLeading) { if let t { Targa(t).padding(.leading, aria).padding(.bottom, aria).padding(.trailing, 24 + aria * 2) } }
                 .overlay(alignment: .bottomTrailing) { Segno(si: segnata, rosso: rosso).padding(aria) }
                 .clipShape(.rect(cornerRadius: Misure.angolo)).contentShape(.rect)

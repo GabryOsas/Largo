@@ -26,7 +26,7 @@ struct RiepilogoServizio: View {
                 Titolo("Da cestinare", scelti.isEmpty ? "Niente. Resta tutto dov'è." : "\(s.quanti(n)), \(Formati.byte(b))\(scelti.allSatisfy(\.esatto) ? "" : " stimati"). Tocca per tenere.").voceTitolo()
                 ForEach(lista) { m in
                     let si = presi.contains(m.id)
-                    RigaDaScegliere(titolo: m.titolo, sotto: m.sotto(), peso: Formati.byte(m.byte), scelta: si, id: m.titolo) { cambia([m], si ? .tieni : .elimina) } prima: { if s == .posta { Volto(nome: m.firma) } }.opacity(si ? 1 : 0.5).voceTitolo()
+                    RigaDaScegliere(titolo: m.titolo, sotto: m.sotto(), peso: Formati.byte(m.byte), scelta: si, id: m.titolo) { cambia([m], si ? .tieni : .elimina) }.voceTitolo()
                 }
             }
             .elenco()

@@ -11,14 +11,14 @@ import Nucleo
     static let larghezza: CGFloat = min(UIScreen.main.bounds.width, UIScreen.main.bounds.height)
     static let piena = larghezza - margine * 2
     /// Altezza delle maiuscole: la parola che apre una pagina, quella sopra il mazzo, una lastra in fondo, una fascia dentro la pagina, le due schede.
-    static let titolo: CGFloat = 60, mazzo: CGFloat = 52, comando: CGFloat = 44, fascia: CGFloat = 34, scheda: CGFloat = 30
+    nonisolated static let titolo: CGFloat = 60, mazzo: CGFloat = 52, comando: CGFloat = 44, fascia: CGFloat = 34, scheda: CGFloat = 30
     /// Quanto è alta la zona della riga di casa: le lastre ci passano sotto e arrivano al bordo dello schermo.
     static var sotto: CGFloat { UIApplication.shared.connectedScenes.lazy.compactMap { ($0 as? UIWindowScene)?.keyWindow?.safeAreaInsets.bottom }.first ?? 34 }
     /// La parte di una lastra che sta sopra quella zona. Dove la zona non c'è, serve posto per la riga piccola.
     static var lastra: CGFloat { 74 + max(0, 20 - sotto) }
     static var barra: CGFloat { 50 + max(0, 10 - sotto) }
     /// Una riga con la foto, la sua foto, una riga senza, un tasto dentro la pagina, la testata.
-    static let riga: CGFloat = 79, foto = CGSize(width: 52, height: 62), voce: CGFloat = 71, tasto: CGFloat = 34, testata: CGFloat = 44
+    nonisolated static let riga: CGFloat = 79, foto = CGSize(width: 52, height: 62), voce: CGFloat = 71, tasto: CGFloat = 34, testata: CGFloat = 44
     /// Quanto stanno lontane due foto vicine.
     static let filo: CGFloat = 4
     /// Gli angoli: una foto o un tasto, la carta del mazzo. Lastre, segni e targhe non ne hanno.
@@ -69,7 +69,7 @@ struct Piena: View {
     var alta: CGFloat
     var entro: CGFloat
     var colore = Color.inchiostro
-    @MainActor init(_ testo: String, alta: CGFloat = Misure.titolo, entro: CGFloat = Misure.piena, colore: Color = .inchiostro) { self.testo = testo; self.alta = alta; self.entro = entro; self.colore = colore }
+    @MainActor init(_ testo: String, alta: CGFloat = Misure.titolo, entro: CGFloat? = nil, colore: Color = .inchiostro) { self.testo = testo; self.alta = alta; self.entro = entro ?? Misure.piena; self.colore = colore }
     /// Quanto è grande davvero: una parola cortissima si ferma dove finiscono le lettere più larghe.
     static func misura(_ testo: String, alta: CGFloat, entro: CGFloat) -> CGSize {
         let t = Lettere.maiuscole(testo), h = Lettere.altezza(t, entro: entro, alta: alta)
@@ -233,7 +233,7 @@ struct RigaBase<A: View, Z: View>: View {
     @ViewBuilder var prima: A
     @ViewBuilder var dopo: Z
     @Environment(\.dynamicTypeSize) private var corpo
-    @MainActor init(_ titolo: String, _ sotto: String? = nil, valore: String? = nil, alta: CGFloat = Misure.voce, @ViewBuilder prima: () -> A = { EmptyView() }, @ViewBuilder dopo: () -> Z = { Freccia() }) { self.titolo = titolo; self.sotto = sotto; self.valore = valore; self.alta = alta; self.prima = prima(); self.dopo = dopo() }
+    @MainActor init(_ titolo: String, _ sotto: String? = nil, valore: String? = nil, alta: CGFloat = Misure.voce, @ViewBuilder prima: () -> A = { EmptyView() }, @ViewBuilder dopo: @MainActor () -> Z = { Freccia() }) { self.titolo = titolo; self.sotto = sotto; self.valore = valore; self.alta = alta; self.prima = prima(); self.dopo = dopo() }
     var body: some View {
         // Con i caratteri molto grandi la cifra scende sotto, altrimenti schiaccia il nome.
         let grande = corpo.isAccessibilitySize
@@ -262,9 +262,9 @@ struct RigaFoto: View {
     var nome: String?
 
     var body: some View {
-        RigaBase(parola, sotto, valore: valore, alta: Misure.riga) {
+        RigaBase(parola, sotto, valore: valore, alta: Misure.riga, prima: {
             if let sorgente { quadro.matchedTransitionSource(id: sorgente.id, in: sorgente.spazio) { $0.clipShape(.rect(cornerRadius: Misure.angolo)) } } else { quadro }
-        }.accessibilityElement(children: .ignore).accessibilityLabel([nome ?? parola, valore, sotto].compactMap { $0 }.joined(separator: ", ")).accessibilityAddTraits(.isButton)
+        }).accessibilityElement(children: .ignore).accessibilityLabel([nome ?? parola, valore, sotto].compactMap { $0 }.joined(separator: ", ")).accessibilityAddTraits(.isButton)
     }
 
     private var quadro: some View {
@@ -282,14 +282,14 @@ struct RigaVoce: View {
     var titolo: String
     var sotto: String
     var body: some View {
-        RigaBase(titolo, sotto) {
+        RigaBase(titolo, sotto, prima: {
             Group {
                 switch segno {
                 case let .simbolo(s): Image(systemName: s).font(.system(size: 24, weight: .semibold))
                 case let .marchio(m): Image(m).resizable().scaledToFit().frame(width: 34, height: 28)
                 }
             }.frame(width: Misure.foto.width).accessibilityHidden(true)
-        }.accessibilityElement(children: .ignore).accessibilityLabel("\(titolo), \(sotto)").accessibilityAddTraits(.isButton)
+        }).accessibilityElement(children: .ignore).accessibilityLabel("\(titolo), \(sotto)").accessibilityAddTraits(.isButton)
     }
 }
 

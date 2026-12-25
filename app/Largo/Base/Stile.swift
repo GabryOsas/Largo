@@ -650,9 +650,13 @@ extension View {
 }
 
 /// Quello che sta fermo in fondo a una pagina: una riga sull'altra, senza spazi in mezzo.
+/// Se è vuoto non copre niente, e la lista arriva fino al bordo dello schermo.
 struct Piede<F: View>: View {
     @ViewBuilder var dentro: F
-    var body: some View { VStack(spacing: 0) { dentro }.frame(maxWidth: .infinity).background(Color.carta) }
+    var body: some View {
+        VStack(spacing: 0) { dentro }.frame(maxWidth: .infinity)
+            .background { GeometryReader { g in if g.size.height > 0 { Color.carta.ignoresSafeArea(edges: .bottom) } } }
+    }
 }
 
 private struct Cornice<D: View>: ViewModifier {

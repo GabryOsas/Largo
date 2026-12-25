@@ -86,6 +86,14 @@ import XCTest
         album.tap(); pausa(1); scatta("06-album"); indietro()
     }
 
+    /// Le schermate per il sito: un riepilogo pieno di foto diverse e quello che si vede dopo. Non è fra le prove complete.
+    func testSito() {
+        apri(); apriMese(1)
+        for i in 0..<14 { app.buttons[i % 5 == 4 ? "tieni" : "elimina"].tap(); pausa(0.6) }
+        scatta("70-sito-mazzo"); app.buttons["apri-cestino"].tap(); pausa(1.5); scatta("71-sito-rivedi")
+        app.buttons["conferma-elimina"].tap(); conferma(); XCTAssertTrue(app.staticTexts["fatto"].waitForExistence(timeout: 20), "manca la schermata finale"); pausa(1.2); scatta("72-sito-fatto")
+    }
+
     /// Non controlla niente: fa i gesti più comuni con calma, per guardare le animazioni nel video. Non è fra le prove complete.
     func testFilm() {
         apri(); pausa(3); apriMese(1); pausa(1)

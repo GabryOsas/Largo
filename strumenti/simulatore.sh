@@ -2,6 +2,8 @@
 # Gira su macOS: riempie la libreria del simulatore, prova l'app toccandola come farebbe una persona e salva le schermate.
 set -euo pipefail
 cd "$(dirname "$0")/.."; mkdir -p schermate; SECONDS=0
+# Il Mac di GitHub indicizza per Spotlight ogni file del simulatore mentre le prove girano: qui non serve e ruba il processore.
+sudo mdutil -a -i off >/dev/null 2>&1 || true
 UDID=$(xcrun simctl list devices available -j | python3 -c '
 import json, re, sys
 d = json.load(sys.stdin)["devices"]

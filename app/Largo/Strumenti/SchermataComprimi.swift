@@ -11,6 +11,7 @@ struct SchermataComprimi: View {
     @State private var prima: UIImage?
     @State private var dopo: UIImage?
     @State private var campioneMancato = false
+    @State private var ultimaProva: Task<Void, Error>?
     @State private var lavoro: Task<Void, Never>?
     @State private var passo: (quale: Int, quota: Double)?
     @State private var esito: Esito?
@@ -83,6 +84,9 @@ struct SchermataComprimi: View {
             let t = max(0, v.durata / 2 - 0.5)
             if prima == nil { prima = try await Compressore.fotogramma(video, t + min(0.4, v.durata / 4)) }
             let q = qualita, tratto = CMTimeRange(start: CMTime(seconds: t, preferredTimescale: 600), duration: CMTime(seconds: min(1, v.durata), preferredTimescale: 600))
+            // Un codificatore per volta: cambiando risoluzione si aspetta che quello di prima si sia chiuso, altrimenti restano in fila e l'anteprima nuova arriva tardi o mai.
+            ultimaProva?.cancel(); _ = await ultimaProva?.result
+            if Task.isCancelled { return }
             nonisolated(unsafe) let sorgente = video
             let prova = Task { try await Compressore.comprimi(sorgente, in: u, q, tratto: tratto) { _ in } }
             // Un secondo di video richiede un attimo: se il codificatore si pianta si va avanti senza anteprima. Il simulatore non ha il codificatore dell'iPhone.
@@ -91,6 +95,7 @@ struct SchermataComprimi: View {
             #else
             let pazienza = 20
             #endif
+            ultimaProva = prova
             let limite = Task { try await Task.sleep(for: .seconds(pazienza)); prova.cancel(); campioneMancato = true }
             defer { limite.cancel() }
             try await withTaskCancellationHandler { try await prova.value } onCancel: { prova.cancel(); limite.cancel() }

@@ -452,7 +452,9 @@ import XCTest
         app.buttons["casella"].firstMatch.tap(); pausa(0.4); scatta("42-video-griglia"); app.buttons["comprimi"].tap()
         // Cambiare idea a metà: l'anteprima di prima si annulla mentre sta ancora leggendo il video, e l'app cadeva.
         let q = app.buttons; XCTAssertTrue(q["720p"].waitForExistence(timeout: 10)); pausa(4); q["720p"].tap(); pausa(3); q["1080p"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["confronto"].firstMatch.waitForExistence(timeout: 120), "manca l'anteprima della compressione"); pausa(0.5); scatta("43-comprimi")
+        // Si guarda ogni tre secondi: ogni controllo fa lavorare anche Largo, e qui il codificatore è solo software.
+        let anteprima = app.descendants(matching: .any)["confronto"].firstMatch, da = Date(); while !anteprima.exists, Date().timeIntervalSince(da) < 240 { pausa(3) }
+        print("Tempo: anteprima dopo \(Int(Date().timeIntervalSince(da))) s"); XCTAssertTrue(anteprima.exists, "manca l'anteprima della compressione"); pausa(0.5); scatta("43-comprimi")
         app.buttons["avvia-comprimi"].tap(); pausa(4); if app.buttons["Interrompi"].exists { app.buttons["Interrompi"].tap(); XCTAssertTrue(app.buttons["avvia-comprimi"].waitForExistence(timeout: 60), "non si interrompe"); pausa(1); app.buttons["avvia-comprimi"].tap() }
         compressioneFinita(); conferma(); pausa(2.5); scatta("44-compresso")
     }

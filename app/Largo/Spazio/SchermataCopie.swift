@@ -48,8 +48,9 @@ struct SchermataCopie: View {
         let via = inPiu(g)
         return Button { cambia([g]) } label: {
             RigaBase(si ? Formati.quanti(via.count, "copia in più", "copie in più") : "Restano tutte e \(g.voci.count)", "\(g.voci.count) uguali, \(libreria.voce(g.migliore)?.data?.giornoBreve ?? "senza data")", valore: Formati.byte(libreria.peso(via).byte), alta: Misure.riga) {
+                Segno(si: si, suFoto: false)
                 Foto(id: g.migliore).frame(width: Misure.foto.width, height: Misure.foto.height).clipShape(.rect(cornerRadius: Misure.angolo))
-            } dopo: { Segno(si: si, suFoto: false) }
+            } dopo: { EmptyView() }
         }
         .buttonStyle(Premuta())
         .contextMenu {} preview: { Anteprima(id: g.migliore).environment(libreria) }

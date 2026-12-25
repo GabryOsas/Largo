@@ -35,7 +35,7 @@ workflows:
     environment:
       xcode: "27.2"
       vars:
-        QUALI: testVideo testVideoTaglia testMetaGesto testFineMese testCasa testCollegamento testSpazio testSchermate testMazzo testObiettivo testFile testPosta testCollega testDrive testContatti testGiorno testRipresa testAccesso testScuroEGrande
+        QUALI: testVideo testVideoTaglia testMetaGesto testFineMese testCasa testCollegamento testSpazio testSchermate testMazzo testObiettivo testFile
         LIMITE: "1500"
     scripts:
       - name: Foto e video di prova

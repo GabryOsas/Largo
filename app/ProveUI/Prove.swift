@@ -124,7 +124,7 @@ import XCTest
         XCTAssertFalse(app.buttons["apri-cestino"].exists, "senza niente da eliminare il comando non serve")
         // Rapido: dieci scelte di fila con i pulsanti, senza aspettare le animazioni.
         app.buttons["elimina"].tap(); app.buttons["elimina"].tap(); app.buttons["tieni"].tap(); pausa(0.6); XCTAssertTrue(contatore.contains("4 di"), contatore)
-        app.buttons["contatore"].tap(); pausa(2); scatta("11-informazioni"); app.swipeDown(velocity: .fast); pausa(0.8)
+        app.buttons["contatore"].tap(); pausa(2); scatta("11-informazioni"); app.buttons["informazioni-chiudi"].tap(); pausa(0.8); XCTAssertFalse(app.buttons["informazioni-chiudi"].exists, "le informazioni non si chiudono")
         app.buttons["apri-cestino"].tap(); pausa(1.2); scatta("12-riepilogo")
         // Un tocco toglie la spunta e la foto resta in vista; un altro la rimette.
         let c = app.buttons.matching(identifier: "casella"), n = c.count, prima = app.buttons["conferma-elimina"].label
@@ -267,7 +267,7 @@ import XCTest
     /// Dal traguardo al riepilogo: il contatore cresce solo con quello che si elimina e si ferma quando basta.
     func testObiettivo() {
         apri(["-traguardoDiProva", "YES"]); scheda("Spazio"); XCTAssertTrue(app.buttons["categoria-simili"].waitForExistence(timeout: 330), "gli scatti simili non compaiono"); pausa(4)
-        tocca("libera", 20); pausa(1.2); scatta("90-obiettivo")
+        tocca("libera", 20); pausa(1.2); scatta("90-obiettivo"); app.buttons["obiettivo-chiudi"].tap(); pausa(0.8); XCTAssertFalse(app.buttons["obiettivo-chiudi"].exists, "il foglio non si chiude"); XCTAssertFalse(app.buttons["contatore"].exists, "chiudere non deve aprire il mazzo"); tocca("libera", 20); pausa(1.2)
         XCTAssertGreaterThan(app.buttons.matching(identifier: "traguardo").count, 0, "nessun traguardo proposto")
         app.buttons["traguardo"].firstMatch.tap(); XCTAssertTrue(app.buttons["contatore"].waitForExistence(timeout: 8), "il mazzo non si apre"); pausa(1.5); scatta("91-obiettivo-mazzo")
         XCTAssertTrue(contatore.contains("0 byte di"), contatore)
@@ -345,6 +345,10 @@ import XCTest
         let riga = app.buttons["scegli-Bottega Lampo"]; XCTAssertTrue(riga.waitForExistence(timeout: 10)); riga.tap(); pausa(0.6); scatta("53-posta-scelta")
         XCTAssertTrue(app.buttons["servizio-rivedi"].exists, "la scelta non si vede"); riga.tap(); pausa(0.5); XCTAssertFalse(app.buttons["servizio-rivedi"].exists, "la scelta non si toglie")
         app.buttons["servizio-scorri"].tap(); pausa(1.2); scatta("54-posta-mazzo"); XCTAssertTrue(conto.hasPrefix("1 di"), conto)
+        // Il foglio si chiude con il suo comando e anche tirandolo giù.
+        let guarda = app.buttons["Guarda che cosa c'è dentro"], chiudi = app.buttons["mucchio-chiudi"]
+        guarda.tap(); XCTAssertTrue(chiudi.waitForExistence(timeout: 5), "non si vede che cosa c'è dentro"); pausa(0.8); scatta("54-posta-dentro"); chiudi.tap(); pausa(0.8); XCTAssertFalse(chiudi.exists, "il foglio non si chiude")
+        guarda.tap(); XCTAssertTrue(chiudi.waitForExistence(timeout: 5)); pausa(0.8); let presa = chiudi.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5)).withOffset(CGVector(dx: 90, dy: 0)); presa.press(forDuration: 0.05, thenDragTo: presa.withOffset(CGVector(dx: 0, dy: 260))); pausa(1); XCTAssertFalse(chiudi.exists, "tirato giù, il foglio non si chiude")
         XCTAssertFalse(app.buttons["chiudi"].frame.intersects(app.staticTexts["contatore"].frame), "Chiudi e il conto si sovrappongono")
         trascina(-230, 20); XCTAssertTrue(conto.hasPrefix("2 di"), "sinistra: \(conto)"); trascina(230, 20); XCTAssertTrue(conto.hasPrefix("3 di"), "destra: \(conto)"); trascina(0, -330); XCTAssertTrue(conto.hasPrefix("4 di"), "su: \(conto)")
         XCTAssertTrue(app.buttons["apri-cestino"].label.contains("1"), app.buttons["apri-cestino"].label)

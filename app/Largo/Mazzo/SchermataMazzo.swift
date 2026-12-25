@@ -65,7 +65,7 @@ struct SchermataMazzo: View {
         .onDisappear { attesa?.cancel() }
         .domanda("Eliminare tutte e \(intero?.voci.count ?? 0)?", intero?.stessaImmagine == true ? "Sono copie della stessa foto: di questa non ti resta niente." : "Sono foto dello stesso momento: non te ne resta nessuna.", aperta: Binding(get: { intero != nil }, set: { if !$0 { intero = nil } }),
                  Lastra("Elimina tutte", sotto: "si aggiungono a quelle da rivedere", .rossa, id: "domanda-si") { Vibra.elimina(); manda(.elimina) })
-        .sheet(item: $info) { Informazioni(id: $0.id).presentationDetents([.medium, .large]) }
+        .foglio($info, id: "informazioni-chiudi") { Informazioni(id: $0.id) }
         .fullScreenCover(isPresented: $cestino, onDismiss: { mazzo.aggiorna() }) { Riepilogo() }
         .fullScreenCover(item: $comprimi) { SchermataComprimi(ids: [$0.id]) }
         .sheet(item: $condividi) { Condivisione(elementi: $0.elementi).presentationDetents([.medium, .large]) }

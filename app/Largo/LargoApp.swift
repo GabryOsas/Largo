@@ -112,7 +112,7 @@ private struct Principale: View {
         }
         .fullScreenCover(item: $guida.riepilogo) { Riepilogo(sessione: $0.ids) }
         .fullScreenCover(isPresented: $guida.impostazioni) { SchermataImpostazioni() }
-        .sheet(isPresented: $guida.obiettivo, onDismiss: {
+        .foglio(aperto: $guida.obiettivo, id: "obiettivo-chiudi", poi: {
             guard let t = guida.traguardo else { return }
             guida.traguardo = nil
             guida.mazzo = Mazzo(.obiettivo(t), libreria)

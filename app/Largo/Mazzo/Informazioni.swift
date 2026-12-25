@@ -6,13 +6,14 @@ import Nucleo
 struct Informazioni: View {
     var id: String
     @Environment(Libreria.self) private var libreria
-    @Environment(\.dismiss) private var esci
     @State private var file: String?
 
     var body: some View {
         let v = libreria.voce(id), a = libreria.analisi(id)
-        ScrollView {
+        QuantoBasta {
             VStack(spacing: 0) {
+                Text("Informazioni").font(.title2.weight(.bold)).accessibilityAddTraits(.isHeader).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Misure.margine).padding(.top, 6).padding(.bottom, 8)
+                Filo().padding(.horizontal, Misure.margine)
                 if let v {
                     if let d = v.data { riga("Data", "\(d.giornoBreve), \(d.ora)") }
                     riga("Spazio", v.testoPeso)
@@ -22,9 +23,8 @@ struct Informazioni: View {
                     if v.tratti.contains(.live), v.movimento > 0 { riga("Movimento Live", Formati.byte(v.movimento)) }
                     if let d = a?.difetto { riga("Perché è fra le venute male", d.rawValue) }
                 }
-            }.padding(.top, 8)
+            }.padding(.bottom, 12)
         }
-        .pagina("Informazioni", indietro: "Chiudi", id: "informazioni-chiudi", torna: { esci() })
         .task { await leggi() }
     }
 

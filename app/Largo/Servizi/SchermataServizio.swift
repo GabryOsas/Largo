@@ -34,7 +34,7 @@ struct SchermataServizio: View {
             .onChange(of: fase) { _, f in if f == .active { stanza.torna() } else if f == .background { stanza.conserva() } }
             .fullScreenCover(isPresented: $scorre) { MazzoServizio(stanza: stanza) }
             .fullScreenCover(isPresented: $rivede) { RiepilogoServizio(stanza: stanza) }
-            .sheet(item: $dentro) { DentroMucchio(mucchio: $0, servizio: s).presentationDetents([.medium, .large]) }
+            .foglio($dentro, id: "mucchio-chiudi") { DentroMucchio(mucchio: $0, servizio: s) }
     }
 
     private var elenco: some View {
@@ -83,13 +83,12 @@ private extension String {
 struct DentroMucchio: View {
     var mucchio: Mucchio
     var servizio: Servizio
-    @Environment(\.dismiss) private var esci
     @Environment(\.openURL) private var apri
 
     var body: some View {
-        ScrollView {
+        QuantoBasta {
             VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 4) { Text(mucchio.titolo).font(.title2.weight(.bold)); Text("\(mucchio.sotto()), \(mucchio.peso)").font(.subheadline.weight(.semibold)) }.padding(.top, 8)
+                VStack(alignment: .leading, spacing: 4) { Text(mucchio.titolo).font(.title2.weight(.bold)); Text("\(mucchio.sotto()), \(mucchio.peso)").font(.subheadline.weight(.semibold)) }.padding(.top, 6)
                 if !mucchio.esempi.isEmpty { VStack(alignment: .leading, spacing: 0) { ForEach(mucchio.esempi, id: \.self) { e in Filo(); Text(e).font(.body).fixedSize(horizontal: false, vertical: true).padding(.vertical, 12) }; Filo() } }
                 if case let .copie(f) = mucchio.genere { Text("Resta \(f[0].nome), \(f[0].condiviso ? "che è condiviso" : "la prima che hai caricato").").didascalia() }
                 HStack(spacing: 8) {
@@ -98,7 +97,6 @@ struct DentroMucchio: View {
                 }
             }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Misure.margine).padding(.bottom, 24)
         }
-        .pagina(indietro: "Chiudi", id: "mucchio-chiudi", torna: { esci() })
     }
 
     private var dove: URL? {

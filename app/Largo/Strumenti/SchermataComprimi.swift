@@ -25,7 +25,7 @@ struct SchermataComprimi: View {
         VStack(spacing: 0) {
             if let esito { fine(esito) } else {
                 cifre(u)
-                anteprima.frame(maxWidth: .infinity, maxHeight: .infinity).clipShape(.rect(cornerRadius: Misure.angoloCarta)).padding(.horizontal, Misure.margine).padding(.bottom, 14)
+                anteprima.frame(maxWidth: .infinity, maxHeight: .infinity).padding(.horizontal, Misure.margine).padding(.bottom, 14)
                 Scelte(Compressore.Qualita.allCases.map { ($0, $0.nome) }, $qualita).disabled(passo != nil).accessibilityElement(children: .contain).accessibilityLabel("Risoluzione")
                 if let passo {
                     Avanzamento(quota: (Double(passo.quale) + passo.quota) / Double(max(1, u.count)))
@@ -48,12 +48,11 @@ struct SchermataComprimi: View {
 
     @ViewBuilder private var anteprima: some View {
         ZStack {
-            Color.vassoio
             if let prima { if let dopo { Confronto(prima: prima, dopo: dopo) } else { 
-                Image(uiImage: prima).resizable().scaledToFit()
+                Image(uiImage: prima).resizable().scaledToFit().clipShape(.rect(cornerRadius: Misure.angoloCarta))
                 if campioneMancato { Targa("Anteprima non disponibile") }
                 else { Targa("Preparo l'anteprima") }
-            } } else if let id = ids.first { Foto(id: id, riempi: false) }
+            } } else if let id = ids.first { Foto(id: id).aspectRatio(CartaVista.forma(id, libreria), contentMode: .fit).clipShape(.rect(cornerRadius: Misure.angoloCarta)) }
             if prima == nil { Targa("Apro il video") }
         }
     }
@@ -160,7 +159,8 @@ struct Confronto: View {
                 HStack { Targa(etichette.0).opacity(taglio > 0.2 ? 1 : 0); Spacer(); Targa(etichette.1).opacity(taglio < 0.8 ? 1 : 0) }
                     .padding(12).frame(width: w, height: h, alignment: .bottom)
             }
-            .frame(width: g.size.width, height: g.size.height).clipped()
+            // Il video tiene la sua forma, anche mentre lo si ingrandisce con due dita.
+            .frame(width: w, height: h).clipShape(.rect(cornerRadius: Misure.angoloCarta)).frame(width: g.size.width, height: g.size.height)
             .contentShape(.rect)
             .gesture(MagnifyGesture().updating($zoom) { v, s, _ in s = max(1, min(6, v.magnification)) })
             .coordinateSpace(.named("confronto"))

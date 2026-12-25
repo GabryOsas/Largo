@@ -44,7 +44,7 @@ struct SchermataGruppi: View {
             }
         }
         .pagina(categoria.titolo, dopo: true, indietro: "Spazio", torna: { esci() })
-        .sheet(item: $mostra) { Informazioni(id: $0.id).presentationDetents([.medium, .large]) }
+        .foglio($mostra, id: "informazioni-chiudi") { Informazioni(id: $0.id) }
         .fullScreenCover(item: $esito) { e in Fatto(pulizia: e.pulizia, muro: e.muro) { esito = nil; if libreria.gruppiDaRivedere(categoria).isEmpty { esci() } } }
         .guaio("Eliminazione non riuscita", $guaio)
     }

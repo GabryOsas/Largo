@@ -45,7 +45,7 @@ struct MazzoServizio: View {
         .interactiveDismissDisabled()
         .onAppear { Vibra.prepara(); if fila.isEmpty { fila = stanza.scrutinio.daVedere } }
         .fullScreenCover(isPresented: $rivede) { RiepilogoServizio(stanza: stanza) }
-        .sheet(item: $dentro) { DentroMucchio(mucchio: $0, servizio: stanza.servizio).presentationDetents([.medium, .large]) }
+        .foglio($dentro, id: "mucchio-chiudi") { DentroMucchio(mucchio: $0, servizio: stanza.servizio) }
     }
 
     private var testa: some View {

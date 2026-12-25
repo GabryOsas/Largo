@@ -30,17 +30,18 @@ struct SchermataTaglia: View {
         VStack(spacing: 0) {
             Titolo(accorciato ? preciso(a - da) : "Taglia", accorciato ? "da \(preciso(da)) a \(preciso(a)), era \(preciso(durata))" : "Trascina i due bordi: resta il pezzo in mezzo.", alta: Misure.mazzo)
             ZStack {
-                Color.vassoio
                 // La copertina subito: aprire un video lungo richiede qualche istante.
-                Foto(id: id, riempi: false)
+                Foto(id: id)
                 VistaLettore(lettore: lettore)
                 if video == nil { Targa("Apro il video") }
-            }.clipShape(.rect(cornerRadius: Misure.angoloCarta)).contentShape(.rect).onTapGesture { suona() }.padding(.horizontal, Misure.margine)
+            }
+            .aspectRatio(CartaVista.forma(id, libreria), contentMode: .fit).clipShape(.rect(cornerRadius: Misure.angoloCarta)).contentShape(.rect).onTapGesture { suona() }
+            .frame(maxWidth: .infinity, maxHeight: .infinity).padding(.horizontal, Misure.margine)
             Nastrino(strisce: strisce, durata: durata, da: $da, a: $a, testina: $testina) { t in lettore.pause(); gira = false; vai(t) }.frame(height: 60).padding(.horizontal, Misure.margine).padding(.top, 14)
             Fila { Button { suona() } label: { VoceFila(testo: gira ? "Pausa" : "Guarda", simbolo: gira ? "pause.fill" : "play.fill") }.buttonStyle(Premuta()).accessibilityLabel(gira ? "Pausa" : "Riproduci") }
         }
         .fondo { Lastre(Lastra("Taglia video", sotto: accorciato ? "recuperi circa \(Formati.byte(risparmio)), poi iOS chiede conferma" : "prima accorcia il video qui sopra", id: "taglia-salva", detto: accorciato ? "Taglia e recupera circa \(Formati.byte(risparmio))" : "Taglia", lavora: lavora, spenta: video == nil || !accorciato) { salva() }) }
-        .pagina("Taglia", indietro: lavora ? nil : "Chiudi", id: "taglia-chiudi", torna: { esci() })
+        .pagina(accorciato ? "Taglia" : nil, indietro: lavora ? nil : "Chiudi", id: "taglia-chiudi", torna: { esci() })
         .task { await prepara() }
         .onDisappear { lettore.pause() }
         .guaio("Non riuscito", $guaio)

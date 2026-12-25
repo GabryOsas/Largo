@@ -181,7 +181,7 @@ struct GrigliaScelta<Testa: View>: View {
             // Con i video la scelta che non fa perdere niente è comprimere: sta accanto a quella che elimina.
             HStack(spacing: Misure.varco) {
                 Lastra("Elimina \(Formati.numero(s.count))", sotto: "liberi \(Formati.byte(p.byte))", ruolo: .destructive, lavora: lavora) { elimina(s) }.accessibilityIdentifier("griglia-elimina")
-                Lastra("Comprimi \(Formati.numero(s.count))", sotto: "restano, più leggeri") { comprimi = Voluti(video: s) }.disabled(lavora).accessibilityIdentifier("comprimi")
+                Lastra("Comprimi \(Formati.numero(s.count))", sotto: s.count == 1 ? "resta, più leggero" : "restano, più leggeri") { comprimi = Voluti(video: s) }.disabled(lavora).accessibilityIdentifier("comprimi")
             }
         } else {
             Lastra("Elimina \(Formati.elementi(foto: n.foto, video: n.video))", sotto: "liberi \(Formati.byte(p.byte))", ruolo: .destructive, lavora: lavora) { elimina(s) }.accessibilityIdentifier("griglia-elimina")

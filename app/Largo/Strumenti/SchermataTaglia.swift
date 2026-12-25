@@ -131,6 +131,7 @@ private struct Nastrino: View {
             let x = { (t: Double) in presa + w * CGFloat(t / durata) }
             let t = { (p: CGFloat) in min(durata, max(0, Double((p - presa) / w) * durata)) }
             ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: Misure.angoloFoto, style: .continuous).fill(Color.vassoio)
                 HStack(spacing: 0) {
                     ForEach(0..<9, id: \.self) { i in
                         Group { if i < strisce.count { Image(uiImage: strisce[i]).resizable().scaledToFill() } else { Color.inchiostro.opacity(0.12) } }.frame(width: w / 9, height: h).clipped()

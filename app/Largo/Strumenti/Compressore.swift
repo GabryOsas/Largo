@@ -10,7 +10,7 @@ enum Compressore {
     enum Qualita: Int, CaseIterable, Identifiable {
         case massima, alta, compatta
         var id: Int { rawValue }
-        var nome: String { switch self { case .massima: "Stessa risoluzione"; case .alta: "1080p"; case .compatta: "720p" } }
+        var nome: String { switch self { case .massima: "Originale"; case .alta: "1080p"; case .compatta: "720p" } }
         /// Lato corto massimo.
         var lato: Int { switch self { case .massima: .max; case .alta: 1080; case .compatta: 720 } }
         var bitPerPixel: Double { switch self { case .massima: 0.062; case .alta: 0.075; case .compatta: 0.085 } }

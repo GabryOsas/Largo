@@ -138,6 +138,17 @@ struct Album: Identifiable, Hashable {
     private func leggiAlbum() async {
         album = await Task.detached(priority: .utility) { () -> [Album] in
             var esito: [Album] = []
+            #if DEBUG
+            // Nel simulatore non ci sono album: per guardare la loro schermata se ne creano quattro.
+            if UserDefaults.standard.bool(forKey: "albumDiProva"), PHAssetCollection.fetchAssetCollections(with: .album, subtype: .albumRegular, options: nil).count < 4 {
+                try? await PHPhotoLibrary.shared().performChanges {
+                    let f = PHAsset.fetchAssets(with: .image, options: nil)
+                    for (i, n) in ["Mare 2024", "Lavoro", "Compleanno di nonna Teresa", "Ricette"].enumerated() {
+                        PHAssetCollectionChangeRequest.creationRequestForAssetCollection(withTitle: n).addAssets((0..<(i + 1) * 5).map { $0 * 4 + i }.filter { $0 < f.count }.map { f.object(at: $0) } as NSArray)
+                    }
+                }
+            }
+            #endif
             let miei = PHAssetCollection.fetchAssetCollections(with: .album, subtype: .albumRegular, options: nil)
             let tipi: [PHAssetCollectionSubtype] = [.smartAlbumFavorites, .smartAlbumSelfPortraits, .smartAlbumDepthEffect, .smartAlbumPanoramas, .smartAlbumSlomoVideos, .smartAlbumTimelapses, .smartAlbumCinematic, .smartAlbumRAW, .smartAlbumLongExposures]
             var tutti: [(PHAssetCollection, Bool)] = (0..<miei.count).map { (miei.object(at: $0), false) }

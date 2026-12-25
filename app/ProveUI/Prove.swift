@@ -77,7 +77,7 @@ import XCTest
     }
 
     func testCasa() {
-        apri(); pausa(3); scatta("01-casa")
+        apri(["-albumDiProva", "YES"]); pausa(3); scatta("01-casa")
         app.swipeUp(); pausa(1); scatta("02-casa-mesi")
         app.swipeDown(); app.swipeDown(); pausa(0.5)
         app.swipeUp(); pausa(0.5); scatta("03-casa-anni"); app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast); pausa(0.8)
@@ -408,7 +408,7 @@ import XCTest
         XCTAssertGreaterThan(app.buttons["taglia-chiudi"].frame.minY, 50, "la testata finisce sotto l'orologio")
         let m = app.descendants(matching: .any)["taglia-fine"].firstMatch, c = m.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         c.press(forDuration: 0.1, thenDragTo: c.withOffset(CGVector(dx: -150, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.2); pausa(1); scatta("75-taglia-accorciato")
-        XCTAssertTrue(b.isEnabled, "la maniglia non accorcia"); XCTAssertTrue(b.label.contains("recuperi"), b.label)
+        XCTAssertTrue(b.isEnabled, "la maniglia non accorcia"); XCTAssertTrue(b.label.contains("recupera"), b.label)
         b.tap(); XCTAssertTrue(sistema.alerts.firstMatch.waitForExistence(timeout: 90), "il taglio non arriva in fondo, " + messaggio); conferma()
         XCTAssertTrue(app.alerts["Video accorciato"].waitForExistence(timeout: 30), "manca la conferma finale"); scatta("76-taglia-fatto"); app.alerts.buttons.firstMatch.tap(); pausa(1)
     }

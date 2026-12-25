@@ -42,11 +42,11 @@ struct SchermataSpazio: View {
                     strumento("Comprimi", "Stesso video, meno spazio", "arrow.down.right.and.arrow.up.left", "strumento-comprimi") { officina.scegli(.comprimi) }
                     strumento("Taglia", "Tieni solo il pezzo che serve", "scissors", "strumento-taglia") { officina.scegli(.taglia) }
                     TitoloSezione("Posta, file e contatti")
-                    riga("Gmail", stato(posta, "Newsletter, codici, allegati"), .marchio("Gmail"), .posta)
-                    riga("Google Drive", stato(drive, "Doppi, grandi, fermi da anni"), .marchio("Drive"), .drive)
+                    riga("Gmail", stato(posta, "Newsletter, codici, allegati", daCollegare: "Da collegare, per la posta vecchia"), .marchio("Gmail"), .posta)
+                    riga("Google Drive", stato(drive, "Doppi, grandi, fermi da anni", daCollegare: "Da collegare, per i file grandi"), .marchio("Drive"), .drive)
                     riga("File e download", "Grandi, vecchi e doppi", .simbolo("folder"), .file)
                     riga("Contatti doppi", "Unisci le schede ripetute", .simbolo("person.2"), .contatti)
-                    riga("Le altre app", "Come svuotare WhatsApp, Safari, Telegram", .simbolo("square.grid.2x2"), .guida)
+                    riga("Le altre app", "Come svuotare WhatsApp e Safari", .simbolo("square.grid.2x2"), .guida)
                 }.padding(.bottom, Misure.sottoLeSchede)
             }
             .scrollIndicators(.hidden)
@@ -138,8 +138,8 @@ struct SchermataSpazio: View {
     }
 
     /// Quello che si sa senza chiedere niente: la posta si legge solo quando si apre.
-    private func stato(_ s: Stanza, _ prima: String) -> String {
-        guard Google.condiviso.collegati.contains(s.servizio) else { return prima + ". Da collegare" }
+    private func stato(_ s: Stanza, _ prima: String, daCollegare: String) -> String {
+        guard Google.condiviso.collegati.contains(s.servizio) else { return daCollegare }
         let b = s.scrutinio.daVedere.reduce(0) { $0 + $1.byte }
         return s.fase == .legge ? "Sto leggendo" : b > 0 ? "\(Formati.byte(b)) da rivedere" : prima
     }
@@ -163,7 +163,7 @@ private struct Capienza: View {
             }
         }.animation(.quieta, value: foto).accessibilityElement(children: .ignore).accessibilityLabel("Foto e video occupano \(Formati.byte(foto)), tutto il resto \(Formati.byte(altro))")
     }
-    private func pezzo(_ b: Int64, _ larga: CGFloat, _ o: Double) -> some View { Rectangle().fill(Color.inchiostro.opacity(o)).frame(width: larga * min(1, max(0, Double(b) / Double(max(1, totale))))) }
+    private func pezzo(_ b: Int64, _ larga: CGFloat, _ o: Double) -> some View { Rectangle().fill(Color.inchiostro.opacity(o)).frame(width: max(b > 0 ? 7 : 0, larga * min(1, max(0, Double(b) / Double(max(1, totale)))))) }
     private func voce(_ t: String, _ b: Int64, _ o: Double) -> some View {
         HStack(spacing: 7) { RoundedRectangle(cornerRadius: 3, style: .continuous).fill(Color.inchiostro.opacity(o)).frame(width: 12, height: 12); Text("\(Text(t).fontWeight(.semibold)) \(Formati.byte(b))").font(.subheadline).foregroundStyle(Color.inchiostro).lineLimit(1) }
     }

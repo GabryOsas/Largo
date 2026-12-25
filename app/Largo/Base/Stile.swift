@@ -90,11 +90,13 @@ struct Titolo<D: View>: View {
     var alta: CGFloat
     var detto: String?
     @ViewBuilder var destra: D
+    @Environment(\.dynamicTypeSize) private var corpo
     /// `detto` è quello che legge VoiceOver, se non basta la scritta.
     @MainActor init(_ parola: String, _ sotto: String? = nil, alta: CGFloat = Misure.titolo, detto: String? = nil, @ViewBuilder destra: () -> D = { EmptyView() }) { self.parola = parola; self.sotto = sotto; self.alta = alta; self.detto = detto; self.destra = destra() }
     var body: some View {
         let sola = D.self == EmptyView.self
-        VStack(alignment: .leading, spacing: 12) {
+        // Sotto una cifra serve più aria: la virgola scende.
+        VStack(alignment: .leading, spacing: max(12, alta * 0.34 * corpo.ingrandisce)) {
             HStack(alignment: .center, spacing: 12) {
                 // VoiceOver legge parola e spiegazione insieme; quello che sta a destra resta un comando a sé.
                 Nome(parola, alta: alta, entro: sola ? Misure.piena : Misure.piena - 64)
@@ -179,7 +181,9 @@ struct Segno: View {
     var body: some View {
         let forma = RoundedRectangle(cornerRadius: 8, style: .continuous)
         ZStack {
-            forma.fill(si ? (rosso ? Color.via : suFoto ? .notte : .lastra) : suFoto ? Color.black.opacity(0.35) : .clear)
+            // Un filo scuro intorno al bianco: su uno screenshot chiaro il quadrato vuoto sparirebbe.
+            if suFoto { forma.inset(by: -1).fill(Color.notte.opacity(0.55)) }
+            forma.fill(si ? (rosso ? Color.via : suFoto ? .notte : .lastra) : suFoto ? Color.notte.opacity(0.25) : .clear)
             forma.strokeBorder(suFoto ? Color.white : si ? .clear : .inchiostro, lineWidth: 2)
             if si { Image(systemName: "checkmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(rosso || suFoto ? .white : Color.sullaLastra) }
         }.frame(width: 26, height: 26).accessibilityHidden(true)
@@ -248,7 +252,8 @@ struct Tasto: View {
             }
             .font(.subheadline.weight(.semibold)).foregroundStyle(Color.sullaLastraDue.opacity(attivo ? 1 : 0.4)).padding(.horizontal, testo.isEmpty ? 8 : 12)
             .frame(maxWidth: piccolo ? nil : .infinity, minHeight: piccolo ? 34 : Misure.tasto).background(Color.lastraDue.opacity(attivo ? 1 : 0.5), in: .rect(cornerRadius: piccolo ? 10 : Misure.angoloTasto))
-            .frame(minHeight: 44).contentShape(.rect)
+            // Accanto a una lastra resta il comando più piccolo dei due, anche con i caratteri grandi.
+            .frame(minHeight: 44).contentShape(.rect).dynamicTypeSize(...DynamicTypeSize.xxLarge)
         }
     }
 }
@@ -325,7 +330,7 @@ struct TitoloSezione<D: View>: View {
 struct Targa: View {
     var testo: String
     init(_ testo: String) { self.testo = testo }
-    var body: some View { Text(testo).font(.footnote.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.75).foregroundStyle(Color.alba).padding(.horizontal, 8).padding(.vertical, 5).background(Color.notte, in: .rect(cornerRadius: 7)) }
+    var body: some View { Text(testo).font(.footnote.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.75).foregroundStyle(Color.alba).padding(.horizontal, 8).padding(.vertical, 5).background(Color.notte, in: .rect(cornerRadius: 7)).dynamicTypeSize(...DynamicTypeSize.xxLarge) }
 }
 
 /// Una linea d'inchiostro che dice a che punto è un lavoro.

@@ -82,12 +82,12 @@ private struct FattoServizio: View {
         let s = stanza.servizio
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 16) {
                     CifraLarga(testo: Formati.byte(esito.byte), larga: largo)
                     Text("\(s.quanti(esito.quanti)) nel Cestino di \(s.nome)\(esito.esatto ? "" : ", peso stimato").").font(.subheadline.weight(.medium))
                     if esito.rimasti > 0 { Text(s == .posta ? "\(s.quanti(esito.rimasti)) \(esito.rimasti == 1 ? "è rimasta" : "sono rimaste") al loro posto: adesso sono protette." : "\(s.quanti(esito.rimasti)) non si \(esito.rimasti == 1 ? "può" : "possono") spostare.").font(.subheadline.weight(.medium)).fixedSize(horizontal: false, vertical: true) }
                 }.padding(.horizontal, Misure.margine).padding(.top, 8).padding(.bottom, 16)
-                TitoloSezione("Per avere subito lo spazio", "Il Cestino occupa ancora posto. Google lo svuota da solo fra 30 giorni, oppure lo svuoti tu adesso.")
+                TitoloSezione("Per avere subito lo spazio", "Il Cestino occupa ancora posto. Google lo svuota da solo fra 30 giorni, oppure lo svuoti tu da \(s.nome).")
                 Tasto(lavora ? "Rimetto a posto" : "Rimetti tutto a posto", simbolo: "arrow.uturn.backward", piccolo: true) { lavora = true; Task { do { try await stanza.ripristina(esito); chiudi() } catch { guaio = (error as? Guasto)?.testo ?? error.localizedDescription; lavora = false } } }.disabled(lavora).accessibilityIdentifier("servizio-rimetti")
                     .padding(.horizontal, Misure.margine).padding(.top, 8)
                 if !esito.iscrizioni.isEmpty {
@@ -101,7 +101,7 @@ private struct FattoServizio: View {
         .fondo {
             HStack(spacing: Misure.varco) {
                 Lastra("Fine", secondaria: true, azione: chiudi).accessibilityIdentifier("fatto-fine")
-                Lastra("Apri il Cestino") { apri(s.cestino) }
+                Lastra("Apri \(s.nome)") { apri(s.cestino) }
             }
         }
         .pagina()

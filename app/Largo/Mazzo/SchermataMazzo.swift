@@ -41,7 +41,7 @@ struct SchermataMazzo: View {
                     }.clipped().padding(.top, 8)
                     .overlay(alignment: .bottom) {
                         // Solo le prime volte, e solo finché non hai scelto: sta sopra la foto e non sposta niente.
-                        if prefs.pulizie < 2, mazzo.viste.isEmpty, gruppo == nil { Targa("Niente si elimina finché non confermi").padding(.bottom, 14).allowsHitTesting(false).transition(.opacity) }
+                        if prefs.pulizie < 2, mazzo.viste.isEmpty, gruppo == nil { Targa("Niente si elimina finché non confermi").padding(.bottom, comandiSullaFoto ? 64 : 14).allowsHitTesting(false).transition(.opacity) }
                     }
                     comandi.padding(.top, 12)
                     Bilancia(nastro: nastro, via: gruppo.map { altre($0) == 0 ? "Elimina" : "Elimina \(altre($0))" } ?? "Elimina", sottoVia: gruppo.map { altre($0) == 0 ? "tutte e \($0.voci.count)" : "resta questa" }, sottoTieni: gruppo.map { "restano tutte e \($0.voci.count)" },
@@ -86,6 +86,9 @@ struct SchermataMazzo: View {
     private var mostrata: String? {
         switch mazzo.carta { case let .singola(id)?: id; case let .gruppo(g)?: scelta ?? g.migliore; case nil: nil }
     }
+
+    /// Un video ha i suoi comandi in fondo: una scritta deve stare più su.
+    private var comandiSullaFoto: Bool { mostrata.flatMap(libreria.voce)?.video == true }
 
     private func prepara() {
         scelta = nil
@@ -313,7 +316,7 @@ private struct FineMazzo: View {
 
     private var titoloFine: String {
         if mazzo.origine == .giorno, libreria.serieAttuale > 1 { return "\(libreria.serieAttuale) giorni di fila" }
-        return switch mazzo.origine { case .giorno: "Per oggi hai finito"; case .mese: "\(mazzo.titolo) a posto"; default: "Tutto visto" }
+        return switch mazzo.origine { case .giorno: "Hai finito"; case .mese: "\(mazzo.titolo) a posto"; default: "Tutto visto" }
     }
 
     private var testoTenute: String {

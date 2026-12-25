@@ -70,8 +70,8 @@ struct SchermataServizio: View {
     private func riassunto(_ tutti: [Mucchio]) -> String {
         let b = tutti.reduce(0) { $0 + $1.byte }, n = tutti.reduce(0) { $0 + $1.quanti }
         let prima = tutti.isEmpty ? (stanza.fase == .pronta ? (s == .posta ? "Nella posta non c'è niente da proporti." : "In Drive non c'è niente di doppio, grande o fermo.") : "Un momento.")
-            : "\(Formati.byte(b)) da rivedere in \(s.quanti(n))." + (tutti.allSatisfy(\.esatto) ? "" : " I pesi della posta sono stimati.")
-        return prima + (stanza.spazio.map { d in " In tutto occupi \(Formati.byte(d.usato))" + (d.totale.map { " su \(Formati.byte($0))" } ?? "") + (d.cestino > 0 ? ", \(Formati.byte(d.cestino)) sono già nel Cestino." : ".") } ?? "")
+            : "\(Formati.byte(b)) da rivedere in \(s.quanti(n))." + (tutti.allSatisfy(\.esatto) ? "" : "\nI pesi sono stimati.")
+        return prima + (stanza.spazio.map { d in "\nOccupi \(Formati.byte(d.usato))" + (d.totale.map { " su \(Formati.byte($0))" } ?? "") + (d.cestino > 0 ? ", \(Formati.byte(d.cestino)) sono già nel Cestino." : ".") } ?? "")
     }
 }
 
@@ -150,11 +150,12 @@ private struct Collegamento: View {
             VStack(alignment: .leading, spacing: 0) {
                 Titolo(s.nome, s == .posta ? "Trova newsletter, codici scaduti e allegati pesanti, e li sposta nel Cestino quando lo dici tu." : "Trova file doppi, grandi o fermi da anni, e li sposta nel Cestino quando lo dici tu.") { Image(s.marchio).resizable().scaledToFit().frame(width: 46, height: 36).accessibilityHidden(true) }
                 VStack(alignment: .leading, spacing: 18) {
-                    if let g = guaio ?? (stanza.fase == .ferma ? nil : guasto) { Text(g).font(.body.weight(.semibold)).foregroundStyle(Color.inchiostro).accessibilityIdentifier("servizio-guaio") }
                     riga(s == .posta ? "Legge chi scrive, l'oggetto, la data e il peso" : "Legge nomi, pesi e date dei file", s == .posta ? "Mai il testo dei messaggi." : "Mai quello che c'è dentro.")
                     riga("Sposta nel Cestino, non elimina", "Da lì riprendi tutto per 30 giorni.")
                     riga("Parla solo con Google", "L'accesso resta nel Portachiavi di questo iPhone.")
                     if !pronto { codice }
+                    // Accanto a quello che hai appena toccato, non in cima alla pagina.
+                    if let g = guaio ?? (stanza.fase == .ferma ? nil : guasto) { Text(g).font(.body.weight(.semibold)).foregroundStyle(Color.inchiostro).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("servizio-guaio") }
                 }.padding(.horizontal, Misure.margine).padding(.top, 4).padding(.bottom, 24)
             }
         }
@@ -174,9 +175,9 @@ private struct Collegamento: View {
     private var codice: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("La prima volta serve un codice tuo").font(.headline).accessibilityAddTraits(.isHeader)
-            Passo(numero: 1, testo: "Dal computer crea un progetto personale su console.cloud.google.com")
-            Passo(numero: 2, testo: "Attiva Gmail API e Google Drive API")
-            Passo(numero: 3, testo: "Crea un client OAuth di tipo iOS e copia il suo ID")
+            Passo(numero: 1, testo: "Dal computer apri gabryosas.github.io/Largo/gmail")
+            Passo(numero: 2, testo: "Segui i cinque passi: è gratis e bastano dieci minuti")
+            Passo(numero: 3, testo: "Copia l'ID client che ottieni e incollalo qui")
             HStack(spacing: 12) {
                 TextField("ID client", text: $testo, prompt: Text("ID client").foregroundStyle(Color.inchiostro.opacity(0.5)), axis: .vertical).lineLimit(1...3)
                     .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.asciiCapable).focused($scrive).accessibilityIdentifier("servizio-id")

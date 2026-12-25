@@ -13,7 +13,7 @@ struct CartaVista: View {
     var spazio: CGSize
     @Environment(Libreria.self) private var libreria
 
-    private static let quadro: CGFloat = 56, striscia: CGFloat = quadro + 44
+    private static let quadro: CGFloat = 55, striscia: CGFloat = quadro + 44
 
     /// Quanto è alta la carta: nei gruppi lascia sotto il posto alla striscia.
     static func alta(_ c: Mazzo.Carta, _ s: CGSize) -> CGFloat { if case .gruppo = c { max(1, s.height - striscia) } else { s.height } }
@@ -46,7 +46,7 @@ struct CartaVista: View {
                 .font(.subheadline).foregroundStyle(Color.inchiostro).lineLimit(1).minimumScaleFactor(0.75).padding(.horizontal, Misure.margine)
             ScrollViewReader { p in
                 ScrollView(.horizontal) {
-                    HStack(spacing: 7) {
+                    HStack(spacing: 8) {
                         ForEach(g.voci, id: \.self) { id in
                             Button { withAnimation(.gesto) { scelta = id }; Vibra.soglia() } label: {
                                 Foto(id: id).frame(width: Self.quadro, height: Self.quadro).clipShape(.rect(cornerRadius: Misure.angoloFoto))

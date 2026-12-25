@@ -27,12 +27,12 @@ struct SchermataFile: View {
     private var elenco: some View {
         List {
             if stanza.cartelle.isEmpty {
-                Titolo("I tuoi file", "Largo legge solo le cartelle che gli apri tu. Comincia da Download: la trovi in iCloud Drive o in \"Su iPhone\".").voceTitolo()
+                Titolo("I tuoi file", "Largo legge solo le cartelle che apri tu. Comincia da Download.").voceTitolo()
             } else {
-                Titolo("File", stanza.lavora ? "Leggo \(Formati.numero(stanza.letti)) file." : trovati.isEmpty ? "Qui non c'è niente di grande, vecchio o doppio." : "Tocca quelli da eliminare. La i te li fa aprire.").voceTitolo()
+                Titolo("File", stanza.lavora ? "Leggo \(Formati.numero(stanza.letti)) file." : trovati.isEmpty ? "Qui non c'è niente di grande, vecchio o doppio." : "Tocca un file per sceglierlo, la i per aprirlo.").voceTitolo()
                 ForEach(trovati) { t in
                     testata(t.titolo, t.nota, t.daScegliere).voceTitolo()
-                    ForEach(t.file) { d in riga(d, nota: t.doppi ? (t.daScegliere?.contains { $0.id == d.id } == true ? "Copia" : "Originale, resta") : nil) }
+                    ForEach(t.file) { d in riga(d, nota: t.doppi ? (t.daScegliere?.contains { $0.id == d.id } == true ? "Copia" : "Resta") : nil) }
                 }
                 TitoloSezione("Cartelle aperte").voceTitolo()
                 ForEach(stanza.cartelle) { c in

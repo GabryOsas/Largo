@@ -35,6 +35,6 @@ struct SchermataSchermate: View {
         guard let a = libreria.appunto(id), a.scaduto(Date()), let s = a.scadenza else { return nil }
         // La scadenza scatta il giorno dopo la data scritta.
         let g = s.addingTimeInterval(-3_600).formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "it_IT")))
-        return switch a.tipo { case .codice: "Codice"; case .biglietto: g; case .offerta: "Fino al \(g)"; case .spedizione: "Pacco"; case .percorso: "Percorso"; default: nil }
+        return switch a.tipo { case .codice: "Codice"; case .biglietto: g; case .offerta: "Scaduta"; case .spedizione: "Pacco"; case .percorso: "Percorso"; default: nil }
     }
 }

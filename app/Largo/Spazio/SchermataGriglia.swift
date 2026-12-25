@@ -30,7 +30,7 @@ struct SchermataGriglia: View {
         return switch categoria {
         case .video, .registrazioni: "\(Formati.byte(v.peso)), \(Formati.durata(v.durata))"
         case .live: Formati.byte(v.movimento)
-        case .difettose: libreria.analisi(id)?.difetto?.rawValue
+        case .difettose: switch libreria.analisi(id)?.difetto { case .sfocata: "Sfocata"; case .buia: "Buia"; case .bruciata: "Chiara"; case .vuota: "Vuota"; case nil: nil }
         default: nil
         }
     }
@@ -138,7 +138,7 @@ struct GrigliaScelta<Testa: View>: View {
             Spacer(minLength: 8)
             // Con un mese solo basta il comando in cima.
             if sezioni.count > 1 { Tasto(tutte ? "Deseleziona" : "Seleziona", piccolo: true) { if tutte { scelte.subtract(x.voci) } else { scelte.formUnion(x.voci) } }.accessibilityIdentifier("seleziona-\(t)") }
-        }.frame(minHeight: Misure.testata).padding(.horizontal, Misure.margine).padding(.top, x.id == sezioni.first?.id ? 0 : 16).padding(.bottom, x.sotto == nil ? 2 : 8)
+        }.frame(minHeight: Misure.testata).padding(.horizontal, Misure.margine).padding(.top, (x.id == sezioni.first?.id ? 0 : 16) + (x.sotto == nil ? 0 : 10)).padding(.bottom, x.sotto == nil ? 2 : 8)
     }
 
     private func griglia(_ v: [String]) -> some View {

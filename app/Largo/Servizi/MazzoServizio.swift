@@ -34,7 +34,7 @@ struct MazzoServizio: View {
                         Tasto("Decidi dopo") { esegui(.dopo) }.accessibilityIdentifier("dopo")
                         Tasto("", simbolo: "info.circle") { dentro = ora }.frame(width: 56).accessibilityLabel("Guarda che cosa c'è dentro")
                     }.padding(.horizontal, Misure.margine).padding(.top, 12).dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                    Bilancia(nastro: nastro, via: "Cestina", sottoVia: ora.map { stanza.servizio.quanti($0.quanti) }, sottoTieni: "resta tutto", elimina: { esegui(.elimina) }, tieni: { esegui(.tieni) }).padding(.top, Misure.varco).padding(.bottom, 4)
+                    Bilancia(nastro: nastro, via: "Cestina", sottoVia: ora.map { stanza.servizio.quanti($0.quanti) }, sottoTieni: stanza.servizio == .posta ? "restano lì" : "resta dov'è", elimina: { esegui(.elimina) }, tieni: { esegui(.tieni) }).padding(.top, Misure.varco).padding(.bottom, 4)
                 }.transition(fermo ? .opacity : .move(edge: .leading))
             }
         }
@@ -112,6 +112,8 @@ private struct Foglio: View {
     var body: some View {
         GeometryReader { g in
             VStack(alignment: .leading, spacing: 0) {
+                // Di un file si sanno solo nome e peso: stanno a metà del foglio, non soli in cima.
+                if mucchio.esempi.isEmpty { Spacer(minLength: 0) }
                 Nome(Formati.byte(mucchio.byte), alta: 40, entro: g.size.width - 40, colore: .sullaLastraDue)
                 Text(mucchio.titolo).font(.title2.weight(.bold)).lineLimit(2).minimumScaleFactor(0.8).padding(.top, 20)
                 Text(mucchio.sotto() + (mucchio.esatto ? "" : ", peso stimato")).font(.body.weight(.medium)).padding(.top, 2)

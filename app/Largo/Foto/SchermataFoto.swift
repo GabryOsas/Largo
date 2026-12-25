@@ -21,10 +21,13 @@ struct SchermataFoto: View {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 0) {
                             oggi
-                            veloci
-                            if libreria.permesso == .limitato { Limitato() }
-                            if !libreria.album.isEmpty { album }
-                            mesi
+                            // Finché non si sa che foto ci sono non si dice niente: "le hai viste tutte" sarebbe falso.
+                            if libreria.pronta {
+                                veloci
+                                if libreria.permesso == .limitato { Limitato() }
+                                if !libreria.album.isEmpty { album }
+                                mesi
+                            }
                         }.padding(.bottom, Misure.sottoLeSchede)
                     }
                     .scrollIndicators(.hidden).accessibilityIdentifier("casa")
@@ -55,7 +58,7 @@ struct SchermataFoto: View {
         let voci = libreria.giorno.flatMap(\.voci), anni = libreria.giorno.map(\.anno), fatto = libreria.giornoFatto
         let sotto = !libreria.pronta ? " " : voci.isEmpty ? "Negli anni passati, in questo giorno, niente foto." : fatto ? "Le hai viste tutte. Domani ce ne sono altre." : "\(Formati.numero(voci.count)) foto di questo giorno, " + (anni.count == 1 ? "nel \(anni[0])" : "dal \(anni.last!) al \(anni[0])")
         Titolo("Oggi", sotto, detto: "In questo giorno. \(sotto)")
-        if !voci.isEmpty, !fatto {
+        if libreria.pronta, !voci.isEmpty, !fatto {
             Striscione(foto: vetrina(voci)) { apri(.giorno) }.matchedTransitionSource(id: "giorno", in: spazio)
             Banda(voci.count == 1 ? "Guardala" : "Guardale", detto: "Guarda le foto di oggi, \(sotto)") { apri(.giorno) }.padding(.top, Misure.filo).padding(.bottom, 8).accessibilityIdentifier("giorno")
         }

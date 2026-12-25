@@ -110,6 +110,10 @@ struct Album: Identifiable, Hashable {
     }
 
     private func rileggi() async {
+        #if DEBUG
+        // Per guardare la casa mentre carica, le prove tengono ferma la lettura finché esiste questo file.
+        if !pronta, UserDefaults.standard.bool(forKey: "caricaLento") { while FileManager.default.fileExists(atPath: "/tmp/largo-attesa") { try? await Task.sleep(for: .milliseconds(100)) } }
+        #endif
         let pesi = archivio.pesi
         var c = await Task.detached(priority: .userInitiated) { Archivista.leggi(pesi: pesi) }.value
         // Una libreria piena che di colpo risulta vuota vuol dire che Foto non sta rispondendo, non che le foto siano sparite: si aspetta prima di dimenticare le scelte.
@@ -129,14 +133,16 @@ struct Album: Identifiable, Hashable {
         let stesse = cambiate.isEmpty && c.asset.count == asset.count && c.asset.keys.allSatisfy { asset[$0] != nil }
         asset = c.asset; contenuto = c.contenuto; aggiunta = c.aggiunta; tutte = c.voci
         edizione += 1
+        // Insieme, così la casa compare tutta in una volta.
+        async let albumLetti: Void = leggiAlbum()
         await ricalcola()
-        await leggiAlbum()
+        await albumLetti
         pronta = true
         if !stesse || scansione.fase == .ferma { lavoro.avvia() }
     }
 
     private func leggiAlbum() async {
-        album = await Task.detached(priority: .utility) { () -> [Album] in
+        album = await Task.detached(priority: pronta ? .utility : .userInitiated) { () -> [Album] in
             var esito: [Album] = []
             #if DEBUG
             // Nel simulatore non ci sono album: per guardare la loro schermata se ne creano quattro.

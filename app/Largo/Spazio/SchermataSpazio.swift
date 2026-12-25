@@ -92,7 +92,7 @@ struct SchermataSpazio: View {
     @ViewBuilder private var categorie: some View {
         let piene = ordine.filter { !libreria.inventario[$0].vuota }, foto = copertine(piene), s = libreria.scansione
         // L'analisi parla sempre da qui, su una riga sola: comparendo e sparendo non sposta le righe sotto il dito.
-        TitoloSezione("Foto e video", s.visibile ? Self.frase(s) : piene.isEmpty ? "Niente da rivedere." : "Qui dentro c'è quello che occupa di più.") { if s.visibile { ProgressView().tint(.inchiostro).accessibilityHidden(true) } }
+        TitoloSezione("Foto e video", s.visibile ? Self.frase(s) : piene.isEmpty ? (s.fase == .finita ? "Niente da rivedere." : " ") : "Qui dentro c'è quello che occupa di più.") { if s.visibile { ProgressView().tint(.inchiostro).accessibilityHidden(true) } }
             .accessibilityIdentifier("stato-analisi")
         ForEach(piene) { c in
             Button { percorso.append(c) } label: { RigaFoto(parola: c.parola, sotto: sotto(c), valore: libreria.pesiPronti ? Formati.byte(libreria.inventario[c].byte) : nil, foto: foto[c], nome: c.titolo) }

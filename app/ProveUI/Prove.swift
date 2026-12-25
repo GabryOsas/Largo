@@ -18,7 +18,8 @@ import XCTest
     }
     private func pausa(_ s: Double) { RunLoop.current.run(until: Date().addingTimeInterval(s)) }
     private func tocca(_ id: String, _ attesa: Double = 8) {
-        let b = app.descendants(matching: .any)[id].firstMatch
+        // Solo fra i comandi: cercando fra tutti gli elementi XCTest li interroga uno a uno, e su un Mac carico si è fermato per minuti.
+        let b = app.buttons[id].firstMatch
         XCTAssertTrue(b.waitForExistence(timeout: attesa), "manca \(id)"); b.tap()
     }
     private func scheda(_ n: String) { app.buttons["scheda-\(n)"].firstMatch.tap(); pausa(1.2) }
@@ -36,7 +37,7 @@ import XCTest
     private var gruppo: Bool { let b = app.buttons["elimina"]; return b.exists && b.label.contains("resta questa") }
     /// Tutte le foto di un gruppo: sta nel menu e chiede prima.
     private func eliminaTutte() {
-        app.descendants(matching: .any)["altro"].firstMatch.tap()
+        app.buttons["altro"].firstMatch.tap()
         let b = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Elimina tutte e'")).firstMatch; XCTAssertTrue(b.waitForExistence(timeout: 5), "nel menu manca Elimina tutte"); pausa(0.4); scatta("26-gruppo-menu"); b.tap()
         XCTAssertTrue(app.buttons["domanda-si"].waitForExistence(timeout: 5), "elimina il gruppo intero senza chiedere"); pausa(0.5)
     }
@@ -56,6 +57,7 @@ import XCTest
     /// Trova un mese, anche se è più in basso, e lo apre.
     private func apriMese(_ quale: Int = 0) {
         let mesi = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'mese-'"))
+        if mesi.count == 0 { _ = app.buttons["recenti"].waitForExistence(timeout: 12) }
         for _ in 0..<10 where mesi.count <= quale || !libera(mesi.element(boundBy: quale)) { app.swipeUp(velocity: .slow); pausa(0.3) }
         mesi.element(boundBy: quale).tap()
         XCTAssertTrue(app.buttons["contatore"].waitForExistence(timeout: 8), "il mazzo non si apre"); pausa(1.2)
@@ -99,6 +101,13 @@ import XCTest
     }
 
     func testCasa() {
+        // Mentre carica c'è solo il titolo: nessuna riga può dire che le foto sono già state viste.
+        let ferma = "/tmp/largo-attesa"; XCTAssertTrue(FileManager.default.createFile(atPath: ferma, contents: nil)); defer { try? FileManager.default.removeItem(atPath: ferma) }
+        apri(["-caricaLento", "YES"]); pausa(1.5); scatta("00-casa-carica")
+        XCTAssertFalse(app.buttons["recenti"].exists, "una riga prima di conoscere le foto"); XCTAssertFalse(app.buttons["caso"].exists)
+        scheda("Spazio"); scatta("00-spazio-carica"); XCTAssertFalse(app.staticTexts["Niente da rivedere."].exists, "dice che non c'è niente prima di guardare"); scheda("Foto")
+        try? FileManager.default.removeItem(atPath: ferma)
+        XCTAssertTrue(app.buttons["recenti"].waitForExistence(timeout: 40), "le foto non arrivano"); XCTAssertTrue(app.buttons["recenti"].label.contains("da vedere"), app.buttons["recenti"].label); scatta("00-casa-arriva"); app.terminate()
         apri(["-albumDiProva", "YES"]); pausa(3); scatta("01-casa")
         app.swipeUp(); pausa(1); scatta("02-casa-mesi")
         app.swipeDown(); app.swipeDown(); pausa(0.5)

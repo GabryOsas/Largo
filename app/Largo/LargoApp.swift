@@ -98,15 +98,18 @@ private struct Principale: View {
                 SchermataSpazio(spazio: spazio).frame(width: Misure.larghezza).accessibilityHidden(guida.scheda != .spazio)
             }
             .frame(width: Misure.larghezza, alignment: .leading).offset(x: guida.scheda == .foto ? 0 : -Misure.larghezza)
-            if !guida.dentro {
-                Piede {
-                    if !libreria.cestino.isEmpty { BarraCestino().transition(.move(edge: .bottom)) }
-                    BarraSchede().zIndex(1)
-                }.transition(.move(edge: .bottom).combined(with: .opacity))
+            // Si muove solo quello che sta in fondo: se l'animazione valesse per tutto, all'avvio anche le righe delle pagine scivolerebbero una sull'altra.
+            ZStack(alignment: .bottom) {
+                if !guida.dentro {
+                    Piede {
+                        if !libreria.cestino.isEmpty { BarraCestino().transition(.move(edge: .bottom)) }
+                        BarraSchede().zIndex(1)
+                    }.transition(.move(edge: .bottom).combined(with: .opacity))
+                }
             }
+            .animation(fermo ? nil : .gesto, value: guida.dentro).animation(fermo ? nil : .spinta, value: libreria.cestino.isEmpty)
         }
         .background(Color.carta.ignoresSafeArea())
-        .animation(fermo ? nil : .gesto, value: guida.dentro).animation(fermo ? nil : .spinta, value: libreria.cestino.isEmpty)
         .fullScreenCover(item: $guida.mazzo) { m in
             SchermataMazzo(mazzo: m).navigationTransition(.zoom(sourceID: m.sorgente, in: spazio))
         }

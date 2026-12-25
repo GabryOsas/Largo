@@ -101,6 +101,7 @@ Le regole. Ogni misura sta in `Misure` e nessuna schermata ne inventa.
 - **Una foto per gruppo nei doppioni**: le copie sono identiche, conta quante sono e quanto liberano.
 - **Quattro colori con un compito.** Carta da zucchero (`#A9C6DE`) è lo spazio libero, inchiostro (`#101214`) è quello che c'è scritto, rosso (`#C41B13`) solo per eliminare, azzurro scuro (`#8DB0CC`) per quello che si tocca dentro la pagina. Al buio carta e inchiostro si scambiano.
 - **Una parola non si schiaccia mai**: se non ci sta si stringe poco, poi rimpicciolisce tutta, e un nome lungo va su due righe.
+- **Mentre carica, solo il titolo.** Finché non si sa che foto ci sono non compare nessuna riga e non si dice "niente" o "viste tutte"; poi la pagina compare tutta insieme, ferma: si muove solo la fascia in fondo.
 - **Una foto nitida non torna mai sfocata** (`Nitidezza` nel nucleo), e la Live Photo si carica solo quando la tocchi.
 - **Gmail e Drive con il loro marchio**, chi scrive con il suo nome e basta: niente iniziali in un tondo. Nessuna illustrazione: all'ingresso ci sono la parola e le foto.
 - **Movimento**: molle brevi che si interrompono con il dito. Con Riduci movimento tutto cambia senza animazione.

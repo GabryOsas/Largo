@@ -2,7 +2,7 @@
 <h1 align="center">Largo</h1>
 <p align="center">Free up space on your iPhone. No price, no subscription, open source.</p>
 <p align="center"><a href="README.md">Italiano</a></p>
-<p align="center"><img src="docs/schermate/largo.jpg" width="860" alt="The photos to review, a photo to delete or keep, the summary before deleting and what takes up space"></p>
+<p align="center"><img src="docs/schermate/largo.webp" width="860" alt="The photos to review, a photo to delete or keep, the summary before deleting and what takes up space"></p>
 
 Swipe through your photos: left deletes, right keeps. Before anything goes you see all of it, and you can change your mind.
 

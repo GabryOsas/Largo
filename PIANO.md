@@ -111,7 +111,7 @@ Seconda identità, 24 dicembre 2026. **Scelta senza l'utente, che dormiva e ha c
 
 **Dove sta.** Carattere e colori in `app/Comune/Lettere.swift`, misure, righe, lastre, testate e movimenti in `app/Largo/Base/Stile.swift`. Le schermate non contengono colori né caratteri. L'icona nasce da `strumenti/icona.py`: LAR e GO larghi uguali, due lettere si prendono il posto di tre (varianti in `docs/identita/icone.jpg`).
 
-**Da rivedere insieme**: `docs/identita/app.jpg` (l'app vera nel simulatore), poi le tavole di partenza `docs/identita/schermate.jpg`, `schermate-scuro.jpg`, `animazione.mp4`, e `prova.html` che si apre nel browser e si usa con il mouse.
+**Da rivedere insieme**: `docs/identita/app.webp` (l'app vera nel simulatore), poi le tavole di partenza `docs/identita/schermate.jpg`, `schermate-scuro.jpg`, `animazione.mp4`, e `prova.html` che si apre nel browser e si usa con il mouse.
 
 La prima versione (App Store, tessere, vetro, carattere di sistema) è nella storia di `main`.
 

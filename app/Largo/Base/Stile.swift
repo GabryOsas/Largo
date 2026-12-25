@@ -182,8 +182,8 @@ struct Segno: View {
         let forma = RoundedRectangle(cornerRadius: 8, style: .continuous)
         ZStack {
             // Un filo scuro intorno al bianco: su uno screenshot chiaro il quadrato vuoto sparirebbe.
-            if suFoto { forma.inset(by: -1).fill(Color.notte.opacity(0.55)) }
-            forma.fill(si ? (rosso ? Color.via : suFoto ? .notte : .lastra) : suFoto ? Color.notte.opacity(0.25) : .clear)
+            if suFoto { RoundedRectangle(cornerRadius: 9, style: .continuous).inset(by: -1).strokeBorder(Color.notte.opacity(0.5), lineWidth: 1.5) }
+            forma.fill(si ? (rosso ? Color.via : suFoto ? .notte : .lastra) : suFoto ? Color.notte.opacity(0.2) : .clear)
             forma.strokeBorder(suFoto ? Color.white : si ? .clear : .inchiostro, lineWidth: 2)
             if si { Image(systemName: "checkmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(rosso || suFoto ? .white : Color.sullaLastra) }
         }.frame(width: 26, height: 26).accessibilityHidden(true)

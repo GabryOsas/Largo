@@ -92,6 +92,9 @@ Le regole. Ogni misura sta in `Misure` e nessuna schermata ne inventa.
 - **Righe con un filo**, tutte della stessa altezza, con il peso a destra. Niente riquadri attorno.
 - **Spigoli vivi**: lastre, segni ed etichette squadrati, foto e tasti piccoli 4, carta del mazzo 10. Niente pillole, cerchi, ombre, vetro, sfumature.
 - **Le domande sono fogli di Largo**, non finestre di sistema: salgono dal fondo da bordo a bordo, sopra dicono che cosa succede, sotto la lastra dice quello che fa. «Annulla» sta in cima, dove le pagine hanno «Chiudi». Di iOS restano solo i menu e la sua conferma quando si eliminano le foto.
+- **Le pagine piccole sono lo stesso foglio** (`foglio` in `Domanda.swift`): quanto liberi, informazioni di una foto, che cosa c'è in un mucchio. Alte quanto quello che contengono, si chiudono con «Chiudi», toccando fuori o tirandole giù.
+- **Foto e video stanno grandi quanto sono fatti**, con gli angoli da 10 e la carta intorno: nessun riquadro che li contiene.
+- **La riga sotto un nome o un titolo** è sempre `didascalia`: un corpo solo, un tono solo.
 - **Si torna sempre indietro.** Nel mazzo "Indietro" risale anche sulle foto decise un altro giorno. Nel riepilogo le foto a cui togli la spunta restano in vista, e una lastra le tiene o le rimette tutte.
 - **Una foto per gruppo nei doppioni**: le copie sono identiche, conta quante sono e quanto liberano.
 - **Quattro colori con un compito.** Carta da zucchero (`#A9C6DE`) è lo spazio libero, inchiostro (`#101214`) è quello che c'è scritto, rosso (`#C41B13`) solo per eliminare, azzurro scuro (`#8DB0CC`) per quello che si tocca dentro la pagina. Al buio carta e inchiostro si scambiano.

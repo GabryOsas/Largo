@@ -23,7 +23,7 @@ struct RiepilogoServizio: View {
         if let esito { FattoServizio(esito: esito, stanza: stanza, chiudi: fine) } else {
             let scelti = fermi ?? stanza.scrutinio.scelti, n = scelti.reduce(0) { $0 + $1.quanti }, b = scelti.reduce(0) { $0 + $1.byte }, presi = Set(scelti.map(\.id))
             List {
-                Titolo("Da cestinare", scelti.isEmpty ? "Niente. Resta tutto dov'è." : "\(s.quanti(n)), \(Formati.byte(b))\(scelti.allSatisfy(\.esatto) ? "" : " stimati"). Togli la spunta a quello che vuoi tenere.").voceTitolo()
+                Titolo("Da cestinare", scelti.isEmpty ? "Niente. Resta tutto dov'è." : "\(s.quanti(n)), \(Formati.byte(b))\(scelti.allSatisfy(\.esatto) ? "" : " stimati"). Tocca per tenere.").voceTitolo()
                 ForEach(lista) { m in
                     let si = presi.contains(m.id)
                     RigaDaScegliere(titolo: m.titolo, sotto: m.sotto(), peso: Formati.byte(m.byte), scelta: si, id: m.titolo) { cambia([m], si ? .tieni : .elimina) } prima: { if s == .posta { Volto(nome: m.firma) } }.opacity(si ? 1 : 0.5).voceTitolo()

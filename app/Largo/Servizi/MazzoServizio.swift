@@ -6,6 +6,7 @@ struct MazzoServizio: View {
     var stanza: Stanza
     @Environment(\.dismiss) private var chiudi
     @Environment(\.accessibilityReduceMotion) private var fermo
+    @Environment(\.dynamicTypeSize) private var corpo
     @State private var nastro = Nastro()
     @State private var fila: [Mucchio] = []
     @State private var indice = 0
@@ -59,8 +60,11 @@ struct MazzoServizio: View {
 
     private func carte(_ s: CGSize) -> some View {
         let vicini = (max(0, indice - 2)..<min(fila.count, indice + 3)).map { ($0 - indice, fila[$0]) }
-        let forma = max(1, s.width - Misure.margine * 2) / max(1, s.height - Posto.cima - 10), quali = Dictionary(vicini.map { ($0.1.id, $0.1) }, uniquingKeysWith: { a, _ in a })
-        return Pila(posti: vicini.map { Posto($0.1.id, $0.0, forma: forma, larga: s.width, alta: s.height) }, nastro: nastro, spazio: s) { p in
+        // Ogni foglio è alto quanto quello che c'è scritto, e sta al centro come una foto.
+        let w = max(1, s.width - Misure.margine * 2), h = max(1, s.height - Posto.cima - 10), grande = corpo.isAccessibilitySize
+        func forma(_ m: Mucchio) -> CGFloat { w / min(h, max(w / 1.5, Foglio.alta(m, larga: w, grande: grande))) }
+        let quali = Dictionary(vicini.map { ($0.1.id, $0.1) }, uniquingKeysWith: { a, _ in a })
+        return Pila(posti: vicini.map { Posto($0.1.id, $0.0, forma: forma($0.1), larga: s.width, alta: s.height) }, nastro: nastro, spazio: s) { p in
             if let m = quali[p.id] { Foglio(mucchio: m, larga: p.misura.width) }
         }
     }
@@ -109,23 +113,39 @@ private struct Foglio: View {
     var mucchio: Mucchio
     var larga: CGFloat
     @Environment(\.dynamicTypeSize) private var corpo
+    private static let bordo: CGFloat = 20, peso: CGFloat = 60, riga: CGFloat = 13
+    private static func esempi(_ m: Mucchio, _ grande: Bool) -> ArraySlice<String> { m.esempi.prefix(grande ? 2 : 4) }
+    private static func sotto(_ m: Mucchio) -> String { m.sotto() + (m.esatto ? "" : ", peso stimato") }
+
+    /// Quanto serve per tutto quello che c'è scritto.
+    static func alta(_ m: Mucchio, larga: CGFloat, grande: Bool) -> CGFloat {
+        let w = max(1, larga - bordo * 2)
+        func h(_ t: String, _ stile: UIFont.TextStyle, _ forza: UIFont.Weight, _ righe: CGFloat) -> CGFloat {
+            let f = UIFont.systemFont(ofSize: UIFont.preferredFont(forTextStyle: stile).pointSize, weight: forza)
+            let r = (t as NSString).boundingRect(with: CGSize(width: w, height: 10_000), options: .usesLineFragmentOrigin, attributes: [.font: f], context: nil)
+            return min(r.height, f.lineHeight * righe).rounded(.up) + 2
+        }
+        let e = esempi(m, grande).reduce(0) { $0 + h($1, .body, .regular, 2) + riga * 2 + 1 }
+        return bordo * 2 + 4 + Piena.misura(Formati.byte(m.byte), alta: peso, entro: w).height + 20 + h(m.titolo, .title1, .bold, 3) + 5 + h(sotto(m), .subheadline, .semibold, 3) + (e > 0 ? e + 18 - riga : 0) + 6
+    }
 
     var body: some View {
+        let righe = Self.esempi(mucchio, corpo.isAccessibilitySize)
         VStack(alignment: .leading, spacing: 0) {
-            Piena(Formati.byte(mucchio.byte), alta: 50, entro: max(1, larga - 40), colore: .sullaLastraDue)
-            Text(mucchio.titolo).font(.title2.weight(.bold)).lineLimit(3).minimumScaleFactor(0.8).padding(.top, 20)
-            Text(mucchio.sotto() + (mucchio.esatto ? "" : ", peso stimato")).font(.subheadline.weight(.semibold)).padding(.top, 5)
-            if !mucchio.esempi.isEmpty {
+            Piena(Formati.byte(mucchio.byte), alta: Self.peso, entro: max(1, larga - Self.bordo * 2), colore: .sullaLastraDue)
+            Text(mucchio.titolo).font(.title.weight(.bold)).lineLimit(3).minimumScaleFactor(0.8).padding(.top, 20)
+            Text(Self.sotto(mucchio)).font(.subheadline.weight(.semibold)).lineLimit(3).padding(.top, 5)
+            if !righe.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
-                    ForEach(mucchio.esempi.prefix(corpo.isAccessibilitySize ? 2 : 4), id: \.self) { e in
+                    ForEach(righe, id: \.self) { e in
                         Filo()
-                        Text(e).font(.body).lineLimit(2).padding(.vertical, 12)
+                        Text(e).font(.body).lineLimit(2).padding(.top, Self.riga).padding(.bottom, e == righe.last ? 0 : Self.riga)
                     }
-                }.padding(.top, 22)
+                }.padding(.top, 18)
             }
             Spacer(minLength: 0)
         }
-        .foregroundStyle(Color.sullaLastraDue).padding(20).padding(.top, 4).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).background(Color.lastraDue)
+        .foregroundStyle(Color.sullaLastraDue).padding(Self.bordo).padding(.top, 4).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).background(Color.lastraDue)
         .accessibilityElement(children: .ignore).accessibilityLabel("\(mucchio.titolo), \(mucchio.sotto()), \(mucchio.peso)").accessibilityIdentifier("foglio")
     }
 }

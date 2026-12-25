@@ -77,7 +77,7 @@ struct Riepilogo: View {
 
     private func testata(_ segnate: [String]) -> some View {
         let n = libreria.conta(segnate), peso = Formati.byte(libreria.peso(segnate).byte)
-        return Titolo(Self.parola, segnate.isEmpty ? "Niente. Restano tutte." : "\(Formati.elementi(foto: n.foto, video: n.video)), \(peso). " + (segnate.count > 1 ? "Tocca quelle che vuoi tenere." : n.video == 1 ? "Toccalo per tenerlo." : "Toccala per tenerla."))
+        return Titolo(Self.parola, segnate.isEmpty ? "Niente. Restano tutte." : "\(Formati.elementi(foto: n.foto, video: n.video)), \(peso). " + (segnate.count > 1 ? "Tocca per tenere." : n.video == 1 ? "Toccalo per tenerlo." : "Toccala per tenerla."))
     }
 
     /// Che fine fanno i doppioni: ne resta sempre uno, oppure lo si dice con il rimedio accanto.

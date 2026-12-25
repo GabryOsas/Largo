@@ -86,16 +86,12 @@ extension Mucchio {
     var firma: String { switch genere { case let .messaggio(m): m.mittente?.titolo ?? titolo; case .codici: "Codici"; default: titolo } }
 }
 
-/// Le iniziali di chi scrive, sempre dello stesso colore: scorrendo l'elenco un mittente si ritrova a colpo d'occhio.
+/// Le iniziali di chi scrive, nello stesso carattere delle parole grandi: un quadrato come le foto delle altre righe.
 struct Volto: View {
     var nome: String
-    var lato: CGFloat = 38
-    private static let tinte: [UInt32] = [0xB4501E, 0x0A5BC4, 0x101214, 0x1F7A4D, 0x7D5200, 0x7A3E8E, 0x50697F]
     var body: some View {
         let parole = nome.split { !$0.isLetter && !$0.isNumber }, iniziali = parole.prefix(2).compactMap { $0.first.map { String($0).uppercased() } }.joined()
-        let x = Self.tinte[nome.unicodeScalars.reduce(7) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF } % Self.tinte.count]
-        Text(iniziali.isEmpty ? "?" : iniziali).font(.system(size: lato * 0.38, weight: .bold)).foregroundStyle(.white).frame(width: lato, height: lato)
-            .background(Color(.sRGB, red: Double(x >> 16 & 255) / 255, green: Double(x >> 8 & 255) / 255, blue: Double(x & 255) / 255), in: .circle).accessibilityHidden(true)
+        Piena(iniziali.isEmpty ? "A" : iniziali, alta: 19, entro: 30, colore: .sullaLastraDue).frame(width: 44, height: 44).background(Color.lastraDue, in: .rect(cornerRadius: Misure.angolo)).accessibilityHidden(true)
     }
 }
 

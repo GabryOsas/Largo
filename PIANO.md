@@ -76,28 +76,28 @@ Tutto gira sul telefono, senza rete.
 
 ## 4. Grafica
 
-Seconda identità, 24 dicembre 2026. **Scelta senza l'utente, che dormiva e ha chiesto di andare avanti: lo stile gli piace, l'esecuzione è stata rifatta due volte (sotto).** Per cambiarla basta toccare due file (vedi "Dove sta").
+Seconda identità. L'idea è del 24 dicembre 2026, la forma di adesso del 25: **il riferimento è il video di Largo**, che all'utente piace. App, sito e video devono sembrare la stessa cosa.
 
 **L'idea, in una riga: la parola si allarga quanto lo spazio liberato e spinge fuori le foto.** "Largo" è il nome che le fonderie italiane davano ai caratteri allargati, e "fate largo" vuol dire fare spazio: nome, carattere e funzione sono la stessa cosa.
 
-**Rivista il 24 dicembre, dopo la prova dell'utente sul suo iPhone.** Lo stile gli piace, misure e chiarezza no: tutte le parole erano grandi uguali, VIA era ripetuta su ogni foto, i comandi erano scritte nude, non si poteva tornare su una foto già decisa né lasciare perdere tutto, e due foto uguali affiancate non dicevano niente. 
+**Che cosa aveva bocciato l'utente**, da non rifare: tutte le parole grandi uguali; VIA su ogni foto; comandi che non si capiva che fossero comandi; due foto uguali affiancate; tasti tondi, che con questo carattere non c'entrano niente; una grafica pulita ma senza carattere, che non somigliava più al video.
 
-**Rifatta il 25 dicembre, schermata per schermata.** L'utente l'ha trovata ancora poco curata, e aveva ragione: tasti di larghezze diverse, scritte fuori centro o schiacciate, foto che non partivano dal margine, pagine finali vuote. Adesso ogni misura sta in `Misure` e nessuna schermata ne inventa. Le regole:
+Le regole. Ogni misura sta in `Misure` e nessuna schermata ne inventa.
 
-- **Un margine solo, 16**: parole, foto, griglie, righe e tasti partono e finiscono sulla stessa riga.
-- **Tre livelli e basta.** Una parola o una cifra grande per pagina (maiuscole alte 46, i titoli 32); le righe tutte uguali fra loro (20, alte 80 con la foto, 64 senza); il resto in carattere di sistema. Due cose grandi uguali non stanno mai nella stessa pagina.
-- **Le lettere cambiano larghezza solo quando succede qualcosa**: mentre trascini una foto, quando lo spazio si libera davvero, all'ingresso. Ferme hanno sempre la stessa forma: la larghezza non deve sembrare un dato da leggere.
-- **Quello che si tocca si vede**: ha un fondo, una freccia o un segno. Una scritta nuda è un comando solo nella testata, come nelle altre app dell'iPhone.
-- **Un segno solo per scegliere**: il quadrato nell'angolo. Rosso con la spunta vuol dire "si elimina", vuoto vuol dire "resta". Sulle foto solo una targa quando serve ("Resta", la durata di un video); Elimina e Tieni compaiono mentre il dito spinge.
-- **Si torna sempre indietro.** Nel mazzo "Indietro" risale anche sulle foto decise un altro giorno. Nel riepilogo le foto a cui togli la spunta restano in vista, e "Non eliminare niente" le toglie tutte con un tocco; lo stesso tasto le rimette.
+- **Una parola per pagina, e riempie la riga.** Le lettere sono alte uguali e si allargano finché la parola tocca i due margini. Sotto c'è una riga sola in carattere di sistema che dice quanto o che cosa.
+- **I comandi sono lastre da bordo a bordo**, in fondo, squadrate e attaccate: rossa per eliminare, d'inchiostro per tenere o andare avanti. Dentro c'è la parola e, sotto, che cosa succede toccandola.
+- **Nel mazzo il confine fra le due lastre si sposta con il dito.** Trascinando verso Elimina la lastra rossa si allarga e la parola con lei: è l'idea di Largo, e si vede prima di decidere.
+- **Le carte sono impilate**: sotto quella in mano si vede la prossima. Seguono il dito, si inclinano e tornano al loro posto con una molla che si può fermare a metà.
+- **Un segno solo per scegliere**: il quadrato nell'angolo. Rosso con la spunta vuol dire "si elimina", vuoto vuol dire "resta".
+- **Righe con un filo**, tutte della stessa altezza, con il peso a destra. Niente riquadri attorno.
+- **Spigoli vivi**: lastre, segni ed etichette squadrati, foto e tasti piccoli 4, carta del mazzo 10. Niente pillole, cerchi, ombre, vetro, sfumature.
+- **Si torna sempre indietro.** Nel mazzo "Indietro" risale anche sulle foto decise un altro giorno. Nel riepilogo le foto a cui togli la spunta restano in vista, e una lastra le tiene o le rimette tutte.
 - **Una foto per gruppo nei doppioni**: le copie sono identiche, conta quante sono e quanto liberano.
-- **Gmail e Drive con il loro marchio**, le altre voci senza foto con un simbolo di iOS. Le stampe a retino restano solo all'ingresso.
-- **Angoli tondi a scalare** (carta 18, lastra 14, tasto 12, foto 10), come sull'iPhone. Niente ombre, vetro, sfumature, riquadri attorno alle righe.
+- **Quattro colori con un compito.** Carta da zucchero (`#A9C6DE`) è lo spazio libero, inchiostro (`#101214`) è quello che c'è scritto, rosso (`#C41B13`) solo per eliminare, azzurro scuro (`#8DB0CC`) per quello che si tocca dentro la pagina. Al buio carta e inchiostro si scambiano.
 - **Una parola non si schiaccia mai**: se non ci sta si stringe poco, poi rimpicciolisce tutta, e un nome lungo va su due righe.
-- **Ogni pagina finale dice che cosa fare adesso**: quanto si è liberato e i passi per svuotare Eliminati di recente.
-- **Tre colori con un compito.** Carta da zucchero (`#A9C6DE`) è lo spazio libero, inchiostro (`#101214`) è quello che c'è scritto, rosso (`#C41B13`, al buio `#D3231B`) solo per eliminare: contrasto 3,4 a 1 sulla carta chiara e 3,6 al buio, sopra il minimo di 3 per le parole grandi. I tasti dentro la pagina stanno su un azzurro più scuro (`#8DB0CC`). Al buio carta e inchiostro si scambiano.
-- **Una foto nitida non torna mai sfocata** (`Nitidezza` nel nucleo): le copie provvisorie di iOS che arrivano dopo quella buona si scartano, e la Live Photo si carica solo quando la tocchi.
-- **Movimento**: molle brevi che si interrompono con il dito. Con Riduci movimento la larghezza cambia senza animazione.
+- **Una foto nitida non torna mai sfocata** (`Nitidezza` nel nucleo), e la Live Photo si carica solo quando la tocchi.
+- **Gmail e Drive con il loro marchio**, chi scrive con le sue iniziali. Nessuna illustrazione: all'ingresso ci sono la parola e le foto.
+- **Movimento**: molle brevi che si interrompono con il dito. Con Riduci movimento tutto cambia senza animazione.
 
 **Perché questa e non le altre.** Tre criteri: si riconosce anche senza logo; cambia mentre si libera spazio, non è una decorazione; regge a dimensioni diverse senza inventare forme nuove. Confronto in `docs/identita/alternative.jpg` (sono bozze: nel Volantino gli oggetti ritagliati sono tagliati male, la scelta non dipende da quello).
 
@@ -107,11 +107,11 @@ Seconda identità, 24 dicembre 2026. **Scelta senza l'utente, che dormiva e ha c
 | Volantino | "Sgombero cantine": giallo e nero, scritte da manifesto, oggetti ritagliati | È un manifesto fermo: togliere foto non cambia niente. Giallo e nero grassi si vedono ovunque |
 | Cartello | "Passo carrabile": segnaletica, strisce, lamiera | Dice "vietato", non "fai spazio"; riporta ai riquadri con gli angoli tondi |
 
-**Immagini generate** (`docs/identita/immagini.jpg`). Provate tre strade con gli stessi oggetti fatti con Nano Banana. Foto realistiche: accanto alle foto vere della libreria sembrano foto da eliminare, scartate. Solo parole: due parole per riga si contendono l'attenzione e le voci senza foto restano spoglie. **Stampa a un inchiostro, a retino**: stesso inchiostro delle lettere, impossibile scambiarla per una foto, funziona al buio. All'inizio erano cinque; dopo la prova dell'utente resta solo quella dell'ingresso, perché per Gmail, Drive, file e contatti confondevano. Si rifà con `strumenti/stampe.py`.
+**Immagini generate** (`docs/identita/immagini.jpg`). Provate foto realistiche e stampe a retino fatte con Nano Banana. Le prime sembravano foto da eliminare, le seconde confondevano accanto alle voci: nell'app non ne resta nessuna.
 
 **Dove sta.** Carattere e colori in `app/Comune/Lettere.swift`, misure, righe, lastre, testate e movimenti in `app/Largo/Base/Stile.swift`. Le schermate non contengono colori né caratteri. L'icona nasce da `strumenti/icona.py`: LAR e GO larghi uguali, due lettere si prendono il posto di tre (varianti in `docs/identita/icone.jpg`).
 
-**Da rivedere insieme**: `docs/identita/app.webp` (l'app vera nel simulatore), poi le tavole di partenza `docs/identita/schermate.jpg`, `schermate-scuro.jpg`, `animazione.mp4`, e `prova.html` che si apre nel browser e si usa con il mouse.
+**Da rivedere insieme**: `docs/identita/app.webp`, l'app vera nel simulatore. Le tavole di partenza (`schermate.jpg`, `schermate-scuro.jpg`, `animazione.mp4`, `prova.html`) mostrano l'idea prima del video e valgono solo come storia.
 
 La prima versione (App Store, tessere, vetro, carattere di sistema) è nella storia di `main`.
 

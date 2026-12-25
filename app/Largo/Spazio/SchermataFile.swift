@@ -18,7 +18,7 @@ struct SchermataFile: View {
             .fondo { piede }
             .pagina("File e download", dopo: true, indietro: "Spazio", torna: { esci() }) { if !stanza.cartelle.isEmpty { Comando("Aggiungi") { scegli = true }.accessibilityLabel("Aggiungi cartella") } }
             .fileImporter(isPresented: $scegli, allowedContentTypes: [.folder]) { if case let .success(u) = $0 { stanza.aggiungi(u) } }
-            .alert(stanza.esito?.titolo ?? "", isPresented: Binding(get: { stanza.esito != nil }, set: { if !$0 { stanza.esito = nil } })) { Button("OK") {} } message: { Text(stanza.esito?.testo ?? "") }
+            .avviso(stanza.esito?.titolo ?? "", stanza.esito?.testo ?? "", aperto: Binding(get: { stanza.esito != nil }, set: { if !$0 { stanza.esito = nil } }))
             .quickLookPreview($vista)
             .onDisappear { stanza.chiudi() }
             .task { stanza.riapri() }
@@ -60,9 +60,8 @@ struct SchermataFile: View {
             // Lasciarli su iCloud non fa perdere niente: quando si può, sta accanto a eliminare.
             Lastre(Lastra("Elimina \(Formati.numero(n))", sotto: stanza.caricati(scelti) ? liberi : "\(liberi), \(n == 1 ? "finisce" : "finiscono") nel cestino di File", .rossa, id: "file-elimina") { conferma = true },
                    stanza.caricati(scelti) ? Lastra("Su iCloud", sotto: n == 1 ? "si riscarica aprendolo" : "si riscaricano aprendoli", id: "file-icloud", detto: "Lascia su iCloud, \(liberi)") { stanza.lascia(scelti); scelti = [] } : nil)
-                .confirmationDialog("Eliminare \(n) file?", isPresented: $conferma, titleVisibility: .visible) {
-                    Button("Elimina", role: .destructive) { stanza.elimina(scelti); scelti = [] }
-                } message: { Text(stanza.nomi(scelti) + "\n\n\(n == 1 ? "Finisce" : "Finiscono") in Eliminati di recente dell'app File. Dove non c'è, come nelle cartelle di altre app, Largo non elimina." + (stanza.daICloud(scelti) ? " I file di iCloud Drive spariscono anche dagli altri tuoi dispositivi." : "")) }
+                .domanda("Eliminare \(n) file?", stanza.nomi(scelti) + "\n\n\(n == 1 ? "Finisce" : "Finiscono") in Eliminati di recente dell'app File. Dove non c'è, come nelle cartelle di altre app, Largo non elimina." + (stanza.daICloud(scelti) ? " I file di iCloud Drive spariscono anche dagli altri tuoi dispositivi." : ""), aperta: $conferma,
+                         Lastra("Elimina \(Formati.numero(n))", .rossa, id: "domanda-si") { stanza.elimina(scelti); scelti = [] })
         }
     }
 

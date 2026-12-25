@@ -28,9 +28,7 @@ struct SchermataServizio: View {
                 // Un codice scritto bene ma di un altro progetto si scopre solo sulla pagina di Google: si deve poter cambiare.
                 else if google.accesso != nil { Comando("Cambia codice") { withAnimation(.quieta) { google.cliente = "" } } }
             }
-            .confirmationDialog("Scollegare \(s.nome)?", isPresented: $scollega, titleVisibility: .visible) {
-                Button("Scollega", role: .destructive) { Task { await google.scollega(s); stanza.chiudi() } }
-            } message: { Text("Largo dimentica l'accesso e toglie il permesso anche da Google. Non cambia niente \(s == .posta ? "nella posta" : "nei file").") }
+            .domanda("Scollegare \(s.nome)?", "Largo dimentica l'accesso e toglie il permesso anche da Google. Non cambia niente \(s == .posta ? "nella posta" : "nei file").", aperta: $scollega, Lastra("Scollega", id: "domanda-si") { Task { await google.scollega(s); stanza.chiudi() } })
             .onAppear { stanza.apri() }
             .onChange(of: google.collegati) { stanza.apri() }
             .onChange(of: fase) { _, f in if f == .active { stanza.torna() } else if f == .background { stanza.conserva() } }
@@ -127,10 +125,10 @@ struct Disiscrizione: View {
         case let .pagina(u): Tasto("Disiscriviti") { apri(u) }.accessibilityHint("Apre la pagina del mittente")
         case .unTocco:
             Tasto(stato ?? "Disiscriviti") { chiede = true }.disabled(stato != nil)
-                .confirmationDialog("Disiscriverti da \(mucchio.titolo)?", isPresented: $chiede, titleVisibility: .visible) {
-                    Button("Disiscrivimi") { stato = "Mando"; Task { stato = await Google.condiviso.finti ? "Richiesta mandata" : Rete.disiscrivi(mucchio.iscrizione) ? "Richiesta mandata" : nil; if stato == nil { rifiuto = true } } }
-                } message: { Text("Largo manda la richiesta al mittente. Può volerci qualche giorno.") }
-                .alert("Il mittente non ha risposto", isPresented: $rifiuto) { Button("OK") {} } message: { Text("Riprova più tardi, oppure disiscriviti da uno dei suoi messaggi.") }
+                .domanda("Disiscriverti da \(mucchio.titolo)?", "Largo manda la richiesta al mittente. Può volerci qualche giorno.", aperta: $chiede, Lastra("Disiscrivimi", id: "domanda-si") {
+                    stato = "Mando"; Task { stato = await Google.condiviso.finti ? "Richiesta mandata" : Rete.disiscrivi(mucchio.iscrizione) ? "Richiesta mandata" : nil; if stato == nil { rifiuto = true } }
+                })
+                .avviso("Il mittente non ha risposto", "Riprova più tardi, oppure disiscriviti da uno dei suoi messaggi.", aperto: $rifiuto)
         }
     }
     @State private var rifiuto = false

@@ -35,14 +35,14 @@ struct RiepilogoServizio: View {
                 let dove = "restano 30 giorni nel Cestino di \(s.nome)"
                 Lastre(scelti.isEmpty ? Lastra("Fine", id: "servizio-cestina", azione: fine) : Lastra("Cestina \(Formati.numero(n))", sotto: "30 giorni nel Cestino di \(s.nome)", .rossa, id: "servizio-cestina", detto: "Cestina \(s.quanti(n)), \(dove)", lavora: fermi != nil) { chiede = true },
                        scelti.isEmpty ? Lastra("Rimetti", sotto: "tutto da cestinare", .chiara, id: "rimetti-tutte") { cambia(lista, .elimina) } : Lastra("Tieni", sotto: "tutto dov'è", id: "tieni-tutte", spenta: fermi != nil) { cambia(scelti, .tieni) })
-                    .confirmationDialog("Spostare \(s.quanti(n)) nel Cestino di \(s.nome)?", isPresented: $chiede, titleVisibility: .visible) { Button("Sposta nel Cestino", role: .destructive) { sposta(scelti) } } message: {
-                        Text(s == .posta ? "Quello che nel frattempo hai segnato importante, con una stella o con un'etichetta resta dov'è." : scelti.contains { if case let .file(f) = $0.genere { f.condiviso } else { false } } ? "Alcuni file sono condivisi: spariscono anche per gli altri." : "Li riprendi dal Cestino di Drive.")
-                    }
+                    .domanda("Spostare \(s.quanti(n)) nel Cestino di \(s.nome)?",
+                             s == .posta ? "Quello che nel frattempo hai segnato importante, con una stella o con un'etichetta resta dov'è." : scelti.contains { if case let .file(f) = $0.genere { f.condiviso } else { false } } ? "Alcuni file sono condivisi: spariscono anche per gli altri." : "Li riprendi dal Cestino di Drive.",
+                             aperta: $chiede, Lastra("Sposta \(Formati.numero(n))", sotto: s == .posta ? "le riprendi per 30 giorni" : "li riprendi per 30 giorni", .rossa, id: "domanda-si") { sposta(scelti) })
             }
             .modifier(Testa(indietro: indietro, fine: fine, lavora: fermi != nil))
             .onAppear { if lista.isEmpty { lista = stanza.scrutinio.scelti } }
             .interactiveDismissDisabled(fermi != nil)
-            .alert("Non è andata a buon fine", isPresented: Binding(get: { guaio != nil }, set: { if !$0 { guaio = nil } })) { Button("OK") {} } message: { Text(guaio ?? "") }
+            .guaio("Non è andata a buon fine", $guaio)
         }
     }
 
@@ -101,7 +101,7 @@ private struct FattoServizio: View {
             Lastre(Lastra("Fine", .chiara, id: "fatto-fine", azione: chiudi), Lastra("Apri \(s.nome)", sotto: "per svuotare il Cestino") { apri(s.cestino) })
         }
         .pagina()
-        .alert("Non è andata a buon fine", isPresented: Binding(get: { guaio != nil }, set: { if !$0 { guaio = nil } })) { Button("OK") {} } message: { Text(guaio ?? "") }
+        .guaio("Non è andata a buon fine", $guaio)
         .task { try? await Task.sleep(for: .milliseconds(250)); withAnimation(fermo ? nil : .spring(response: 0.6, dampingFraction: 0.8)) { largo = true } }
     }
 }

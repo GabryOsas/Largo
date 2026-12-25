@@ -31,7 +31,7 @@ struct SchermataContatti: View {
             else if certi.count > 1 { Lastre(Lastra("Unisci \(certi.count)", sotto: "quelli con lo stesso numero o email", lavora: rubrica.lavora) { daUnire = certi }).modifier(chiede(certi)) }
         }
         .pagina("Contatti doppi", dopo: true, indietro: "Spazio", torna: { esci() })
-        .alert(rubrica.esito?.titolo ?? "", isPresented: Binding(get: { rubrica.esito != nil }, set: { if !$0 { rubrica.esito = nil } })) { Button("OK") {} } message: { Text(rubrica.esito?.testo ?? "") }
+        .avviso(rubrica.esito?.titolo ?? "", rubrica.esito?.testo ?? "", aperto: Binding(get: { rubrica.esito != nil }, set: { if !$0 { rubrica.esito = nil } }))
         .task { await rubrica.controlla() }
     }
 
@@ -41,15 +41,13 @@ struct SchermataContatti: View {
         Conferma(doppioni: d, aperta: Binding(get: { !daUnire.isEmpty && daUnire.map(\.id) == d.map(\.id) }, set: { if !$0 { daUnire = [] } })) { Task { await rubrica.unisci(d) } }
     }
 
-    /// La domanda si apre dal pulsante toccato.
     private struct Conferma: ViewModifier {
         var doppioni: [Doppione]
         @Binding var aperta: Bool
         var unisci: () -> Void
         func body(content: Content) -> some View {
-            content.confirmationDialog(doppioni.count == 1 ? "Unire \(doppioni[0].persone.count) schede di \(doppioni[0].persone[0].completo)?" : "Unire \(doppioni.count) persone?", isPresented: $aperta, titleVisibility: .visible) {
-                Button("Unisci", action: unisci)
-            } message: { Text("Resta la scheda più completa, con i recapiti delle altre. Prima Largo salva una copia della rubrica. Le note delle schede eliminate si perdono.") }
+            content.domanda(doppioni.count == 1 ? "Unire \(doppioni[0].persone.count) schede di \(doppioni[0].persone[0].completo)?" : "Unire \(doppioni.count) persone?",
+                            "Resta la scheda più completa, con i recapiti delle altre. Prima Largo salva una copia della rubrica. Le note delle schede eliminate si perdono.", aperta: $aperta, Lastra("Unisci", id: "domanda-si", azione: unisci))
         }
     }
 

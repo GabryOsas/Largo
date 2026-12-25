@@ -41,7 +41,7 @@ struct SchermataCopie: View {
         }
         .onAppear(perform: aggiorna).onChange(of: libreria.edizione) { aggiorna() }
         .fullScreenCover(item: $esito) { e in Fatto(pulizia: e.pulizia, muro: e.muro) { esito = nil; if lista.isEmpty { esci() } } }
-        .alert("Eliminazione non riuscita", isPresented: Binding(get: { guaio != nil }, set: { if !$0 { guaio = nil } })) { Button("OK") {} } message: { Text(guaio ?? "") }
+        .guaio("Eliminazione non riuscita", $guaio)
     }
 
     private func riga(_ g: Gruppo, _ si: Bool) -> some View {

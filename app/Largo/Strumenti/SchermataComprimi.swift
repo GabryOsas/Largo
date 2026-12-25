@@ -43,7 +43,7 @@ struct SchermataComprimi: View {
         .interactiveDismissDisabled(passo != nil)
         .task(id: qualita) { await libreria.pesaSubito(ids); if !Task.isCancelled { await campione() } }
         .onDisappear { lavoro?.cancel() }
-        .alert("Compressione non riuscita", isPresented: Binding(get: { guaio != nil }, set: { if !$0 { guaio = nil } })) { Button("OK") {} } message: { Text(guaio ?? "") }
+        .guaio("Compressione non riuscita", $guaio)
     }
 
     @ViewBuilder private var anteprima: some View {

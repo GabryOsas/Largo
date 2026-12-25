@@ -53,7 +53,7 @@ struct Riepilogo: View {
             .fondo { piede(segnate) }
             .modifier(Testa(titolo: titolo, dopo: titolo == Self.parola, indietro: indietro, fine: fine))
             .onAppear { if lista.isEmpty { lista = sessione?.filter { libreria.scelta($0) == .elimina } ?? libreria.cestino } }
-            .alert("Eliminazione non riuscita", isPresented: Binding(get: { guaio != nil }, set: { if !$0 { guaio = nil } })) { Button("OK") {} } message: { Text(guaio ?? "") }
+            .guaio("Eliminazione non riuscita", $guaio)
         }
     }
 

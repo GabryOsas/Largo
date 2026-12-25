@@ -32,7 +32,7 @@ private struct ConOfficina: ViewModifier {
                 guard !ids.isEmpty else { officina.fuori = true; return }
                 Task { await sgombero(); officina.lavoro = .init(attrezzo: a, video: ids) }
             }
-            .alert("Largo non può aprirlo", isPresented: $officina.fuori) { Button("OK") {} } message: { Text("Non è nella tua libreria: forse sta in un album condiviso, oppure Largo vede solo alcune foto.") }
+            .avviso("Largo non può aprirlo", "Non è nella tua libreria: forse sta in un album condiviso, oppure Largo vede solo alcune foto.", aperto: $officina.fuori)
             .fullScreenCover(item: $officina.lavoro) { l in
                 Group { switch l.attrezzo { case .comprimi: SchermataComprimi(ids: l.video); case .taglia: SchermataTaglia(id: l.video[0]) } }
             }

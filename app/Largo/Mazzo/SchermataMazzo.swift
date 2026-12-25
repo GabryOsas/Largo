@@ -63,12 +63,8 @@ struct SchermataMazzo: View {
         .onChange(of: "\(mazzo.id)-\(mazzo.indice)-\(mazzo.pronto)", initial: true) { if mazzo.pronto { mazzo.ripresa.salva() } }
         .onChange(of: libreria.edizione) { mazzo.aggiorna() }
         .onDisappear { attesa?.cancel() }
-        .alert(intero.map { $0.stessaImmagine ? "\($0.voci.count) copie della stessa foto" : "\($0.voci.count) foto simili" } ?? "", isPresented: Binding(get: { intero != nil }, set: { if !$0 { intero = nil } }), presenting: intero) { g in
-            Button("Elimina tutte e \(g.voci.count)", role: .destructive) { Vibra.elimina(); manda(.elimina) }
-            Button("Annulla", role: .cancel) {}
-        } message: { g in
-            Text(g.stessaImmagine ? "Eliminandole tutte, di questa foto non ti resta niente." : "Eliminandole tutte, di questo momento non ti resta nessuna foto.")
-        }
+        .domanda("Eliminare tutte e \(intero?.voci.count ?? 0)?", intero?.stessaImmagine == true ? "Sono copie della stessa foto: di questa non ti resta niente." : "Sono foto dello stesso momento: non te ne resta nessuna.", aperta: Binding(get: { intero != nil }, set: { if !$0 { intero = nil } }),
+                 Lastra("Elimina tutte", sotto: "si aggiungono a quelle da rivedere", .rossa, id: "domanda-si") { Vibra.elimina(); manda(.elimina) })
         .sheet(item: $info) { Informazioni(id: $0.id).presentationDetents([.medium, .large]) }
         .fullScreenCover(isPresented: $cestino, onDismiss: { mazzo.aggiorna() }) { Riepilogo() }
         .fullScreenCover(item: $comprimi) { SchermataComprimi(ids: [$0.id]) }

@@ -135,16 +135,26 @@ struct SchermataFoto: View {
         }
         .buttonStyle(Premuta())
         .accessibilityIdentifier("mese-\(f.id)")
-        // La domanda nasce dal mese toccato, non dal centro dello schermo.
-        .confirmationDialog("\(Formati.mese(f.mese.mese)) \(String(f.mese.anno)) è finito", isPresented: Binding(get: { daCapo?.id == f.id }, set: { if !$0 { daCapo = nil } }), titleVisibility: .visible) {
-            let segnate = f.voci.filter { libreria.scelta($0) == .elimina }
-            if !segnate.isEmpty { Button("Rivedi \(segnate.count == 1 ? "quella" : "le \(Formati.numero(segnate.count))") da eliminare") { guida.riepilogo = Rivedere(ids: segnate) } }
-            Button("Riguarda dall'inizio") { libreria.riapri(f.voci); apri(.mese(f.mese)) }
-        } message: { Text("Riguardandolo dall'inizio le scelte fatte su questo mese ripartono da zero. Nessuna foto viene eliminata.") }
+        .modifier(MeseFinito(f: f, aperta: Binding(get: { daCapo?.id == f.id }, set: { if !$0 { daCapo = nil } })) { apri(.mese(f.mese)) })
     }
 }
 
 // MARK: Pezzi
+
+/// Un mese già finito si può rivedere o ricominciare.
+private struct MeseFinito: ViewModifier {
+    var f: Fascia
+    @Binding var aperta: Bool
+    var ricomincia: () -> Void
+    @Environment(Libreria.self) private var libreria
+    @Environment(Navigatore.self) private var guida
+    func body(content: Content) -> some View {
+        let segnate = aperta ? f.voci.filter { libreria.scelta($0) == .elimina } : []
+        content.domanda("\(Formati.mese(f.mese.mese)) \(String(f.mese.anno)) è finito", "Riguardandolo dall'inizio le scelte fatte su questo mese ripartono da zero. Nessuna foto viene eliminata.", aperta: $aperta,
+            segnate.isEmpty ? nil : Lastra("Rivedi \(Formati.numero(segnate.count))", sotto: "da eliminare", .rossa) { guida.riepilogo = Rivedere(ids: segnate) },
+            Lastra("Riguarda", sotto: "dall'inizio", detto: "Riguarda dall'inizio") { libreria.riapri(f.voci); ricomincia() })
+    }
+}
 
 /// Le foto in fila, ognuna con la sua forma, che escono dal bordo dello schermo. Se sono poche si allargano fino a riempire la riga.
 private struct Striscione: View {

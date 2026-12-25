@@ -42,7 +42,7 @@ struct SchermataImpostazioni: View {
             Group {
                 TitoloSezione("Ricomincia", "I mesi tornano da rivedere e Largo dimentica che cosa elimini di solito. Le foto non si toccano.").voceTitolo()
                 Tasto("Dimentica tutte le scelte") { azzera = true }.voceElenco(false)
-                    .confirmationDialog("Dimenticare tutte le scelte?", isPresented: $azzera, titleVisibility: .visible) { Button("Dimentica", role: .destructive) { libreria.ricominciaDaCapo(); Stanza.dimenticaTenuti() } } message: { Text("Anche le foto segnate da eliminare tornano normali.") }
+                    .domanda("Dimenticare tutte le scelte?", "I mesi tornano da rivedere. Anche le foto segnate da eliminare tornano normali.", aperta: $azzera, Lastra("Dimentica") { libreria.ricominciaDaCapo(); Stanza.dimenticaTenuti() })
                 Text("Le tue foto non lasciano mai l'iPhone. Largo usa la rete per scaricare i tuoi originali da iCloud e, se li colleghi, per Gmail e Drive.").didascalia().fixedSize(horizontal: false, vertical: true).voceElenco(false)
             }
         }
@@ -53,7 +53,7 @@ struct SchermataImpostazioni: View {
             await Promemoria.aggiorna(libreria)
         } }
         .onChange(of: prefs.oraPromemoria) { Task { await Promemoria.aggiorna(libreria) } }
-        .alert("Notifiche disattivate", isPresented: $negate) { Button("Apri Impostazioni") { if let u = URL(string: UIApplication.openNotificationSettingsURLString) { apri(u) } }; Button("Annulla", role: .cancel) {} } message: { Text("Consentile in Impostazioni per ricevere il promemoria.") }
+        .domanda("Notifiche disattivate", "Consentile in Impostazioni per ricevere il promemoria.", aperta: $negate, Lastra("Impostazioni", detto: "Apri Impostazioni") { if let u = URL(string: UIApplication.openNotificationSettingsURLString) { apri(u) } })
     }
 
     private func scelta<V: Hashable>(_ t: String, _ v: Binding<V>, _ voci: [(V, String)]) -> some View {

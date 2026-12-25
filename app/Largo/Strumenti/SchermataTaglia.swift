@@ -43,8 +43,8 @@ struct SchermataTaglia: View {
         .pagina("Taglia", indietro: lavora ? nil : "Chiudi", id: "taglia-chiudi", torna: { esci() })
         .task { await prepara() }
         .onDisappear { lettore.pause() }
-        .alert("Non riuscito", isPresented: Binding(get: { guaio != nil }, set: { if !$0 { guaio = nil } })) { Button("OK") {} } message: { Text(guaio ?? "") }
-        .alert("Video accorciato", isPresented: Binding(get: { recuperati != nil }, set: { if !$0 { recuperati = nil } })) { Button("OK") { esci() } } message: { Text("\(Formati.byte(recuperati ?? 0)) in meno, appena svuoti Eliminati di recente.") }
+        .guaio("Non riuscito", $guaio)
+        .avviso("Video accorciato", "\(Formati.byte(recuperati ?? 0)) in meno, appena svuoti Eliminati di recente.", aperto: Binding(get: { recuperati != nil }, set: { if !$0 { recuperati = nil } })) { esci() }
     }
 
     /// Minuti, secondi e decimi.

@@ -38,6 +38,7 @@ section { padding: var(--aria) var(--lato); }
 .lastra b { display: block; height: 42px; font: 900 62px/42px Anybody, "Arial Black", sans-serif; text-transform: uppercase; white-space: pre; transform-origin: 0 0; }
 .lastra span { font-size: 16px; font-weight: 600; line-height: 20px; white-space: nowrap; }
 .lastra.rossa { background: var(--via); color: #fff; }
+.lastra.rossa b { color: var(--cielo); }
 .lastra.chiara { background: var(--due); color: var(--inchiostro); }
 [hidden] { display: none !important; }
 
@@ -53,16 +54,16 @@ section { padding: var(--aria) var(--lato); }
 .dice p { font-size: clamp(18px, 1.55vw, 23px); line-height: 1.42; max-width: 29em; text-wrap: balance; }
 .fatti { display: flex; flex-wrap: wrap; gap: 4px 28px; font-size: 16px; font-weight: 700; }
 .installa-qui { grid-area: installa; align-self: end; padding-left: var(--lato); }
-.prova { grid-area: prova; position: relative; z-index: 1; margin: 0 var(--lato) 0 0; touch-action: pan-y; }
+.prova { grid-area: prova; position: relative; z-index: 1; overflow: hidden; touch-action: pan-y; }
 .comandi { grid-area: comandi; position: relative; z-index: 3; }
-.mazzo { position: absolute; inset: 14px 0 0; cursor: grab; }
+.mazzo { position: absolute; inset: 4px var(--lato) 0 0; cursor: grab; }
 .mazzo:active { cursor: grabbing; }
-.mazzo li { position: absolute; inset: 0; border-radius: 10px; overflow: hidden; background: var(--due); transform-origin: 50% 0; will-change: transform; user-select: none; -webkit-user-select: none; }
-.mazzo li:nth-child(1) { z-index: 9; } .mazzo li:nth-child(2) { z-index: 8; } .mazzo li:nth-child(n + 3) { visibility: hidden; }
+.mazzo li { position: absolute; inset: 0; border-radius: 10px; overflow: hidden; background: var(--due); z-index: 1; will-change: transform; user-select: none; -webkit-user-select: none; }
+.mazzo li:nth-child(n + 2) { visibility: hidden; }
 .mazzo img { height: 100%; object-fit: cover; object-position: 50% 62%; }
 .mazzo img, .sms { pointer-events: none; }
 .mazzo .targa { position: absolute; left: 14px; bottom: 14px; }
-.invito { position: absolute; right: 14px; top: 28px; z-index: 40; pointer-events: none; transition: opacity .2s; }
+.invito { position: absolute; right: calc(var(--lato) + 14px); top: 18px; z-index: 40; pointer-events: none; transition: opacity .2s; }
 .sms { display: grid; align-content: start; gap: 12px; height: 100%; padding: 40px 28px; background: #fff; font-size: 19px; line-height: 1.4; }
 .sms b { font-size: 32px; line-height: 1.2; }
 .sms span { padding: 14px 18px; background: #e9ebef; }
@@ -75,7 +76,7 @@ section { padding: var(--aria) var(--lato); }
 .lastre .lastra { flex: none; width: 62%; }
 .lastre #tieni { width: 38%; padding-right: var(--lato); box-shadow: inset 2px 0 var(--cielo); }
 .lastre #ancora { width: 100%; padding-right: var(--lato); }
-.fine { position: absolute; inset: 0; display: grid; align-content: center; gap: 26px; }
+.fine { position: absolute; inset: 0 var(--lato) 0 0; display: grid; align-content: center; gap: 26px; }
 .fine strong { display: block; height: 96px; font: 900 142px/96px Anybody, "Arial Black", sans-serif; white-space: pre; transform-origin: 0 0; }
 .fine p { font-size: clamp(18px, 1.55vw, 23px); line-height: 1.42; }
 
@@ -164,10 +165,11 @@ footer p { margin-top: 10px; font-size: 15px; }
   .fatti { font-size: 15px; gap: 2px 20px; }
   .installa-qui { align-self: stretch; }
   .lastra { height: 92px; padding: 0 20px; gap: 9px; } .lastra b { height: 34px; font-size: 50.4px; line-height: 34px; } .lastra span { font-size: 14px; line-height: 18px; }
-  .prova { margin: 26px var(--lato) 0; height: min(114vw, 520px); }
+  .prova { margin-top: 12px; height: min(114vw, 520px); }
+  .mazzo, .fine { inset: 0 var(--lato); }
   .fila { margin: 0 var(--lato); font-size: 15px; grid-template-columns: auto 1fr auto; }
   .fine strong { height: 60px; font-size: 88.9px; line-height: 60px; }
-  .invito { right: 12px; top: 26px; }
+  .invito { right: calc(var(--lato) + 12px); top: 12px; }
 }
 @media (max-width: 640px) {
   .tre, .trova .tre { grid-template-columns: minmax(0, 1fr); }

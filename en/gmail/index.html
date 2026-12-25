@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Connect Gmail and Google Drive to Largo, step by step</title>
-<meta name="description" content="How to create, for free, the personal Google code Largo needs to clean Gmail and Google Drive from your iPhone. Five steps, no credit card.">
+<meta name="description" content="How to make, for free, the personal Google code Largo needs to clean Gmail and Google Drive from your iPhone. Five steps, no credit card.">
 <link rel="canonical" href="https://gabryosas.github.io/Largo/en/gmail/">
 <link rel="alternate" hreflang="it" href="https://gabryosas.github.io/Largo/gmail/">
 <link rel="alternate" hreflang="en" href="https://gabryosas.github.io/Largo/en/gmail/">
@@ -14,37 +14,31 @@
 <meta property="og:locale:alternate" content="it_IT">
 <meta property="og:site_name" content="Largo">
 <meta property="og:title" content="Connect Gmail and Google Drive to Largo, step by step">
-<meta property="og:description" content="How to create, for free, the personal Google code Largo needs to clean Gmail and Google Drive from your iPhone. Five steps, no credit card.">
+<meta property="og:description" content="How to make, for free, the personal Google code Largo needs to clean Gmail and Google Drive from your iPhone. Five steps, no credit card.">
 <meta property="og:url" content="https://gabryosas.github.io/Largo/en/gmail/">
 <meta property="og:image" content="https://gabryosas.github.io/Largo/condividi.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The word Largo growing wider next to five photos">
+<meta property="og:image:alt" content="Largo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#a9c6de">
 <link rel="icon" href="../../icona.png">
 <link rel="apple-touch-icon" href="../../icona.png">
 <link rel="preload" href="../../anybody.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../stile.css">
-<script type="module" src="../../sito.js"></script>
 </head>
 <body>
 <a class="salta" href="#passi">Skip to the steps</a>
-<nav class="cima" aria-label="Main"><a href="../">Largo</a><a href="../#installa">Install</a><a href="https://github.com/GabryOsas/Largo">GitHub</a><a href="../../gmail/" hreflang="it" lang="it">Italiano</a></nav>
-<main><section class="guida"><div class="stretta"><div class="testa"><h1><span class="parola" data-forma="88"><span>Gmail and Drive</span></span><span class="frase">You need a Google code of your own. It is free, you make it once from a computer, and it never asks for a card.</span></h1></div>
-<ol class="numeri" id="passi">
-<li><div><h3>Create the project</h3><p>Sign in with <strong>the same Google account you want to clean</strong> and open <a href="https://console.cloud.google.com/auth/overview/personal">the personal projects page</a>. Choose a new project and the iOS type.</p></div></li>
-<li><div><h3>Enter the Bundle ID</h3><p><code>com.gabryosas.largo</code></p><p>Leave App Store ID and Team ID empty, and App Check off. Read Google's terms and, if you agree, continue.</p></div></li>
-<li><div><h3>Copy the client ID</h3><p>It ends with <code>.apps.googleusercontent.com</code>. Send it to your iPhone however you like: it is not a password.</p></div></li>
-<li><div><h3>Turn on the two services</h3><p>With the same project selected at the top, press Enable on the page for <a href="https://console.cloud.google.com/apis/library/gmail.googleapis.com">Gmail API</a> and on the one for <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com">Google Drive API</a>. You do not need billing: leave it off.</p></div></li>
-<li><div><h3>Connect Largo</h3><p>In the app open Spazio, then Gmail. Paste the code, tap Continua and then Collega Gmail. On Google's page leave the permission ticked. Do the same for Drive: the code is already there.</p></div></li>
-</ol>
-<div class="nota">
-<div><h2>What Largo can do</h2><p>It reads the sender, subject, date and size of your emails, never the text. In Drive it reads names, sizes and dates. It moves things to the Trash, where you can get them back for 30 days, and it cannot delete emails forever.</p></div>
-<div><h2>What it never touches</h2><p>Emails that are important, starred or labelled by you, purchases, bookings, anything from the last 30 days, and anything from people you have written to.</p></div>
-<div><h2>To undo it</h2><p>Tap Scollega inside Largo, or remove the permission from <a href="https://myaccount.google.com/connections">your Google account's connections</a>.</p></div>
-</div></div></section></main>
-<a class="fondo nero" href="../#installa" aria-label="Make room: install the app"><span class="parola"><span>Make room</span></span></a>
-<footer class="nero"><a href="../">Back to Largo</a><a href="https://github.com/GabryOsas/Largo/issues">Report a problem</a></footer>
+<header class="cima"><div class="largo">
+<a class="logo" href="../"><img src="../../icona.png" width="36" height="36" alt="">Largo</a>
+<nav aria-label="Main"><a href="../#trova">What it finds</a><a href="../#come">How it works</a><a href="../#installa">How to install</a><a href="../#domande">Questions</a></nav>
+<a class="lingua" href="../../gmail/" hreflang="it" lang="it">Italiano</a><a class="tasto piccolo" href="../#installa">Install</a>
+</div></header>
+<main>
+<section class="titolo"><div class="largo"><h1>Connect Gmail and Drive</h1><p>You need a Google code of your own. It is free, you make it once from a computer, and it never asks for a card.</p></div></section>
+<section class="installa guida"><div class="largo"><ol class="passi" id="passi"><li><div><h2>Create the project</h2><p>Sign in with <strong>the same Google account you want to clean</strong>. Choose a new project and the iOS type.</p><div class="tasti"><a class="tasto" href="https://console.cloud.google.com/auth/overview/personal">Open the projects page</a></div></div></li><li><div><h2>Enter the Bundle ID</h2><p><code>com.gabryosas.largo</code>Leave App Store ID and Team ID empty, and App Check off. Read Google's terms and, if you agree, continue.</p></div></li><li><div><h2>Copy the client ID</h2><p>It ends with <b>.apps.googleusercontent.com</b>. Send it to your iPhone however you like: it is not a password.</p></div></li><li><div><h2>Turn on the two services</h2><p>With the same project selected at the top, press Enable on both pages. You do not need billing: leave it off.</p><div class="tasti"><a class="tasto" href="https://console.cloud.google.com/apis/library/gmail.googleapis.com">Open Gmail API</a><a class="tasto" href="https://console.cloud.google.com/apis/library/drive.googleapis.com">Open Google Drive API</a></div></div></li><li><div><h2>Connect Largo</h2><p>In the app open Spazio, then Gmail. Paste the code, tap Continua and then Collega Gmail. On Google's page leave the permission ticked. Do the same for Drive: the code is already there.</p></div></li></ol></div></section>
+<section class="gratis"><div class="largo"><ul class="tre due"><li><h2>What Largo can do</h2><p>It reads the sender, subject, date and size of your emails, never the text. In Drive it reads names, sizes and dates. It moves things to the Trash, where you can get them back for 30 days, and it cannot delete emails forever.</p></li><li><h2>What it never touches</h2><p>Emails that are important, starred or labelled by you, purchases, bookings, anything from the last 30 days, and anything from people you have written to.</p></li><li><h2>To undo it</h2><p>Tap Scollega inside Largo, or remove the permission from <a href="https://myaccount.google.com/connections">your Google account's connections</a>.</p></li><li><h2>If access drops every 7 days</h2><p>Google disconnects projects that are still in testing. Open the <a href="https://console.cloud.google.com/auth/audience">Audience page of your project</a> and press Publish app, or follow the steps again: a personal project does not have this limit.</p></li></ul></div></section>
+</main>
+<footer><div class="largo"><a class="logo" href="../"><img src="../../icona.png" width="36" height="36" alt="">Largo</a><nav><a href="https://github.com/GabryOsas/Largo">Code on GitHub</a><a href="https://github.com/GabryOsas/Largo/issues">Report a problem</a><a href="../gmail/">Connect Gmail and Drive</a></nav><p>Made by <a href="https://github.com/GabryOsas">GabryOsas</a>. Sample photos from Unsplash, typeface Anybody.</p></div></footer>
 </body>
 </html>

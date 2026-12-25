@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Largo: libera spazio su iPhone, gratis e senza abbonamento</title>
 <meta name="description" content="App gratuita e a codice aperto per iPhone. Trova foto doppie, scatti simili, video pesanti, vecchia posta di Gmail e file di Drive. Decidi tu che cosa eliminare.">
 <link rel="canonical" href="https://gabryosas.github.io/Largo/">
@@ -19,7 +19,7 @@
 <meta property="og:image" content="https://gabryosas.github.io/Largo/condividi.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="La parola Largo che si allarga accanto a cinque foto">
+<meta property="og:image:alt" content="Largo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#a9c6de">
 <link rel="icon" href="icona.png">
@@ -27,66 +27,48 @@
 <link rel="preload" href="anybody.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="stile.css">
 <script type="module" src="sito.js"></script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Largo", "alternateName": "Fai largo", "description": "App gratuita e a codice aperto per iPhone. Trova foto doppie, scatti simili, video pesanti, vecchia posta di Gmail e file di Drive. Decidi tu che cosa eliminare.", "url": "https://gabryosas.github.io/Largo/", "image": "https://gabryosas.github.io/Largo/icona.png", "screenshot": "https://gabryosas.github.io/Largo/img/doppioni.webp", "applicationCategory": "UtilitiesApplication", "operatingSystem": "iOS 27", "inLanguage": "it", "softwareVersion": "2.0", "downloadUrl": "https://github.com/GabryOsas/Largo/releases/latest/download/Largo.ipa", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@type": "Person", "name": "GabryOsas", "url": "https://github.com/GabryOsas"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Largo", "alternateName": "Fai largo", "description": "App gratuita e a codice aperto per iPhone. Trova foto doppie, scatti simili, video pesanti, vecchia posta di Gmail e file di Drive. Decidi tu che cosa eliminare.", "url": "https://gabryosas.github.io/Largo/", "image": "https://gabryosas.github.io/Largo/icona.png", "screenshot": "https://gabryosas.github.io/Largo/img/scegli.webp", "applicationCategory": "UtilitiesApplication", "operatingSystem": "iOS 27", "inLanguage": "it", "softwareVersion": "2.0", "downloadUrl": "https://github.com/GabryOsas/Largo/releases/latest/download/Largo.ipa", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@type": "Person", "name": "GabryOsas", "url": "https://github.com/GabryOsas"}}</script>
 </head>
 <body>
 <a class="salta" href="#trova">Vai al contenuto</a>
+<header class="cima"><div class="largo">
+<a class="logo" href="./"><img src="icona.png" width="36" height="36" alt="">Largo</a>
+<nav aria-label="Principale"><a href="#trova">Che cosa trova</a><a href="#come">Come funziona</a><a href="#installa">Come si installa</a><a href="#domande">Domande</a></nav>
+<a class="lingua" href="en/" hreflang="en" lang="en">English</a><a class="tasto piccolo" href="#installa">Installa</a>
+</div></header>
 <main>
-<div class="apertura">
-<nav class="cima" aria-label="Principale"><a href="./">Largo</a><a href="#installa">Installa</a><a href="gmail/">Gmail e Drive</a><a href="https://github.com/GabryOsas/Largo">GitHub</a><a href="en/" hreflang="en" lang="en">English</a></nav>
-<div class="intro"><h1>Libera spazio sull'iPhone. Gratis, senza abbonamento.</h1><a class="pulsante" href="#installa">Installa Largo</a></div>
-<div class="scena"><div class="largo" aria-hidden="true"><span class="parola"><span>Lar</span></span><span class="parola"><span>Go</span></span></div>
-<ul class="pila" aria-label="Foto da decidere"><li class="foto" data-kb="3100" data-dice="Venuta mossa."><img src="img/mossa.webp" alt="Due palme, foto mossa"></li><li class="foto larga" data-kb="3400" data-dice="Quasi uguale alla prossima."><img src="img/quasi.webp" alt="Le stesse palme, quasi uguale"></li><li class="foto" data-kb="3300" data-dice="La più nitida."><img src="img/nitida.webp" alt="Le stesse palme, nitide"></li><li class="foto larga" data-kb="410" data-dice="Un codice già usato."><div class="schermo"><b>Messaggi</b><span>Il tuo codice di verifica è 482913</span><span>Scade fra 10 minuti</span></div></li><li class="foto" data-kb="2800" data-dice="Un tramonto."><img src="img/tramonto.webp" alt="Un campo al tramonto"></li></ul></div>
-<div class="stato"><p id="stato" aria-live="polite">Provala: elimina o tieni.</p><button id="annulla" type="button" disabled>Indietro</button></div>
-<div class="comandi"><button id="elimina" class="elimina prova" type="button"><span class="parola" data-forma="100"><span>Elimina</span></span></button><button id="tieni" class="tieni prova" type="button"><span class="parola" data-forma="100"><span>Tieni</span></span></button><button id="rifai" class="rifai dopo" type="button" hidden><span class="parola" data-forma="100"><span>Rifai</span></span></button><a class="tieni dopo" href="#installa" hidden><span class="parola" data-forma="100"><span>Installa</span></span></a></div>
-</div>
-
-<section id="trova" class="trova"><div><div class="testa"><h2><span class="parola" data-forma="88"><span>Trova</span></span></h2><p class="frase">Quello che occupa spazio e non ti serve più, una cosa per volta.</p></div>
-<ul class="righe"><li class="attiva"><button class="riga" type="button" aria-expanded="true"><span class="parola" data-forma="88"><span>Doppioni</span></span><span>Le copie identiche. Ne resta sempre una.</span></button><img src="img/doppioni.webp" width="780" height="1696" alt="Largo sull'iPhone: Doppioni"></li>
-<li><button class="riga" type="button" aria-expanded="false"><span class="parola" data-forma="88"><span>Simili</span></span><span>Gli scatti quasi uguali. Largo consiglia il più nitido.</span></button><img src="img/simili.webp" width="780" height="1696" alt="Largo sull'iPhone: Simili" loading="lazy"></li>
-<li><button class="riga" type="button" aria-expanded="false"><span class="parola" data-forma="88"><span>Video</span></span><span>I più pesanti in cima. Li elimini, li accorci o li comprimi.</span></button><img src="img/video.webp" width="780" height="1696" alt="Largo sull'iPhone: Video" loading="lazy"></li>
-<li><button class="riga" type="button" aria-expanded="false"><span class="parola" data-forma="88"><span>Screenshot</span></span><span>Codici usati, biglietti passati, offerte finite: li legge e li mette insieme.</span></button><img src="img/screenshot.webp" width="780" height="1696" alt="Largo sull'iPhone: Screenshot" loading="lazy"></li>
-<li><button class="riga" type="button" aria-expanded="false"><span class="parola" data-forma="88"><span>Gmail</span></span><span>Tutte le mail di un mittente in una riga, con quanto pesano.</span></button><img src="img/gmail.webp" width="780" height="1696" alt="Largo sull'iPhone: Gmail" loading="lazy"></li>
-<li><button class="riga" type="button" aria-expanded="false"><span class="parola" data-forma="88"><span>Drive</span></span><span>File doppi, grandi o mai aperti.</span></button><img src="img/drive.webp" width="780" height="1696" alt="Largo sull'iPhone: Drive" loading="lazy"></li>
-<li><button class="riga" type="button" aria-expanded="false"><span class="parola" data-forma="88"><span>File</span></span><span>Le cartelle che scegli tu, anche su iCloud Drive.</span></button><img src="img/file.webp" width="780" height="1696" alt="Largo sull'iPhone: File" loading="lazy"></li>
-<li><button class="riga" type="button" aria-expanded="false"><span class="parola" data-forma="88"><span>Contatti</span></span><span>Le schede ripetute diventano una, con tutti i numeri.</span></button><img src="img/contatti.webp" width="780" height="1696" alt="Largo sull'iPhone: Contatti" loading="lazy"></li>
-</ul></div></section>
-
-<section class="nero"><div class="testa"><h2><span class="parola" data-forma="88"><span>Decidi</span></span></h2><p class="frase">Niente sparisce senza il tuo sì.</p></div>
-<ol class="passi">
-<li><div><h3>Scorri</h3><p>A sinistra elimini, a destra tieni. Oppure tocchi le due parole in basso.</p></div><img src="img/scegli.webp" width="780" height="1696" loading="lazy" alt="Una foto trascinata verso sinistra, con la parola Elimina"></li>
-<li><div><h3>Rivedi</h3><p>Le foto con il segno rosso stanno per andare via. Ne tocchi una e resta. Se cambi idea su tutte, un tasto le lascia dove sono.</p></div><img class="alto" src="img/rivedi.webp" width="780" height="1696" loading="lazy" alt="Il riepilogo delle foto da eliminare"></li>
-<li><div><h3>Conferma</h3><p>iOS te lo chiede un'ultima volta. Poi le foto restano 30 giorni in Eliminati di recente.</p></div><img class="alto" src="img/conferma.webp" width="780" height="1696" loading="lazy" alt="Quanto spazio è stato liberato e come svuotare Eliminati di recente"></li>
-</ol></section>
-
-<section class="gratis"><h2><span class="parola"><span>Gratis</span></span></h2>
-<div class="colonne">
-<div><h3>Non c'è niente da comprare</h3><p>Nessun abbonamento, nessuna prova di tre giorni, nessuna pubblicità. Tutte le funzioni sono aperte dal primo avvio.</p></div>
-<div><h3>Le foto restano sull'iPhone</h3><p>Largo non ha un server e non ti chiede di registrarti. Se colleghi Gmail o Drive, l'app parla direttamente con Google.</p></div>
-<div><h3>Il codice è pubblico</h3><p>Chiunque può leggere che cosa fa, segnalare un errore o cambiarla. È tutto <a href="https://github.com/GabryOsas/Largo">su GitHub</a>.</p></div>
+<section class="eroe"><div class="largo">
+<div class="dice"><h1>Libera spazio sull&#x27;iPhone</h1><p>Largo trova foto doppie, video pesanti e posta vecchia. Tu scorri e scegli: a sinistra elimini, a destra tieni.</p>
+<div class="tasti"><a class="tasto" href="#installa">Installa Largo</a><a class="tasto chiaro" href="#come">Guarda come funziona</a></div>
+<ul class="fatti"><li>Gratis, senza abbonamento</li><li>Senza pubblicità</li><li>Per iPhone con iOS 27</li></ul></div>
+<div class="telefono prova" id="prova" role="group" aria-label="Prova Largo" data-t='{&quot;di&quot;: &quot;Foto {n} di {t}&quot;, &quot;nessuna&quot;: &quot;Niente da eliminare&quot;, &quot;una&quot;: &quot;1 da eliminare&quot;, &quot;tante&quot;: &quot;{n} da eliminare&quot;, &quot;fine&quot;: &quot;{p} da eliminare&quot;, &quot;fineNiente&quot;: &quot;Le hai tenute tutte&quot;, &quot;fatto&quot;: &quot;Fatto&quot;}'>
+<div class="schermo">
+<div class="stato"><b id="conto">Foto 1 di 4</b><span id="scelte">Provala qui</span></div>
+<ul class="mazzo"><li data-kb="3100" class=ora><img src="img/prova-mossa.webp" width="660" height="880" alt="Un furgone, foto mossa" draggable="false"><span class="nota">Venuta mossa, 3,1 MB</span><span class="segno via">Elimina</span><span class="segno tieni">Tieni</span></li><li data-kb="3400"><img src="img/prova-mongolfiera.webp" width="660" height="880" alt="Una mongolfiera sopra le palme" draggable="false"><span class="nota">Una sola, nitida, 3,4 MB</span><span class="segno via">Elimina</span><span class="segno tieni">Tieni</span></li><li data-kb="1900"><div class="sms"><b>Messaggi</b><span>Il tuo codice di verifica è 482913</span><span>Scade tra 10 minuti</span></div><span class="nota">Un codice già usato, 1,9 MB</span><span class="segno via">Elimina</span><span class="segno tieni">Tieni</span></li><li data-kb="2900"><img src="img/prova-pontile.webp" width="660" height="880" alt="Un pontile sul mare" draggable="false"><span class="nota">Una sola, nitida, 2,9 MB</span><span class="segno via">Elimina</span><span class="segno tieni">Tieni</span></li></ul>
+<div class="fine" hidden><strong></strong><p>Nell&#x27;app adesso rivedi le foto scelte e confermi. Prima non si elimina niente.</p><button type="button" class="tasto chiaro" id="ancora">Ricomincia</button></div>
+<div class="gesti"><button type="button" class="tasto chiaro" id="indietro" disabled>Indietro</button><button type="button" class="lastra rossa" id="via">Elimina</button><button type="button" class="lastra" id="tieni">Tieni</button></div>
+</div></div>
 </div></section>
 
-<section id="installa" class="installa"><div><div class="testa"><h2><span class="parola" data-forma="88"><span>Installa</span></span></h2><p class="frase">Si fa dal computer, in una decina di minuti.</p></div>
-<div class="serve"><div><h3>Che cosa serve</h3><p>Un iPhone con iOS 27, il cavo, un computer con Windows, macOS o Linux e il tuo Apple ID, anche gratuito.</p></div>
-<div><h3>Dura sette giorni</h3><p>È il limite di Apple per chi installa con un Apple ID gratuito. Quando l'app non si apre più, ripeti gli ultimi due passi: la installi sopra e le tue scelte restano.</p></div>
-<div><h3>Perché non è sull'App Store</h3><p>Apple chiede 99 dollari l'anno a chi pubblica. Largo non incassa niente.</p></div></div></div>
-<ol class="numeri">
-<li><div><h3>Prendi iloader</h3><p>È il programma, gratuito, che mette l'app sull'iPhone. Scaricalo solo da <a href="https://iloader.app">iloader.app</a>. Su Windows serve anche <a href="https://apple.co/ms">iTunes</a>.</p></div></li>
-<li><div><h3>Scarica Largo</h3><p>È un file che si chiama Largo.ipa. Salvalo sul computer, senza aprirlo.</p><a class="pulsante" href="https://github.com/GabryOsas/Largo/releases/latest/download/Largo.ipa">Scarica Largo.ipa</a></div></li>
-<li><div><h3>Collega l'iPhone</h3><p>Usa il cavo e tocca Autorizza sul telefono. Poi apri iloader ed entra con il tuo Apple ID.</p></div></li>
-<li><div><h3>Installa il file</h3><p>In iloader premi Importa IPA e scegli Largo.ipa.</p></div></li>
-<li><div><h3>Autorizza l'app</h3><p>Sull'iPhone apri Impostazioni, Generali, VPN e gestione dispositivi: tocca il tuo Apple ID e autorizza. Se iOS lo chiede, accendi anche Modalità sviluppatore in Privacy e sicurezza.</p></div></li>
-</ol></section>
+<section id="trova" class="trova"><div class="largo"><div class="capo"><h2>Che cosa trova</h2><p>Ogni cosa ha scritto accanto quanto pesa, così parti da quello che occupa di più.</p></div>
+<ul class="carte"><li><img src="img/t-simili.webp" width="780" height="600" loading="lazy" alt="Foto simili raggruppate, con la spunta su quelle da eliminare"><h3>Foto doppie e simili</h3><p>Le copie identiche e gli scatti quasi uguali. Di ogni gruppo resta sempre almeno una foto.</p></li><li><img src="img/t-video.webp" width="780" height="600" loading="lazy" alt="I video in ordine di peso"><h3>Video pesanti</h3><p>I più grandi in cima. Li elimini, li accorci o li comprimi.</p></li><li><img src="img/t-screenshot.webp" width="780" height="600" loading="lazy" alt="Gli screenshot che non servono più"><h3>Screenshot scaduti</h3><p>Codici già usati, biglietti passati, offerte finite: Largo li legge e li mette insieme.</p></li><li><img src="img/t-gmail.webp" width="780" height="600" loading="lazy" alt="I mittenti di Gmail con il numero di mail e il peso"><h3>Posta di Gmail</h3><p>Tutte le mail di un mittente in una riga sola. Vanno nel Cestino, da dove le riprendi.</p></li><li><img src="img/t-drive.webp" width="780" height="600" loading="lazy" alt="I file di Drive in ordine di peso"><h3>File e Google Drive</h3><p>I documenti doppi, grandi o mai aperti, anche nelle cartelle di iCloud Drive.</p></li><li><img src="img/t-contatti.webp" width="780" height="600" loading="lazy" alt="Le schede ripetute di un contatto"><h3>Contatti ripetuti</h3><p>Le schede della stessa persona diventano una sola, con tutti i numeri.</p></li></ul></div></section>
 
-<section class="domande"><div class="testa"><h2><span class="parola" data-forma="88"><span>Domande</span></span></h2></div><div>
-<details><summary>Quanto spazio recupero?</summary><p>Dipende da che cosa decidi di eliminare: Largo ti dice quanto pesa ogni cosa prima che tu scelga.</p><p>Le foto eliminate restano 30 giorni in Eliminati di recente. Lo spazio torna libero quando svuoti quell'album, e Largo ti spiega come.</p></details>
-<details><summary>Perché Gmail e Drive chiedono un codice?</summary><p>Google lascia leggere la posta solo alle app con un progetto registrato. Quello personale è gratuito, ma funziona solo con l'account di chi lo crea: per questo ognuno usa il suo. <a href="gmail/">Ecco come si crea</a>, ci vogliono circa dieci minuti.</p><p>Se non ti interessa, il resto di Largo funziona senza.</p></details>
-<details><summary>Pulisce anche WhatsApp?</summary><p>No. iOS non lascia toccare a un'app i dati delle altre. Largo ti mostra dove farlo dentro WhatsApp, Telegram, Safari e Messaggi.</p></details>
-<details><summary>E se elimino la foto sbagliata?</summary><p>Mentre scorri c'è Indietro. Prima di confermare rivedi tutto. Dopo, la foto resta 30 giorni in Eliminati di recente dell'app Foto.</p></details>
-<details><summary>C'è per Android?</summary><p>No. Serve un iPhone con iOS 27.</p></details>
+<section id="come" class="come"><div class="largo"><div class="capo"><h2>Come funziona</h2><p>Niente si elimina senza la tua conferma.</p></div>
+<ol class="tre"><li><h3>Scorri</h3><p>Una foto alla volta. A sinistra elimini, a destra tieni. Ci sono anche i due tasti, e Indietro se cambi idea.</p><div class="telefono"><img src="img/scegli.webp" width="780" height="1696" loading="lazy" alt="Una foto trascinata verso sinistra, con la scritta Elimina"></div></li><li><h3>Rivedi</h3><p>Prima di eliminare vedi tutte le foto scelte e quanto pesano. Ne tocchi una e resta.</p><div class="telefono"><img src="img/rivedi.webp" width="780" height="1696" loading="lazy" alt="Il riepilogo delle foto da eliminare"></div></li><li><h3>Conferma</h3><p>iOS te lo chiede un&#x27;ultima volta. Poi le foto restano 30 giorni in Eliminati di recente.</p><div class="telefono"><img src="img/conferma.webp" width="780" height="1696" loading="lazy" alt="Quanto spazio è stato liberato e come svuotare Eliminati di recente"></div></li></ol></div></section>
+
+<section class="gratis"><div class="largo"><div class="capo"><h2>Gratis e a codice aperto</h2></div>
+<ul class="tre"><li><h3>Non c&#x27;è niente da comprare</h3><p>Nessun abbonamento, nessuna prova di tre giorni, nessuna pubblicità. Tutte le funzioni sono aperte dal primo avvio.</p></li><li><h3>Le foto restano sull&#x27;iPhone</h3><p>Largo non ha un server e non ti chiede di registrarti. Se colleghi Gmail o Drive, l'app parla direttamente con Google.</p></li><li><h3>Il codice è pubblico</h3><p>Chiunque può leggere che cosa fa, segnalare un errore o cambiarla. È tutto <a href="https://github.com/GabryOsas/Largo">su GitHub</a>.</p></li></ul></div></section>
+
+<section id="installa" class="installa"><div class="largo">
+<div class="lato"><div class="capo"><h2>Come si installa</h2><p>Largo non è sull&#x27;App Store: si installa dal computer, in circa 10 minuti.</p></div>
+<p class="telefonino">Sei sul telefono? Apri questa pagina dal computer: <b>gabryosas.github.io/Largo</b></p>
+<h3>Che cosa ti serve</h3><ul class="cose"><li>Un iPhone con iOS 27 e il suo cavo</li><li>Un computer con Windows, macOS o Linux</li><li>Il tuo Apple ID, anche gratuito</li></ul></div>
+<div><ol class="passi"><li><div><h3>Scarica iloader</h3><p>È il programma gratuito che mette l'app sull'iPhone. Prendilo solo dal suo sito. Su Windows serve anche <a href="https://apple.co/ms">iTunes</a>.</p><a class="tasto" href="https://iloader.app">Apri iloader.app</a></div></li><li><div><h3>Scarica Largo</h3><p>È un file che si chiama Largo.ipa. Salvalo sul computer, senza aprirlo.</p><a class="tasto" href="https://github.com/GabryOsas/Largo/releases/latest/download/Largo.ipa">Scarica Largo.ipa</a></div></li><li><div><h3>Collega l&#x27;iPhone</h3><p>Usa il cavo e tocca Autorizza sul telefono. Poi apri iloader ed entra con il tuo Apple ID.</p></div></li><li><div><h3>Installa il file</h3><p>In iloader premi Importa IPA e scegli Largo.ipa.</p></div></li><li><div><h3>Autorizza l&#x27;app</h3><p>Sull'iPhone apri Impostazioni, Generali, VPN e gestione dispositivi, tocca il tuo Apple ID e autorizza. Se iOS lo chiede, accendi anche Modalità sviluppatore in Privacy e sicurezza.</p></div></li></ol><div class="note"><div><h3>Ogni 7 giorni va reinstallata</h3><p>È il limite di Apple per chi usa un Apple ID gratuito. Quando l&#x27;app non si apre più, rifai gli ultimi due passi: le tue scelte restano.</p></div><div><h3>Perché non è sull&#x27;App Store</h3><p>Apple chiede 99 dollari l&#x27;anno a chi pubblica. Largo non incassa niente.</p></div></div></div>
 </div></section>
+
+<section id="domande" class="domande"><div class="largo"><div class="capo"><h2>Domande</h2></div>
+<div><details><summary>Quanto spazio recupero?</summary><p>Dipende da che cosa decidi di eliminare: Largo ti dice quanto pesa ogni cosa prima che tu scelga.</p><p>Le foto eliminate restano 30 giorni in Eliminati di recente. Lo spazio torna libero quando svuoti quell'album, e Largo ti spiega come.</p></details><details><summary>E se elimino la foto sbagliata?</summary><p>Mentre scorri c'è Indietro. Prima di confermare rivedi tutto. Dopo, la foto resta 30 giorni in Eliminati di recente dell'app Foto.</p></details><details><summary>Perché Gmail e Drive chiedono un codice?</summary><p>Google lascia leggere la posta solo alle app con un progetto registrato. Quello personale è gratuito, ma funziona solo con l'account di chi lo crea: per questo ognuno usa il suo. <a href="gmail/">Ecco come si crea</a>, ci vogliono circa dieci minuti.</p><p>Se non ti interessa, il resto di Largo funziona senza.</p></details><details><summary>Pulisce anche WhatsApp?</summary><p>No. iOS non lascia toccare a un'app i dati delle altre. Largo ti mostra dove farlo dentro WhatsApp, Telegram, Safari e Messaggi.</p></details><details><summary>C&#x27;è per Android?</summary><p>No. Serve un iPhone con iOS 27.</p></details></div></div></section>
 </main>
-<a class="fondo nero" href="#installa" aria-label="Fai largo: installa l'app"><span class="parola"><span>Fai largo</span></span></a>
-<footer class="nero"><a href="https://github.com/GabryOsas/Largo">Codice su GitHub</a><a href="https://github.com/GabryOsas/Largo/issues">Segnala un problema</a><a href="gmail/">Collegare Gmail e Drive</a><p>Fatta da <a href="https://github.com/GabryOsas">GabryOsas</a>. Foto di esempio da Unsplash, carattere Anybody.</p></footer>
+<footer><div class="largo"><a class="logo" href="./"><img src="icona.png" width="36" height="36" alt="">Largo</a><nav><a href="https://github.com/GabryOsas/Largo">Codice su GitHub</a><a href="https://github.com/GabryOsas/Largo/issues">Segnala un problema</a><a href="gmail/">Collegare Gmail e Drive</a></nav><p>Fatta da <a href="https://github.com/GabryOsas">GabryOsas</a>. Foto di esempio da Unsplash, carattere Anybody.</p></div></footer>
 </body>
 </html>

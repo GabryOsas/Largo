@@ -91,6 +91,7 @@ Le regole. Ogni misura sta in `Misure` e nessuna schermata ne inventa.
 - **Un segno solo per scegliere**: il quadrato, nell'angolo di una foto o all'inizio di una riga. Rosso con la spunta vuol dire "si elimina"; nelle righe vuoto vuol dire "resta", sulle foto che restano non c'è niente.
 - **Righe con un filo**, tutte della stessa altezza, con il peso a destra. Niente riquadri attorno.
 - **Spigoli vivi**: lastre, segni ed etichette squadrati, foto e tasti piccoli 4, carta del mazzo 10. Niente pillole, cerchi, ombre, vetro, sfumature.
+- **Le domande sono fogli di Largo**, non finestre di sistema: salgono dal fondo da bordo a bordo, sopra dicono che cosa succede, sotto la lastra dice quello che fa. «Annulla» sta in cima, dove le pagine hanno «Chiudi». Di iOS restano solo i menu e la sua conferma quando si eliminano le foto.
 - **Si torna sempre indietro.** Nel mazzo "Indietro" risale anche sulle foto decise un altro giorno. Nel riepilogo le foto a cui togli la spunta restano in vista, e una lastra le tiene o le rimette tutte.
 - **Una foto per gruppo nei doppioni**: le copie sono identiche, conta quante sono e quanto liberano.
 - **Quattro colori con un compito.** Carta da zucchero (`#A9C6DE`) è lo spazio libero, inchiostro (`#101214`) è quello che c'è scritto, rosso (`#C41B13`) solo per eliminare, azzurro scuro (`#8DB0CC`) per quello che si tocca dentro la pagina. Al buio carta e inchiostro si scambiano.

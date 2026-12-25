@@ -10,7 +10,7 @@ import XCTest
     private func apri(_ argomenti: [String] = [], daCapo: Bool = true) {
         app.launchArguments = ["-AppleLanguages", "(it)", "-AppleLocale", "it_IT"] + (daCapo ? ["-daCapo", "YES"] : []) + argomenti
         app.launch()
-        XCTAssertTrue(app.buttons["giorno"].waitForExistence(timeout: 30), "la casa non compare")
+        XCTAssertTrue(app.buttons["scheda-Foto"].waitForExistence(timeout: 30), "la casa non compare")
     }
 
     private func scatta(_ nome: String) {
@@ -31,17 +31,31 @@ import XCTest
         pausa(0.5)
     }
 
-    /// Il cestino: su un gruppo l'app chiede, e qui si risponde di eliminarli tutti.
-    private func elimina(_ risposta: String = "Elimina tutt") {
-        app.buttons["elimina"].tap()
-        let b = app.alerts.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", risposta)).firstMatch
-        if b.waitForExistence(timeout: 0.8) { b.tap(); pausa(0.4) }
+    /// Il comando rosso. Di un gruppo se ne vanno tutte tranne quella in vista, senza domande.
+    private func elimina() { app.buttons["elimina"].tap() }
+    private var gruppo: Bool { let b = app.buttons["elimina"]; return b.exists && b.label.contains("resta questa") }
+    /// Tutte le foto di un gruppo: sta nel menu e chiede prima.
+    private func eliminaTutte() {
+        app.descendants(matching: .any)["altro"].firstMatch.tap()
+        let b = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Elimina tutte e'")).firstMatch; XCTAssertTrue(b.waitForExistence(timeout: 5), "nel menu manca Elimina tutte"); pausa(0.4); scatta("26-gruppo-menu"); b.tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5), "elimina il gruppo intero senza chiedere"); pausa(0.5)
+    }
+    /// La cifra di un comando, senza quella della riga che lo spiega.
+    private func numero(_ s: String) -> String { s.components(separatedBy: ", ")[0].filter(\.isNumber) }
+    /// Il titolo e il testo dell'avviso aperto.
+    private var avviso: String { let a = app.alerts.firstMatch; return ([a.label] + a.staticTexts.allElementsBoundByIndex.map(\.label)).joined(separator: " | ") }
+    /// Una riga dietro la barra in basso per XCTest è toccabile, ma il tocco finirebbe sulla barra.
+    private func libera(_ e: XCUIElement) -> Bool {
+        guard e.exists, e.isHittable else { return false }
+        var fondo = app.frame.maxY
+        for n in ["cestino", "scheda-Spazio"] { let b = app.buttons[n].firstMatch; if b.exists { fondo = min(fondo, b.frame.minY - 12) } }
+        return e.frame.midY < fondo
     }
 
     /// Trova un mese, anche se è più in basso, e lo apre.
     private func apriMese(_ quale: Int = 0) {
         let mesi = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'mese-'"))
-        for _ in 0..<8 where mesi.count <= quale || !mesi.element(boundBy: quale).isHittable { app.swipeUp(velocity: .slow); pausa(0.3) }
+        for _ in 0..<10 where mesi.count <= quale || !libera(mesi.element(boundBy: quale)) { app.swipeUp(velocity: .slow); pausa(0.3) }
         mesi.element(boundBy: quale).tap()
         XCTAssertTrue(app.buttons["contatore"].waitForExistence(timeout: 8), "il mazzo non si apre"); pausa(1.2)
     }
@@ -67,7 +81,9 @@ import XCTest
         app.swipeUp(); pausa(1); scatta("02-casa-mesi")
         app.swipeDown(); app.swipeDown(); pausa(0.5)
         app.swipeUp(); pausa(0.5); scatta("03-casa-anni"); app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast); pausa(0.8)
-        tocca("impostazioni"); pausa(1); scatta("04-impostazioni"); app.swipeUp(); pausa(0.6); scatta("05-impostazioni-fondo")
+        tocca("impostazioni"); pausa(1); scatta("04-impostazioni"); app.swipeUp(); pausa(0.6); scatta("05-impostazioni-fondo"); tocca("chiudi-impostazioni"); pausa(1.2)
+        let album = app.buttons["tutti-album"]; for _ in 0..<4 where !libera(album) { app.swipeUp(velocity: .slow); pausa(0.4) }
+        album.tap(); pausa(1); scatta("06-album"); indietro()
     }
 
     /// Non controlla niente: fa i gesti più comuni con calma, per guardare le animazioni nel video. Non è fra le prove complete.
@@ -117,6 +133,20 @@ import XCTest
         XCTAssertTrue(app.buttons["cestino"].firstMatch.waitForExistence(timeout: 6), "le scelte si sono perse"); scatta("14-riaperta")
     }
 
+    /// iOS chiude le app in sottofondo quando gli serve memoria. Riaprendo Largo il mazzo deve essere dov'era, con lo stesso conto; chiuso da te, non deve tornare.
+    func testRipresa() {
+        apri(); apriMese(1); let titolo = contatore
+        elimina(); app.buttons["tieni"].tap(); pausa(1); XCTAssertTrue(contatore.contains("3 di"), contatore); let dove = contatore; XCTAssertNotEqual(titolo, dove)
+        app.terminate(); pausa(1)
+        app.launchArguments = ["-AppleLanguages", "(it)", "-AppleLocale", "it_IT"]; app.launch()
+        XCTAssertTrue(app.buttons["contatore"].waitForExistence(timeout: 30), "il mazzo non si riapre"); pausa(1.5); scatta("09-ripresa"); XCTAssertEqual(dove, contatore)
+        XCTAssertTrue(app.buttons["annulla"].isEnabled); app.buttons["annulla"].tap(); pausa(0.6); XCTAssertTrue(contatore.contains("2 di"), "non si torna sulle foto di prima: \(contatore)")
+        app.buttons["chiudi"].tap(); pausa(1.5); app.terminate(); pausa(1); apri(daCapo: false); pausa(2); XCTAssertFalse(app.buttons["contatore"].exists, "un mazzo chiuso non deve tornare")
+        // A caso le foto cambiano ogni volta: qui devono essere proprio quelle di prima.
+        tocca("caso"); XCTAssertTrue(app.buttons["contatore"].waitForExistence(timeout: 8)); pausa(1.2); app.buttons["tieni"].tap(); pausa(1); let caso = contatore
+        app.terminate(); pausa(1); app.launch(); XCTAssertTrue(app.buttons["contatore"].waitForExistence(timeout: 30)); pausa(1.5); XCTAssertEqual(caso, contatore)
+    }
+
     /// Il controllo di accessibilità di Apple: aree da toccare e nomi per VoiceOver devono essere a posto; il contrasto lo si legge nell'elenco, perché sopra le foto sbaglia.
     func testAccesso() throws {
         var trovati: [String] = []
@@ -141,17 +171,18 @@ import XCTest
         apri(["-trascinaSinistra", "200"]); apriMese(1); scatta("22-verso-elimina"); app.terminate()
         apri(["-trascinaDestra", "95"]); apriMese(1); scatta("23-verso-tieni"); app.terminate()
         apri(); scheda("Spazio"); XCTAssertTrue(app.buttons["categoria-simili"].waitForExistence(timeout: 330)); pausa(3); scheda("Foto"); apriMese(0)
-        var giri = 0; while !app.buttons["tieni-solo"].exists, giri < 40 { app.buttons["tieni"].tap(); giri += 1; pausa(0.15) }
-        pausa(1); scatta("24-gruppo"); XCTAssertTrue(app.buttons["tieni-solo"].exists, "nessun gruppo nel mazzo")
-        // Il cestino su un gruppo non deve mai segnarle tutte senza chiedere.
-        let prima = contatore
-        app.buttons["elimina"].tap(); XCTAssertTrue(app.alerts.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Tieni questa'")).firstMatch.waitForExistence(timeout: 5), "elimina il gruppo senza chiedere"); pausa(0.5); scatta("27-gruppo-chiede")
-        app.alerts.buttons["Annulla"].tap(); pausa(0.8); XCTAssertEqual(prima, contatore); XCTAssertFalse(app.buttons["apri-cestino"].exists, "annullare non deve segnare niente")
+        var giri = 0; while !gruppo, giri < 40 { app.buttons["tieni"].tap(); giri += 1; pausa(0.15) }
+        pausa(1); scatta("24-gruppo"); XCTAssertTrue(gruppo, "nessun gruppo nel mazzo")
+        // Tutte insieme mai senza chiedere, e dicendo di no non cambia niente.
+        let prima = contatore, quante = Int(numero(app.buttons["elimina"].label)) ?? 0; XCTAssertGreaterThan(quante, 0)
+        eliminaTutte(); scatta("27-gruppo-chiede"); app.alerts.buttons["Annulla"].tap(); pausa(0.8); XCTAssertEqual(prima, contatore); XCTAssertFalse(app.buttons["apri-cestino"].exists, "annullare non deve segnare niente")
         // Tutte: il riepilogo lo dice e con un tocco se ne salva una.
-        elimina(); pausa(0.8); app.buttons["apri-cestino"].tap(); pausa(1.2); scatta("28-riepilogo-avvisa"); let tutte = app.buttons["conferma-elimina"].label
+        eliminaTutte(); app.alerts.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Elimina tutte'")).firstMatch.tap(); pausa(1)
+        app.buttons["apri-cestino"].tap(); pausa(1.2); scatta("28-riepilogo-avvisa"); let tutte = app.buttons["conferma-elimina"].label
         XCTAssertTrue(app.buttons["tieni-una"].exists, "il riepilogo non avvisa"); app.buttons["tieni-una"].tap(); pausa(0.8); XCTAssertFalse(app.buttons["tieni-una"].exists); scatta("29-riepilogo-una-resta"); XCTAssertNotEqual(tutte, app.buttons["conferma-elimina"].label)
-        app.buttons["riepilogo-chiudi"].firstMatch.tap(); pausa(0.8); app.buttons["annulla"].tap(); pausa(0.8); XCTAssertTrue(app.buttons["tieni-solo"].exists, "annulla non riporta il gruppo")
-        app.buttons["tieni-solo"].tap(); pausa(0.6); scatta("25-dopo-gruppo")
+        app.buttons["riepilogo-chiudi"].firstMatch.tap(); pausa(0.8); app.buttons["annulla"].tap(); pausa(0.8); XCTAssertTrue(gruppo, "annulla non riporta il gruppo")
+        // Il comando rosso ne segna tante quante ne dice, e quella in vista resta.
+        elimina(); pausa(0.8); scatta("25-dopo-gruppo"); XCTAssertEqual(app.buttons["apri-cestino"].label.filter(\.isNumber), "\(quante)")
     }
 
     func testFineMese() {
@@ -165,13 +196,13 @@ import XCTest
         // Prima si rifiuta: non deve cambiare niente.
         app.buttons["conferma-elimina"].tap(); conferma(false); pausa(1); XCTAssertEqual(prima, app.buttons["conferma-elimina"].label)
         app.buttons["conferma-elimina"].tap(); conferma(); XCTAssertTrue(app.staticTexts["fatto"].waitForExistence(timeout: 12), "manca la schermata finale"); pausa(0.8); scatta("17-fatto")
-        app.buttons["fatto-fine"].tap(); pausa(1.5); XCTAssertTrue(app.buttons["giorno"].exists); scatta("18-mese-finito")
+        app.buttons["fatto-fine"].tap(); pausa(1.5); XCTAssertTrue(app.buttons["scheda-Foto"].isHittable); scatta("18-mese-finito")
     }
 
     func testGiorno() {
         apri(); tocca("giorno"); XCTAssertTrue(app.buttons["contatore"].waitForExistence(timeout: 6)); pausa(1); scatta("19-giorno"); var giri = 0
         while !app.buttons["fine-chiudi"].exists, giri < 20 { app.buttons["tieni"].tap(); giri += 1; pausa(0.2) }
-        pausa(0.6); scatta("20-giorno-finito"); app.buttons["fine-chiudi"].tap(); pausa(1.2); scatta("21-casa-serie")
+        pausa(0.6); scatta("20-giorno-finito"); app.buttons["fine-chiudi"].tap(); pausa(1.2); scatta("21-casa-serie"); XCTAssertFalse(app.buttons["giorno"].exists, "le foto di oggi si ripropongono dopo averle viste")
     }
 
     /// Dal widget o dalla notifica, con l'app spenta, si arriva dritti alle foto di oggi.
@@ -258,7 +289,7 @@ import XCTest
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Aggiunge' AND label CONTAINS '@example.com'")).firstMatch.exists, "l'email in più si perderebbe")
         app.buttons["Unisci"].firstMatch.tap(); pausa(1); scatta("46-contatti-conferma")
         let si = app.buttons.matching(NSPredicate(format: "label == 'Unisci'")).allElementsBoundByIndex.last { $0.isHittable }
-        si?.tap(); XCTAssertTrue(app.alerts["Contatto unito."].waitForExistence(timeout: 20), "l'unione non arriva in fondo"); app.alerts.buttons.firstMatch.tap(); pausa(1.5); scatta("47-contatti-uniti")
+        si?.tap(); XCTAssertTrue(app.alerts["Contatto unito"].waitForExistence(timeout: 20), "l'unione non arriva in fondo"); app.alerts.buttons.firstMatch.tap(); pausa(1.5); scatta("47-contatti-uniti")
         XCTAssertFalse(app.staticTexts["Stesso numero o email"].exists); XCTAssertTrue(app.staticTexts["Solo lo stesso nome"].exists, "i due Luca non andavano toccati")
     }
 
@@ -268,15 +299,15 @@ import XCTest
         XCTAssertTrue(app.buttons["scegli-Bolletta copia.pdf"].exists); XCTAssertTrue(app.buttons["scegli-Bolletta.pdf"].exists); XCTAssertFalse(app.buttons["scegli-Quasi uguale.pdf"].exists, "un file diverso passa per doppio")
         app.buttons["scegli-Bolletta copia.pdf"].tap(); pausa(0.4); app.buttons["file-elimina"].tap(); pausa(1); scatta("49-file-conferma")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Bolletta copia.pdf'")).count > 0, "la conferma non dice quale file")
-        app.buttons["Elimina"].firstMatch.tap(); XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10)); XCTAssertTrue(app.alerts.firstMatch.label.contains("Eliminato 1 file"), app.alerts.firstMatch.label)
+        app.buttons["Elimina"].firstMatch.tap(); XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10)); XCTAssertTrue(avviso.contains("Eliminato 1 file"), avviso)
         app.alerts.buttons.firstMatch.tap(); pausa(1.5); XCTAssertFalse(app.staticTexts["Doppi"].exists, "la copia c'è ancora")
         // Un file già su iCloud: si può togliere solo dall'iPhone. Il comando compare solo se vale per tutti quelli scelti.
         app.buttons["scegli-Regata finta.mov"].tap(); pausa(0.5); scatta("49-file-icloud"); XCTAssertTrue(app.buttons["file-elimina"].exists)
-        app.buttons["file-icloud"].tap(); XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10)); XCTAssertTrue(app.alerts.firstMatch.label.contains("solo su iCloud"), app.alerts.firstMatch.label); app.alerts.buttons.firstMatch.tap(); pausa(1)
+        app.buttons["file-icloud"].tap(); XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10)); XCTAssertTrue(avviso.contains("solo su iCloud"), avviso); app.alerts.buttons.firstMatch.tap(); pausa(1)
         XCTAssertFalse(app.buttons["scegli-Regata finta.mov"].exists)
         // Dove iOS non offre un cestino il file resta al suo posto, e Largo lo dice.
         let c = app.buttons["scegli-Contratto vecchio.pdf"]; c.tap(); pausa(0.4); app.buttons["file-elimina"].tap(); pausa(1); app.buttons["Elimina"].firstMatch.tap()
-        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10)); scatta("49-file-rimasto"); XCTAssertTrue(app.alerts.firstMatch.label.contains("non offre un cestino"), app.alerts.firstMatch.label); XCTAssertFalse(app.alerts.firstMatch.label.contains("Eliminat"))
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10)); scatta("49-file-rimasto"); XCTAssertTrue(avviso.contains("non offre un cestino"), avviso); XCTAssertFalse(avviso.contains("Eliminat"))
         app.alerts.buttons.firstMatch.tap(); XCTAssertTrue(c.waitForExistence(timeout: 10), "il file rifiutato dal cestino è sparito")
     }
 
@@ -299,7 +330,7 @@ import XCTest
         trascina(-230, 20); XCTAssertTrue(conto.hasPrefix("2 di"), "sinistra: \(conto)"); trascina(230, 20); XCTAssertTrue(conto.hasPrefix("3 di"), "destra: \(conto)"); trascina(0, -330); XCTAssertTrue(conto.hasPrefix("4 di"), "su: \(conto)")
         XCTAssertTrue(app.buttons["apri-cestino"].label.contains("1"), app.buttons["apri-cestino"].label)
         app.buttons["annulla"].tap(); pausa(0.5); app.buttons["annulla"].tap(); pausa(0.5); XCTAssertTrue(conto.hasPrefix("2 di"), "annulla: \(conto)"); app.buttons["elimina"].tap(); pausa(0.6); scatta("55-posta-mazzo-dopo")
-        let alto = app.buttons["apri-cestino"].label.filter(\.isNumber); app.buttons["apri-cestino"].tap(); pausa(1.2); scatta("56-posta-riepilogo"); XCTAssertEqual(alto, app.buttons["servizio-cestina"].label.filter(\.isNumber), "il conto in alto e quello sul comando sono diversi")
+        let alto = numero(app.buttons["apri-cestino"].label.replacingOccurrences(of: "Rivedi, ", with: "")); app.buttons["apri-cestino"].tap(); pausa(1.2); scatta("56-posta-riepilogo"); XCTAssertEqual(alto, numero(app.buttons["servizio-cestina"].label), "il conto in alto e quello sul comando sono diversi")
         // Sotto al riepilogo c'è ancora la lista intera: si contano solo le righe che si possono toccare.
         let righe = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'scegli-'")); func t() -> [XCUIElement] { righe.allElementsBoundByIndex.filter(\.isHittable) }
         let prima = app.buttons["servizio-cestina"].label; XCTAssertEqual(t().count, 2); let seconda = t().last!; seconda.tap(); pausa(0.6); XCTAssertEqual(t().count, 2, "la riga non deve sparire"); XCTAssertNotEqual(prima, app.buttons["servizio-cestina"].label)
@@ -335,15 +366,8 @@ import XCTest
     private func cerca(_ id: String) {
         let b = app.buttons[id].firstMatch
         // Durante l'analisi compaiono righe nuove e quelle sotto si spostano: si tocca solo quando la riga è ferma.
-        // Una riga dietro la barra in basso per XCTest è toccabile, ma il tocco finirebbe sulla barra.
-        func libera() -> Bool {
-            guard b.exists, b.isHittable else { return false }
-            var fondo = app.frame.maxY
-            for n in ["cestino", "scheda-Spazio"] { let e = app.buttons[n].firstMatch; if e.exists { fondo = min(fondo, e.frame.minY) } }
-            return b.frame.midY < fondo
-        }
         for k in 0..<20 {
-            if libera() { let y = b.frame.minY; pausa(0.6); if libera(), b.frame.minY == y {
+            if libera(b) { let y = b.frame.minY; pausa(0.6); if libera(b), b.frame.minY == y {
                     b.tap()
                     // Se proprio in quell'istante la lista si è mossa il tocco va a vuoto: si riprova.
                     if !(id.hasPrefix("altro-") || id.hasPrefix("categoria-")) || app.buttons["indietro"].waitForExistence(timeout: 8) { return }
@@ -384,7 +408,7 @@ import XCTest
         XCTAssertGreaterThan(app.buttons["taglia-chiudi"].frame.minY, 50, "la testata finisce sotto l'orologio")
         let m = app.descendants(matching: .any)["taglia-fine"].firstMatch, c = m.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         c.press(forDuration: 0.1, thenDragTo: c.withOffset(CGVector(dx: -150, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.2); pausa(1); scatta("75-taglia-accorciato")
-        XCTAssertTrue(b.isEnabled, "la maniglia non accorcia"); XCTAssertTrue(b.label.contains("recupera"), b.label)
+        XCTAssertTrue(b.isEnabled, "la maniglia non accorcia"); XCTAssertTrue(b.label.contains("recuperi"), b.label)
         b.tap(); XCTAssertTrue(sistema.alerts.firstMatch.waitForExistence(timeout: 90), "il taglio non arriva in fondo, " + messaggio); conferma()
         XCTAssertTrue(app.alerts["Video accorciato"].waitForExistence(timeout: 30), "manca la conferma finale"); scatta("76-taglia-fatto"); app.alerts.buttons.firstMatch.tap(); pausa(1)
     }
@@ -400,8 +424,10 @@ import XCTest
     func testScuroEGrande() {
         // Il tema si imposta nell'app: quello del simulatore non cambia sempre in tempo, e le schermate risultavano chiare.
         let grande = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
-        apri(grande); pausa(2); scatta("80-casa-grande"); scheda("Spazio"); scatta("81-spazio-grande"); app.terminate()
+        apri(grande); pausa(2); scatta("80-casa-grande"); apriMese(1); scatta("84-mazzo-grande"); app.buttons["elimina"].tap(); pausa(0.8); app.buttons["apri-cestino"].tap(); pausa(1.2); scatta("85-riepilogo-grande")
+        app.buttons["riepilogo-chiudi"].firstMatch.tap(); pausa(0.8); app.buttons["chiudi"].tap(); pausa(1.2); scheda("Spazio"); scatta("81-spazio-grande"); app.terminate()
         apri(["-tema", "scuro"]); pausa(1.5); scatta("82-casa-scura"); scheda("Spazio"); pausa(1); scatta("83-spazio-scuro")
         XCTAssertLessThan(chiarore(), 0.5, "il tema scuro non è attivo")
+        scheda("Foto"); apriMese(1); scatta("86-mazzo-scuro"); app.buttons["elimina"].tap(); pausa(0.8); app.buttons["apri-cestino"].tap(); pausa(1.2); scatta("87-riepilogo-scuro")
     }
 }

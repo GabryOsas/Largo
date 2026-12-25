@@ -16,9 +16,9 @@ struct SchermataFile: View {
     var body: some View {
         elenco
             .fondo { piede }
-            .pagina("File e download", indietro: "Spazio", torna: { esci() }) { if !stanza.cartelle.isEmpty { Comando("Aggiungi", simbolo: "plus") { scegli = true }.accessibilityLabel("Aggiungi cartella") } }
+            .pagina("File e download", dopo: true, indietro: "Spazio", torna: { esci() }) { if !stanza.cartelle.isEmpty { Comando("Aggiungi", simbolo: "plus") { scegli = true }.accessibilityLabel("Aggiungi cartella") } }
             .fileImporter(isPresented: $scegli, allowedContentTypes: [.folder]) { if case let .success(u) = $0 { stanza.aggiungi(u) } }
-            .alert(stanza.esito ?? "", isPresented: Binding(get: { stanza.esito != nil }, set: { if !$0 { stanza.esito = nil } })) { Button("OK") {} }
+            .alert(stanza.esito?.titolo ?? "", isPresented: Binding(get: { stanza.esito != nil }, set: { if !$0 { stanza.esito = nil } })) { Button("OK") {} } message: { Text(stanza.esito?.testo ?? "") }
             .quickLookPreview($vista)
             .onDisappear { stanza.chiudi() }
             .task { stanza.riapri() }
@@ -27,53 +27,49 @@ struct SchermataFile: View {
     private var elenco: some View {
         List {
             if stanza.cartelle.isEmpty {
-                Libero("I tuoi file", "Largo legge solo le cartelle che gli apri tu. Comincia da Download, in iCloud Drive o in \"Su iPhone\".").padding(.horizontal, -Misure.margine).voceElenco().listRowSeparator(.hidden)
+                Titolo("I tuoi file", "Largo legge solo le cartelle che gli apri tu. Comincia da Download: la trovi in iCloud Drive o in \"Su iPhone\".").voceTitolo()
             } else {
-                Section {
-                    ForEach(stanza.cartelle) { c in
-                        HStack { Text(c.nome).fontWeight(.semibold); Spacer(); Text(c.letta ? Formati.byte(c.byte) : ""); Tasto("Togli", piccolo: true) { stanza.togli(c) }.accessibilityLabel("Togli \(c.nome)") }.voceElenco()
-                    }
+                Titolo("File", stanza.lavora ? "Leggo \(Formati.numero(stanza.letti)) file." : trovati.isEmpty ? "Qui non c'è niente di grande, vecchio o doppio." : "Tocca quelli da eliminare. La i te li fa aprire.").voceTitolo()
+                ForEach(trovati) { t in
+                    testata(t.titolo, t.nota, t.daScegliere).voceTitolo()
+                    ForEach(t.file) { d in riga(d, nota: t.doppi ? (t.daScegliere?.contains { $0.id == d.id } == true ? "Copia" : "Originale, resta") : nil) }
                 }
-                if stanza.lavora { Text("Leggo \(Formati.numero(stanza.letti)) file").monospacedDigit().voceElenco() }
-                trovati
+                TitoloSezione("Cartelle aperte").voceTitolo()
+                ForEach(stanza.cartelle) { c in
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 1) { Text(c.nome).font(.body.weight(.semibold)).lineLimit(1); Text(c.letta ? Formati.byte(c.byte) : "Leggo").font(.footnote.weight(.medium)) }
+                        Spacer(minLength: 0); Tasto("Togli", piccolo: true) { stanza.togli(c) }.accessibilityLabel("Togli \(c.nome)")
+                    }.voceElenco()
+                }
             }
-        }.elenco().font(.subheadline)
+        }.elenco()
     }
 
-    @ViewBuilder private var trovati: some View {
-        if !stanza.doppi.isEmpty {
-            Section {
-                ForEach(stanza.doppi, id: \.first?.id) { (g: [Documento]) in
-                    ForEach(g) { (d: Documento) in riga(d, nota: d.id == g.first?.id ? "Originale" : "Copia") }
-                }
-            } header: { testata("Doppi", stanza.doppi.flatMap { Array($0.dropFirst()) }) }
-        }
-        if !stanza.suICloud.isEmpty { Section { ForEach(stanza.suICloud) { riga($0) } } header: { testata("Al sicuro su iCloud, fermi da tre mesi", stanza.suICloud) } }
-        if !stanza.grandi.isEmpty { Section { ForEach(stanza.grandi) { riga($0) } } header: { testata("Più grandi", nil) } }
-        if !stanza.vecchi.isEmpty { Section { ForEach(stanza.vecchi) { riga($0) } } header: { testata("Fermi da più di un anno", stanza.vecchi) } }
-        if !stanza.lavora, stanza.doppi.isEmpty, stanza.suICloud.isEmpty, stanza.grandi.isEmpty, stanza.vecchi.isEmpty { Text("Qui non c'è niente di grande, vecchio o doppio.").voceElenco() }
+    private struct Trovati: Identifiable { var titolo: String, nota: String?, file: [Documento], daScegliere: [Documento]?, doppi = false; var id: String { titolo } }
+    /// Dal più sicuro da togliere al più incerto. Dei doppi il primo di ogni gruppo resta.
+    private var trovati: [Trovati] {
+        [Trovati(titolo: "Doppi", nota: "Lo stesso file, più volte.", file: stanza.doppi.flatMap { $0 }, daScegliere: stanza.doppi.flatMap { Array($0.dropFirst()) }, doppi: true),
+         Trovati(titolo: "Già su iCloud", nota: "Fermi da tre mesi: puoi toglierli solo dall'iPhone.", file: stanza.suICloud, daScegliere: stanza.suICloud),
+         Trovati(titolo: "Più grandi", file: stanza.grandi, daScegliere: nil),
+         Trovati(titolo: "Fermi da più di un anno", file: stanza.vecchi, daScegliere: stanza.vecchi)].filter { !$0.file.isEmpty }
     }
 
     @ViewBuilder private var piede: some View {
+        let n = scelti.count
         if stanza.cartelle.isEmpty { Lastra("Scegli una cartella") { scegli = true }.accessibilityIdentifier("scegli-cartella") } else if !scelti.isEmpty {
-            let caricati = stanza.caricati(scelti)
-            if caricati { Text(scelti.count == 1 ? "Lasciandolo su iCloud si libera l'iPhone e non perdi niente: si riscarica aprendolo." : "Lasciandoli su iCloud si libera l'iPhone e non perdi niente: si riscaricano aprendoli.").didascalia().frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Misure.margine).padding(.vertical, 12).overlay(alignment: .top) { Filo() } }
-            HStack(spacing: 0) {
-                if caricati { Lastra("Lascia su iCloud") { stanza.lascia(scelti); scelti = [] }.accessibilityIdentifier("file-icloud") }
-                Lastra(caricati ? "Elimina" : "Elimina \(scelti.count) file, \(Formati.byte(stanza.peso(scelti)))", ruolo: .destructive) { conferma = true }.accessibilityIdentifier("file-elimina")
-            }
-                .confirmationDialog("Eliminare \(scelti.count) file?", isPresented: $conferma, titleVisibility: .visible) {
+            // Lasciarli su iCloud non fa perdere niente: viene prima di eliminare.
+            if stanza.caricati(scelti) { Lastra("Lascia su iCloud", sotto: "liberi \(Formati.byte(stanza.peso(scelti))), \(n == 1 ? "si riscarica aprendolo" : "si riscaricano aprendoli")") { stanza.lascia(scelti); scelti = [] }.accessibilityIdentifier("file-icloud") }
+            Lastra("Elimina \(Formati.numero(n)) file", sotto: "liberi \(Formati.byte(stanza.peso(scelti))), \(n == 1 ? "finisce" : "finiscono") nel cestino di File", ruolo: .destructive) { conferma = true }.accessibilityIdentifier("file-elimina")
+                .confirmationDialog("Eliminare \(n) file?", isPresented: $conferma, titleVisibility: .visible) {
                     Button("Elimina", role: .destructive) { stanza.elimina(scelti); scelti = [] }
-                } message: { Text(stanza.nomi(scelti) + "\n\n\(scelti.count == 1 ? "Finisce" : "Finiscono") in Eliminati di recente dell'app File. Dove non c'è, come nelle cartelle di altre app, Largo non elimina." + (stanza.daICloud(scelti) ? " I file di iCloud Drive spariscono anche dagli altri tuoi dispositivi." : "")) }
+                } message: { Text(stanza.nomi(scelti) + "\n\n\(n == 1 ? "Finisce" : "Finiscono") in Eliminati di recente dell'app File. Dove non c'è, come nelle cartelle di altre app, Largo non elimina." + (stanza.daICloud(scelti) ? " I file di iCloud Drive spariscono anche dagli altri tuoi dispositivi." : "")) }
         }
     }
 
-    private func testata(_ t: String, _ tutti: [Documento]?) -> some View {
-        HStack {
-            Text(t).font(.body.weight(.bold)).foregroundStyle(Color.inchiostro)
-            Spacer()
+    private func testata(_ t: String, _ nota: String?, _ tutti: [Documento]?) -> some View {
+        TitoloSezione(t, nota) {
             if let ids = tutti?.map(\.id) { let si = ids.allSatisfy(scelti.contains); Tasto(si ? "Deseleziona" : "Seleziona", piccolo: true) { if si { scelti.subtract(ids) } else { scelti.formUnion(ids) } } }
-        }.padding(.horizontal, Misure.margine).frame(minHeight: Misure.testata).background(Color.carta).listRowInsets(EdgeInsets()).textCase(nil)
+        }
     }
 
     private func riga(_ d: Documento, nota: String? = nil) -> some View {
@@ -120,7 +116,8 @@ struct RigaDaScegliere: View {
     private(set) var vecchi: [Documento] = []
     private(set) var lavora = false
     private(set) var letti = 0
-    var esito: String?
+    /// Com'è andata, con le parole da mostrare.
+    var esito: (titolo: String, testo: String)?
     private var tutti: [String: Documento] = [:]
     @ObservationIgnored private var lettura: Task<Void, Never>?
     @ObservationIgnored private var aperte: [URL] = []
@@ -150,8 +147,8 @@ struct RigaDaScegliere: View {
     }
 
     func aggiungi(_ u: URL) {
-        guard !cartelle.contains(where: { u.standardizedFileURL.path.hasPrefix($0.url.standardizedFileURL.path + "/") || $0.url.standardizedFileURL == u.standardizedFileURL }) else { esito = "Questa cartella c'è già."; return }
-        guard u.startAccessingSecurityScopedResource(), let b = try? u.bookmarkData() else { esito = "Non riesco ad aprire questa cartella."; return }
+        guard !cartelle.contains(where: { u.standardizedFileURL.path.hasPrefix($0.url.standardizedFileURL.path + "/") || $0.url.standardizedFileURL == u.standardizedFileURL }) else { esito = ("Questa cartella c'è già", "È fra quelle che Largo legge."); return }
+        guard u.startAccessingSecurityScopedResource(), let b = try? u.bookmarkData() else { esito = ("Cartella non aperta", "iOS non dà accesso a questa cartella. Prova con un'altra."); return }
         aperte.append(u); cartelle.append(Cartella(url: u, nome: u.lastPathComponent, segnalibro: b))
         salva(); leggi()
     }
@@ -246,7 +243,7 @@ struct RigaDaScegliere: View {
         }
         Preferenze.condivise.totali.compressi += byte
         if via > 0 { Vibra.riuscito() }
-        esito = (via > 0 ? "\(via == 1 ? "Un file sta" : "\(via) file stanno") solo su iCloud. Sull'iPhone \(Formati.byte(byte)) in meno." : "") + (no > 0 ? (via > 0 ? " " : "") + "iOS non ha tolto \(no == 1 ? "un file" : "\(no) file"): \(no == 1 ? "è rimasto" : "sono rimasti") dov'\(no == 1 ? "era" : "erano")." : "")
+        esito = (via > 0 ? "Fatto" : "Non è cambiato niente", (via > 0 ? "\(via == 1 ? "Un file sta" : "\(via) file stanno") solo su iCloud. Sull'iPhone \(Formati.byte(byte)) in meno." : "") + (no > 0 ? (via > 0 ? " " : "") + "iOS non ha tolto \(no == 1 ? "un file" : "\(no) file"): \(no == 1 ? "è rimasto" : "sono rimasti") dov'\(no == 1 ? "era" : "erano")." : ""))
         leggi()
     }
 
@@ -274,7 +271,7 @@ struct RigaDaScegliere: View {
         if via > 0 { Vibra.riuscito() }
         let fatti = via > 0 ? "\(via == 1 ? "Eliminato" : "Eliminati") \(via) file, \(Formati.byte(byte))." : ""
         let rimasti = no == 0 ? "" : "\(no == 1 ? "Un file è rimasto" : "\(no) file sono rimasti") dov'\(no == 1 ? "era" : "erano"): qui iOS non offre un cestino e Largo non elimina per sempre. Puoi farlo tu dall'app File."
-        esito = [fatti, rimasti].filter { !$0.isEmpty }.joined(separator: " ")
+        esito = (via > 0 ? "Fatto" : "File non eliminati", [fatti, rimasti].filter { !$0.isEmpty }.joined(separator: " "))
         leggi()
     }
 }

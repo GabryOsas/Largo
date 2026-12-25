@@ -28,11 +28,8 @@ struct SchermataGruppi: View {
         let gruppi = libreria.gruppiDaRivedere(categoria), s = scelte(gruppi), n = libreria.conta(s), p = libreria.peso(s)
         ScrollView {
             if gruppi.isEmpty { Libero("Tutto libero", "Non ci sono scatti da confrontare.") } else {
-                LazyVStack(alignment: .leading, spacing: 22) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Nome(categoria.parola, alta: Misure.titolo)
-                        Text("Quelle con la spunta si eliminano, la migliore resta. Tocca una foto per cambiare idea.").font(.subheadline.weight(.medium)).fixedSize(horizontal: false, vertical: true)
-                    }.padding(.horizontal, Misure.margine).padding(.top, 12)
+                LazyVStack(alignment: .leading, spacing: 28) {
+                    Titolo(categoria.parola, "Quelle con la spunta si eliminano, la migliore resta. Tocca una foto per cambiare idea.").padding(.bottom, -16)
                     ForEach(gruppi) { g in riga(g).transition(.opacity) }
                 }.padding(.bottom, 20)
             }
@@ -41,7 +38,7 @@ struct SchermataGruppi: View {
         .fondo {
             if !tenuti.isEmpty { RigaAnnulla(testo: tenuti.count == 1 ? "Hai tenuto un gruppo intero" : "Hai tenuto \(Formati.numero(tenuti.count)) gruppi interi", azione: rimetti) }
             if !gruppi.isEmpty {
-                Lastra(s.isEmpty ? "Nessuna da eliminare" : "Elimina \(Formati.elementi(foto: n.foto, video: n.video)), \(Formati.byte(p.byte))", ruolo: .destructive, lavora: lavora) { elimina(s, gruppi) }
+                Lastra(s.isEmpty ? "Restano tutte" : "Elimina \(Formati.elementi(foto: n.foto, video: n.video))", sotto: s.isEmpty ? "tocca le foto da eliminare" : "liberi \(Formati.byte(p.byte))", ruolo: .destructive, lavora: lavora) { elimina(s, gruppi) }
                     .disabled(s.isEmpty).accessibilityIdentifier("gruppi-elimina")
             }
         }
@@ -52,18 +49,18 @@ struct SchermataGruppi: View {
     }
 
     private func riga(_ g: Gruppo) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(libreria.voce(g.voci[0])?.data?.giornoCompleto ?? "Senza data").font(.body.weight(.bold))
-                    Text(sotto(g)).font(.footnote.weight(.medium)).lineLimit(1).contentTransition(.numericText())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(libreria.voce(g.voci[0])?.data?.giornoCompleto ?? "Senza data").font(.title3.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(sotto(g)).font(.subheadline).lineLimit(1).minimumScaleFactor(0.8).contentTransition(.numericText())
                 }
                 Spacer()
                 Tasto("Tieni tutte", piccolo: true) { tieni(g) }.accessibilityIdentifier("gruppo-tieni")
             }.padding(.horizontal, Misure.margine)
             ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: 2) { ForEach(g.voci, id: \.self) { id in casella(id, g) } }
-            }.scrollIndicators(.hidden)
+                LazyHStack(alignment: .top, spacing: Misure.varco) { ForEach(g.voci, id: \.self) { id in casella(id, g) } }
+            }.scrollIndicators(.hidden).contentMargins(.horizontal, Misure.margine, for: .scrollContent)
         }
     }
 
@@ -97,10 +94,11 @@ struct SchermataGruppi: View {
             let w = (176 * min(1.35, max(0.62, r))).rounded()
             VStack(alignment: .leading, spacing: 6) {
                 Foto(id: id).frame(width: w, height: 176)
-                    .overlay(alignment: .topTrailing) { if v?.preferita == true { Targa("Preferita") } }
-                    .overlay(alignment: .bottomTrailing) { Segno(si: va).padding(6) }
-                // Corta apposta: se una non ci sta si rimpicciolisce tutta la fila.
-                Text((id == g.migliore ? "La migliore, " : "") + Formati.byte(v?.peso ?? 0)).font(.footnote.weight(id == g.migliore ? .bold : .medium)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 6).frame(width: w, alignment: .leading)
+                    .overlay(alignment: .topLeading) { if v?.preferita == true { Targa("Preferita").padding(8) } }
+                    .overlay(alignment: .bottomLeading) { if !va { Targa("Resta").padding(8) } }
+                    .overlay(alignment: .bottomTrailing) { Segno(si: va).padding(8) }
+                    .clipShape(.rect(cornerRadius: Misure.angolo))
+                Text((id == g.migliore ? "La migliore, " : "") + Formati.byte(v?.peso ?? 0)).font(.footnote.weight(id == g.migliore ? .bold : .medium)).lineLimit(1).minimumScaleFactor(0.7).frame(width: w, alignment: .leading)
             }.contentShape(.rect)
         }
         .buttonStyle(Premuta())

@@ -1,6 +1,6 @@
 import Foundation
 
-public struct Mittente: Hashable, Sendable {
+public struct Mittente: Hashable, Codable, Sendable {
     public var nome: String, indirizzo: String
     public init(nome: String, indirizzo: String) { self.nome = nome; self.indirizzo = indirizzo.lowercased() }
 
@@ -53,7 +53,7 @@ public enum Codificate {
 }
 
 /// Come ci si può disiscrivere, secondo le intestazioni del messaggio.
-public enum Iscrizione: Hashable, Sendable {
+public enum Iscrizione: Hashable, Codable, Sendable {
     /// Con una sola richiesta, come prevede la RFC 8058. Si manda solo dopo il sì di chi legge.
     case unTocco(URL)
     /// C'è una pagina da aprire.
@@ -90,7 +90,7 @@ public enum Iscrizione: Hashable, Sendable {
     }
 }
 
-public struct Messaggio: Identifiable, Hashable, Sendable {
+public struct Messaggio: Identifiable, Hashable, Codable, Sendable {
     public var id: String, mittente: Mittente?, oggetto: String, data: Date, byte: Int64, etichette: Set<String>, iscrizione: Iscrizione
     public init(id: String, mittente: Mittente?, oggetto: String, data: Date, byte: Int64, etichette: Set<String> = [], iscrizione: Iscrizione = .nessuna) {
         self.id = id; self.mittente = mittente; self.oggetto = oggetto; self.data = data; self.byte = byte; self.etichette = etichette; self.iscrizione = iscrizione
@@ -104,7 +104,7 @@ public struct Messaggio: Identifiable, Hashable, Sendable {
 
 /// Che cosa si cerca nella posta. Le protezioni sono dentro la ricerca: non c'è modo di farne una senza.
 public struct Filtro: Hashable, Sendable {
-    public enum Cesto: String, CaseIterable, Sendable {
+    public enum Cesto: String, CaseIterable, Codable, Sendable {
         /// Promozioni, social e forum.
         case pubblicita
         /// Avvisi automatici, solo se hanno più di un anno: fra i recenti ci sono conferme che servono ancora.
@@ -139,7 +139,7 @@ public protocol Cassetta: Sendable {
 }
 
 /// Tutto quello che arriva da un mittente.
-public struct Mazzetto: Identifiable, Hashable, Sendable {
+public struct Mazzetto: Identifiable, Hashable, Codable, Sendable {
     public var id: String { cesto.rawValue + "|" + mittente.indirizzo }
     public var mittente: Mittente, cesto: Filtro.Cesto, messaggi: [String]
     /// I messaggi letti davvero, dal più recente. Dal loro peso si stima quello degli altri.

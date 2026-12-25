@@ -1,7 +1,7 @@
 import Foundation
 
 /// Un file di Google Drive.
-public struct FileDrive: Identifiable, Hashable, Sendable {
+public struct FileDrive: Identifiable, Hashable, Codable, Sendable {
     public var id: String, nome: String, tipo: String
     /// Lo spazio che toglie davvero, versioni precedenti comprese.
     public var byte: Int64
@@ -20,7 +20,7 @@ public struct FileDrive: Identifiable, Hashable, Sendable {
     public var toccato: Date { max(modificato, max(creato, visto ?? .distantPast)) }
 }
 
-public struct SpazioDrive: Sendable, Equatable {
+public struct SpazioDrive: Codable, Sendable, Equatable {
     /// Manca per chi ha spazio senza limiti.
     public var totale: Int64?
     public var usato: Int64, drive: Int64, cestino: Int64

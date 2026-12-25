@@ -3,7 +3,7 @@ import Nucleo
 
 /// Una sessione di swipe: le carte da decidere, dove sei arrivato e che cosa hai scelto.
 @MainActor @Observable final class Mazzo: Identifiable {
-    enum Origine: Hashable { case giorno, recenti, caso, mese(Mese), album(String, String), dopo, categoria(Categoria), scelte(String, [String]), obiettivo(Navigatore.Traguardo) }
+    enum Origine: Hashable, Codable { case giorno, recenti, caso, mese(Mese), album(String, String), dopo, categoria(Categoria), scelte(String, [String]), obiettivo(Navigatore.Traguardo) }
 
     enum Carta: Identifiable, Equatable {
         case singola(String), gruppo(Gruppo)
@@ -32,8 +32,11 @@ import Nucleo
     /// Per ogni carta decisa, com'era il piano prima: serve per annullare.
     private var storia: [String: Piano] = [:]
     private unowned let libreria: Libreria
+    /// Le foto con cui è stato aperto, nel loro ordine.
+    private var elenco: [String] = []
 
-    init(_ o: Origine, _ l: Libreria) {
+    /// Con una `ripresa` il mazzo torna quello di prima: stesse foto, stesso punto, stesso conto.
+    init(_ o: Origine, _ l: Libreria, ripresa: Ripresa? = nil) {
         origine = o; libreria = l
         titolo = switch o {
         case .giorno: "In questo giorno"
@@ -47,6 +50,8 @@ import Nucleo
         case .obiettivo: "Libera spazio"
         }
         l.decisioni.chiudiPassi()
+        if let r = ripresa { contate = r.contate.filter { l.scelta($0.key) == .elimina }; viste = r.viste.filter { l.asset[$0] != nil } }
+        if let r = ripresa, !r.ids.isEmpty { componi(r.ids.filter { l.asset[$0] != nil }); return }
         switch o {
         case let .album(id, _): Task { componi(await l.voci(album: id)) }
         case .obiettivo:
@@ -77,7 +82,11 @@ import Nucleo
         }
     }
 
+    /// Come si ritrova se iOS chiude l'app per fare posto a un'altra.
+    var ripresa: Ripresa { Ripresa(origine: origine, ids: elenco, contate: contate, viste: viste, quando: Date()) }
+
     private func componi(_ tutte: [String]) {
+        elenco = tutte
         let d = libreria.decisioni
         let aperte = tutte.filter { let s = d.scelta($0); return s == .nessuna || s == .dopo }
         if Preferenze.condivise.raggruppaSimili, origine != .dopo {
@@ -153,7 +162,7 @@ import Nucleo
     /// In un gruppo: resta questa, le altre vanno fra quelle da eliminare. Le preferite non si toccano.
     func tieniSolo(_ id: String) {
         guard case let .gruppo(g)? = carta else { return }
-        chiudi(.gruppo(g), g.voci.map { ($0, $0 == id || libreria.voce($0)?.preferita == true ? .tieni : .elimina) }, .destra)
+        chiudi(.gruppo(g), g.voci.map { ($0, $0 == id || libreria.voce($0)?.preferita == true ? .tieni : .elimina) }, .sinistra)
     }
 
     private func chiudi(_ c: Carta, _ s: [(String, Scelta)], _ v: Verso) {
@@ -198,6 +207,22 @@ import Nucleo
         carte = prima + dopo; indice = prima.count
         viste.removeAll { libreria.asset[$0] == nil }
     }
+}
+
+/// Il mazzo lasciato aperto. iOS chiude le app in sottofondo quando gli serve memoria: riaprendo Largo si riparte da qui, non dall'inizio.
+struct Ripresa: Codable, Sendable {
+    var origine: Mazzo.Origine, ids: [String], contate: [String: Int64], viste: [String], quando: Date
+    private static let file = URL.applicationSupportDirectory.appendingPathComponent("Largo/mazzo.json")
+    /// Una scrittura per volta, nell'ordine in cui arrivano e lontano dai gesti.
+    private static let coda = DispatchQueue(label: "largo.mazzo", qos: .utility)
+
+    static func leggi() -> Ripresa? {
+        guard let d = try? Data(contentsOf: file), let r = try? JSONDecoder().decode(Ripresa.self, from: d), Date().timeIntervalSince(r.quando) < 86_400 else { return nil }
+        // I ricordi di ieri non sono quelli di oggi.
+        return r.origine == .giorno && !Calendar.current.isDateInToday(r.quando) ? nil : r
+    }
+    func salva() { Self.coda.async { try? JSONEncoder().encode(self).write(to: Self.file, options: .atomic) } }
+    static func togli() { coda.async { try? FileManager.default.removeItem(at: file) } }
 }
 
 extension Array where Element == String {

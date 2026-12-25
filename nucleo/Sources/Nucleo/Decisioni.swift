@@ -1,6 +1,6 @@
 import Foundation
 
-public enum Scelta: UInt8, Sendable, CaseIterable {
+public enum Scelta: UInt8, Codable, Sendable, CaseIterable {
     case nessuna = 0, tieni = 1, elimina = 2, dopo = 3
 }
 

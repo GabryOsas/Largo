@@ -76,7 +76,7 @@ struct Album: Identifiable, Hashable {
         // Le prove automatiche ripartono ogni volta da zero.
         if UserDefaults.standard.bool(forKey: "daCapo") {
             // L'analisi si conserva, tranne quando è proprio lei da provare.
-            for f in ["decisioni.lrg", "gusti.lrg"] + (UserDefaults.standard.bool(forKey: "senzaAnalisi") ? ["analisi.lrg"] : []) { try? FileManager.default.removeItem(at: casa.appendingPathComponent(f)) }
+            for f in ["decisioni.lrg", "gusti.lrg", "mazzo.json"] + (UserDefaults.standard.bool(forKey: "senzaAnalisi") ? ["analisi.lrg"] : []) { try? FileManager.default.removeItem(at: casa.appendingPathComponent(f)) }
             if let id = Bundle.main.bundleIdentifier { UserDefaults.standard.removePersistentDomain(forName: id) }
         }
         #endif
@@ -111,7 +111,12 @@ struct Album: Identifiable, Hashable {
 
     private func rileggi() async {
         let pesi = archivio.pesi
-        let c = await Task.detached(priority: .userInitiated) { Archivista.leggi(pesi: pesi) }.value
+        var c = await Task.detached(priority: .userInitiated) { Archivista.leggi(pesi: pesi) }.value
+        // Una libreria piena che di colpo risulta vuota vuol dire che Foto non sta rispondendo, non che le foto siano sparite: si aspetta prima di dimenticare le scelte.
+        for _ in 0..<5 where c.voci.isEmpty && tutte.count > 20 {
+            try? await Task.sleep(for: .seconds(2)); guard !Task.isCancelled else { return }
+            c = await Task.detached(priority: .userInitiated) { Archivista.leggi(pesi: pesi) }.value
+        }
         // Una foto modificata in Foto va pesata e guardata di nuovo.
         let cambiate = Set(c.contenuto.filter { id, d in archivio.analisi[id].map { abs($0.modifica.timeIntervalSince(d)) > 1 } ?? false }.keys)
         if !cambiate.isEmpty { archivio.dimentica(cambiate) }

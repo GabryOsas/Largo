@@ -24,10 +24,7 @@ struct SchermataCopie: View {
         ScrollView {
             if lista.isEmpty { Libero("Tutto libero", "Non ci sono copie identiche.") } else {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Nome(Categoria.copie.parola, alta: Misure.titolo)
-                        Text("Di ogni foto resta una copia, la migliore.").font(.subheadline.weight(.medium)).fixedSize(horizontal: false, vertical: true)
-                    }.padding(.horizontal, Misure.margine).padding(.top, 12).padding(.bottom, 16)
+                    Titolo(Categoria.copie.parola, "Di ogni foto resta una copia, la migliore. Togli la spunta dove le vuoi tenere tutte.")
                     ForEach(lista) { riga($0) }
                 }.padding(.bottom, 12)
             }
@@ -35,7 +32,7 @@ struct SchermataCopie: View {
         .scrollIndicators(.hidden)
         .fondo {
             if !lista.isEmpty {
-                Lastra(ids.isEmpty ? "Restano tutte" : "Elimina \(Formati.quanti(ids.count, "copia", "copie")), \(Formati.byte(p.byte))", ruolo: ids.isEmpty ? nil : .destructive, lavora: lavora) { elimina(ids, s) }.disabled(ids.isEmpty).accessibilityIdentifier("gruppi-elimina")
+                Lastra(ids.isEmpty ? "Restano tutte" : "Elimina \(Formati.quanti(ids.count, "copia", "copie"))", sotto: ids.isEmpty ? nil : "liberi \(Formati.byte(p.byte)), una di ogni foto resta", ruolo: ids.isEmpty ? nil : .destructive, lavora: lavora) { elimina(ids, s) }.disabled(ids.isEmpty).accessibilityIdentifier("gruppi-elimina")
             }
         }
         .pagina(Categoria.copie.titolo, dopo: true, indietro: "Spazio", torna: { esci() }) {
@@ -50,16 +47,15 @@ struct SchermataCopie: View {
         let via = inPiu(g), si = tenuti[g.id] == nil
         return Button { cambia([g]) } label: {
             HStack(spacing: 14) {
-                Foto(id: g.migliore).frame(width: 84, height: 84)
+                Foto(id: g.migliore).frame(width: Misure.foto, height: Misure.foto).clipShape(.rect(cornerRadius: Misure.angoloFoto))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(g.voci.count) copie identiche").font(.body.weight(.semibold))
-                    Text(libreria.voce(g.migliore)?.data?.giornoCompleto ?? "Senza data").font(.subheadline)
-                    Text(si ? "\(Formati.quanti(via.count, "copia da eliminare", "copie da eliminare")), \(Formati.byte(libreria.peso(via).byte))" : "Restano tutte").font(.footnote.weight(.medium)).contentTransition(.opacity)
+                    Text(si ? "\(Formati.quanti(via.count, "copia da eliminare", "copie da eliminare")), \(Formati.byte(libreria.peso(via).byte))" : "Restano tutte e \(g.voci.count)").font(.body.weight(.semibold)).contentTransition(.opacity).lineLimit(1).minimumScaleFactor(0.8)
+                    Text("\(g.voci.count) uguali, \(libreria.voce(g.migliore)?.data?.giornoBreve ?? "senza data")").font(.subheadline)
                 }
                 Spacer(minLength: 0)
                 Segno(si: si, suFoto: false)
             }
-            .foregroundStyle(Color.inchiostro).padding(.vertical, 10).overlay(alignment: .top) { Filo() }.padding(.horizontal, Misure.margine).contentShape(.rect)
+            .foregroundStyle(Color.inchiostro).padding(.horizontal, Misure.margine).padding(.vertical, 8).frame(minHeight: Misure.riga).contentShape(.rect)
         }
         .buttonStyle(Premuta())
         .contextMenu {} preview: { Anteprima(id: g.migliore).environment(libreria) }

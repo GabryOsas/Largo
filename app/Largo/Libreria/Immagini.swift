@@ -93,9 +93,13 @@ struct Foto: View {
     var riempi = true
     /// Lato massimo in pixel richiesto; di solito basta la dimensione sullo schermo.
     var scala: CGFloat = 1
+    /// Per la foto che si sta guardando: se tarda ad arrivare, si dice perché.
+    var racconta = false
     @Environment(Libreria.self) private var libreria
     @Environment(\.displayScale) private var densita
+    @Environment(\.scenePhase) private var fase
     @State private var vista: (id: String, ricordo: Immagini.Ricordo)?
+    @State private var avviso: String?
 
     /// Quella caricata qui, oppure l'ultima vista altrove: si comincia da lì invece che da un riquadro vuoto.
     private var ricordo: Immagini.Ricordo? { id.flatMap { x in vista?.id == x ? vista?.ricordo : Immagini.ricorda(x) } }
@@ -110,13 +114,15 @@ struct Foto: View {
                 }
             }
             .frame(width: g.size.width, height: g.size.height)
-            .task(id: Chiave(id: id, lato: Int(g.size.width.rounded()), edizione: libreria.contenuto[id ?? ""])) { await carica(g.size) }
+            .overlay(alignment: .bottom) { if racconta, let avviso { Targa(avviso).padding(14).transition(.opacity) } }
+            // Tornando nell'app dopo un po' le richieste lasciate a metà sono cadute: si rifanno da sole.
+            .task(id: Chiave(id: id, lato: Int(g.size.width.rounded()), edizione: libreria.contenuto[id ?? ""], dietro: fase == .background)) { await carica(g.size) }
         }
         .clipped()
         .accessibilityHidden(true)
     }
 
-    private struct Chiave: Equatable { var id: String?; var lato: Int; var edizione: Date? }
+    private struct Chiave: Equatable { var id: String?; var lato: Int; var edizione: Date?; var dietro: Bool }
 
     private func ritaglio(_ i: UIImage, _ s: CGSize) -> some View {
         let k = max(s.width / max(1, i.size.width), s.height / max(1, i.size.height))
@@ -134,12 +140,23 @@ struct Foto: View {
         let edizione = libreria.contenuto[id], k = densita * scala, r = CGFloat(max(1, a.pixelWidth)) / CGFloat(max(1, a.pixelHeight))
         let w = riempi ? max(s.width, s.height * r) : min(s.width, s.height * r), servono = min(a.pixelWidth * a.pixelHeight, Int(w * k * w / r * k))
         if let gia = ricordo { vista = (id, gia); if gia.edizione == edizione, gia.arrivo.nitidezza.basta(per: servono) { return } }
-        for await n in Immagini.flusso(a, pixel: CGSize(width: s.width * k, height: s.height * k), riempi: riempi) {
-            if Task.isCancelled { return }
-            let ora = vista?.id == id ? vista?.ricordo : nil
-            guard n.nitidezza.batte(ora?.arrivo.nitidezza, ritoccata: ora.map { $0.edizione != edizione } ?? false) else { continue }
-            let nuovo = Immagini.Ricordo(n, edizione); vista = (id, nuovo)
-            if !n.nitidezza.provvisoria { Immagini.tieni(id, nuovo) }
+        let lenta = racconta ? Task { try? await Task.sleep(for: .seconds(1.5)); if !Task.isCancelled { withAnimation(.quieta) { avviso = "La scarico da iCloud" } } } : nil
+        defer { lenta?.cancel(); if avviso != nil { avviso = nil } }
+        var pausa = 1.0
+        while !Task.isCancelled {
+            var arrivata = false
+            for await n in Immagini.flusso(a, pixel: CGSize(width: s.width * k, height: s.height * k), riempi: riempi) {
+                if Task.isCancelled { return }
+                arrivata = arrivata || !n.nitidezza.provvisoria
+                let ora = vista?.id == id ? vista?.ricordo : nil
+                guard n.nitidezza.batte(ora?.arrivo.nitidezza, ritoccata: ora.map { $0.edizione != edizione } ?? false) else { continue }
+                let nuovo = Immagini.Ricordo(n, edizione); vista = (id, nuovo)
+                if !n.nitidezza.provvisoria { Immagini.tieni(id, nuovo) }
+            }
+            if arrivata || Task.isCancelled { return }
+            // La richiesta è finita senza la foto buona: rete assente, iCloud occupato, collegamento con Foto caduto. Finché la foto è sullo schermo si riprova.
+            if racconta { lenta?.cancel(); withAnimation(.quieta) { avviso = "iCloud non risponde, riprovo" } }
+            try? await Task.sleep(for: .seconds(pausa)); pausa = min(20, pausa * 2)
         }
     }
 }

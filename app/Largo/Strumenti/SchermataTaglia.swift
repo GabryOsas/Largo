@@ -29,12 +29,12 @@ struct SchermataTaglia: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                Color.inchiostro.opacity(0.1)
+                Color.vassoio
                 // La copertina subito: aprire un video lungo richiede qualche istante.
                 Foto(id: id, riempi: false)
                 VistaLettore(lettore: lettore)
                 if video == nil { Targa("Apro il video") }
-            }.contentShape(.rect).onTapGesture { suona() }
+            }.clipShape(.rect(cornerRadius: Misure.angoloCarta)).contentShape(.rect).onTapGesture { suona() }.padding(.horizontal, Misure.margine).padding(.top, 8)
             VStack(spacing: 10) {
                 HStack {
                     Tasto("", simbolo: gira ? "pause.fill" : "play.fill", piccolo: true) { suona() }.accessibilityLabel(gira ? "Pausa" : "Riproduci").frame(width: 90, alignment: .leading)
@@ -44,10 +44,10 @@ struct SchermataTaglia: View {
                     Text(preciso(a - da)).font(.subheadline.weight(.medium)).monospacedDigit().frame(width: 90, alignment: .trailing)
                 }
                 Nastrino(strisce: strisce, durata: durata, da: $da, a: $a, testina: $testina) { t in lettore.pause(); gira = false; vai(t) }.frame(height: 58)
-                Text(accorciato ? "Recuperi circa \(Formati.byte(risparmio)). L'originale va in Eliminati di recente." : "Trascina i due bordi per togliere l'inizio o la fine.").didascalia()
-            }.padding(.horizontal, Misure.margine).padding(.top, 6).padding(.bottom, 14)
+                Text(accorciato ? "Alla fine iOS chiede di eliminare l'originale." : "Trascina i due bordi per togliere l'inizio o la fine.").didascalia().frame(maxWidth: .infinity, alignment: .leading)
+            }.padding(.horizontal, Misure.margine).padding(.top, 10).padding(.bottom, 14)
         }
-        .fondo { Lastra(accorciato ? "Taglia \(Formati.byte(risparmio))" : "Taglia", lavora: lavora) { salva() }.disabled(video == nil || !accorciato).accessibilityLabel(accorciato ? "Taglia e recupera circa \(Formati.byte(risparmio))" : "Taglia").accessibilityIdentifier("taglia-salva") }
+        .fondo { Lastra("Taglia", sotto: accorciato ? "recuperi circa \(Formati.byte(risparmio))" : "prima accorcia il video qui sopra", lavora: lavora) { salva() }.disabled(video == nil || !accorciato).accessibilityLabel(accorciato ? "Taglia e recupera circa \(Formati.byte(risparmio))" : "Taglia").accessibilityIdentifier("taglia-salva") }
         .pagina("Taglia", indietro: lavora ? nil : "Chiudi", id: "taglia-chiudi", torna: { esci() })
         .task { await prepara() }
         .onDisappear { lettore.pause() }
@@ -136,20 +136,24 @@ private struct Nastrino: View {
                         Group { if i < strisce.count { Image(uiImage: strisce[i]).resizable().scaledToFill() } else { Color.inchiostro.opacity(0.12) } }.frame(width: w / 9, height: h).clipped()
                     }
                 }.offset(x: presa)
+                Group {
                 Color.carta.opacity(0.72).frame(width: x(da) - presa).offset(x: presa)
                 Color.carta.opacity(0.72).frame(width: max(0, presa + w - x(a))).offset(x: x(a))
-                Rectangle().strokeBorder(Color.lastra, lineWidth: 4).frame(width: x(a) - x(da) + presa * 2, height: h).offset(x: x(da) - presa).allowsHitTesting(false)
-                Rectangle().fill(Color.via).frame(width: 3, height: h + 10).offset(x: x(testina) - 2)
+                }.allowsHitTesting(false)
+                RoundedRectangle(cornerRadius: Misure.angoloFoto, style: .continuous).strokeBorder(Color.lastra, lineWidth: 4).frame(width: x(a) - x(da) + presa * 2, height: h).offset(x: x(da) - presa).allowsHitTesting(false)
+                // Dove sei nel video: chiara con il bordo scuro, si vede su qualunque fotogramma.
+                RoundedRectangle(cornerRadius: 2.5).fill(.white).frame(width: 5, height: h - 8).overlay { RoundedRectangle(cornerRadius: 2.5).strokeBorder(Color.notte, lineWidth: 1) }.offset(x: min(x(a) - 5, max(x(da), x(testina) - 2.5))).allowsHitTesting(false)
                 Color.clear.contentShape(.rect).gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("nastro")).onChanged { v in testina = min(a, max(da, t(v.location.x))); mosso(testina) })
-                maniglia(h).offset(x: x(da) - presa).gesture(DragGesture(coordinateSpace: .named("nastro")).onChanged { v in da = max(0, min(a - 0.3, t(v.location.x + presa / 2))); testina = da; mosso(da) }).accessibilityElement().accessibilityLabel("Inizio").accessibilityIdentifier("taglia-inizio")
+                maniglia(h, sinistra: true).offset(x: x(da) - presa).gesture(DragGesture(coordinateSpace: .named("nastro")).onChanged { v in da = max(0, min(a - 0.3, t(v.location.x + presa / 2))); testina = da; mosso(da) }).accessibilityElement().accessibilityLabel("Inizio").accessibilityIdentifier("taglia-inizio")
                     .accessibilityAdjustableAction { da = max(0, min(a - 0.3, da + ($0 == .increment ? 0.5 : -0.5))); mosso(da) }
-                maniglia(h).offset(x: x(a)).gesture(DragGesture(coordinateSpace: .named("nastro")).onChanged { v in a = min(durata, max(da + 0.3, t(v.location.x - presa / 2))); testina = a; mosso(a) }).accessibilityElement().accessibilityLabel("Fine").accessibilityIdentifier("taglia-fine")
+                maniglia(h, sinistra: false).offset(x: x(a)).gesture(DragGesture(coordinateSpace: .named("nastro")).onChanged { v in a = min(durata, max(da + 0.3, t(v.location.x - presa / 2))); testina = a; mosso(a) }).accessibilityElement().accessibilityLabel("Fine").accessibilityIdentifier("taglia-fine")
                     .accessibilityAdjustableAction { a = max(da + 0.3, min(durata, a + ($0 == .increment ? 0.5 : -0.5))); mosso(a) }
             }.coordinateSpace(.named("nastro"))
         }
     }
 
-    private func maniglia(_ h: CGFloat) -> some View {
-        Rectangle().fill(Color.lastra).frame(width: presa, height: h).overlay { Rectangle().fill(Color.sullaLastra).frame(width: 3, height: 22) }.contentShape(.rect.inset(by: -12))
+    private func maniglia(_ h: CGFloat, sinistra: Bool) -> some View {
+        let r = Misure.angoloFoto
+        return UnevenRoundedRectangle(topLeadingRadius: sinistra ? r : 0, bottomLeadingRadius: sinistra ? r : 0, bottomTrailingRadius: sinistra ? 0 : r, topTrailingRadius: sinistra ? 0 : r, style: .continuous).fill(Color.lastra).frame(width: presa, height: h).overlay { Rectangle().fill(Color.sullaLastra).frame(width: 3, height: 22) }.contentShape(.rect.inset(by: -12))
     }
 }

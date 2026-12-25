@@ -34,7 +34,8 @@ struct SchermataSpazio: View {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     capienza
                     if libreria.piano.massimo > 0 {
-                        Lastra("Libera spazio") { guida.libera(libreria) }.accessibilityIdentifier("libera").matchedTransitionSource(id: "obiettivo", in: spazio)
+                        Lastra("Libera spazio", sotto: libreria.pesiPronti ? "fino a \(Formati.byte(libreria.piano.massimo)), scegli tu quanto" : "scegli tu quanto") { guida.libera(libreria) }
+                            .accessibilityIdentifier("libera").matchedTransitionSource(id: "obiettivo", in: spazio).padding(.horizontal, Misure.margine).padding(.top, 20)
                     }
                     categorie
                     TitoloSezione("Alleggerisci un video")
@@ -49,7 +50,6 @@ struct SchermataSpazio: View {
                 }.padding(.bottom, Misure.sottoLeSchede)
             }
             .scrollIndicators(.hidden)
-            .animation(.quieta, value: libreria.scansione.visibile)
             .accessibilityIdentifier("spazio")
             .pagina(sinistra: "Questo iPhone")
             .navigationDestination(for: Categoria.self) { c in
@@ -80,43 +80,44 @@ struct SchermataSpazio: View {
 
     @ViewBuilder private var capienza: some View {
         let quota = libreria.quotaLocale ?? 1, k = quota > 0.95 ? 1 : quota, occupati = max(0, disco.totale - disco.libero)
-        let foto = min(Int64(Double(libreria.byteLibreria) * k), occupati), via = min(foto, Int64(Double(libreria.inventario.daRivedere) * k))
+        let foto = min(Int64(Double(libreria.byteLibreria) * k), occupati)
         VStack(alignment: .leading, spacing: 0) {
-            Nome(Formati.byte(disco.libero), alta: Misure.cifra)
-            Text("liberi su \(Formati.byte(disco.totale))").font(.subheadline.weight(.medium)).padding(.top, 14)
-            Capienza(altro: Double(occupati - foto) / Double(max(1, disco.totale)), foto: Double(foto) / Double(max(1, disco.totale))).padding(.top, 14)
-            // Mentre analizza la frase lascia il posto all'avanzamento, nello stesso spazio: se la riga comparisse e sparisse, la lista salterebbe sotto il dito.
-            let lavora = libreria.scansione.visibile, nota = disco.totale > 0 && foto > 0
-            if lavora || nota { ZStack(alignment: .topLeading) {
-                Text(" \n ").font(.subheadline.weight(.medium)).hidden().accessibilityHidden(true)
-                if lavora { Analizzo().transition(.opacity) }
-                if nota { Text("Foto e video occupano \(Formati.byte(foto).unito)" + (via > 0 ? ". Da rivedere ce ne sono \(Formati.byte(via).unito)." : ".") + (quota <= 0.95 ? " Molti originali stanno solo su iCloud: eliminandoli liberi soprattutto iCloud." : ""))
-                    .font(.subheadline.weight(.medium)).fixedSize(horizontal: false, vertical: true).opacity(lavora ? 0 : 1).accessibilityHidden(lavora) }
-            }.padding(.vertical, 10) }
-        }
-        .foregroundStyle(Color.inchiostro).padding(.horizontal, Misure.margine).padding(.top, 12).padding(.bottom, 8).opacity(disco.totale == 0 ? 0 : 1)
-        .accessibilityElement(children: .combine).accessibilityLabel("\(Formati.byte(disco.libero)) liberi su \(Formati.byte(disco.totale))")
+            Titolo(Formati.byte(disco.libero), "liberi su \(Formati.byte(disco.totale))", alta: Misure.cifra)
+            Capienza(foto: foto, altro: occupati - foto, totale: disco.totale).padding(.horizontal, Misure.margine)
+            if quota <= 0.95 { Text("Molti originali stanno solo su iCloud: eliminandoli liberi soprattutto iCloud.").didascalia().fixedSize(horizontal: false, vertical: true).padding(.horizontal, Misure.margine).padding(.top, 12) }
+        }.opacity(disco.totale == 0 ? 0 : 1)
     }
 
     // MARK: Che cosa togliere
 
     @ViewBuilder private var categorie: some View {
-        let piene = ordine.filter { !libreria.inventario[$0].vuota }
-        TitoloSezione("Foto e video")
+        let piene = ordine.filter { !libreria.inventario[$0].vuota }, foto = copertine(piene), s = libreria.scansione
+        // L'analisi parla sempre da qui, su una riga sola: comparendo e sparendo non sposta le righe sotto il dito.
+        TitoloSezione("Foto e video", s.visibile ? Self.frase(s) : piene.isEmpty ? "Niente da rivedere." : "Qui dentro c'è quello che occupa di più.") { if s.visibile { ProgressView().tint(.inchiostro).accessibilityHidden(true) } }
+            .accessibilityIdentifier("stato-analisi")
         ForEach(piene) { c in
-            Button { percorso.append(c) } label: { RigaFoto(parola: c.parola, sotto: sotto(c), foto: anteprime(c), nome: c.titolo) }
+            Button { percorso.append(c) } label: { RigaFoto(parola: c.parola, sotto: sotto(c), foto: foto[c], nome: c.titolo) }
                 .buttonStyle(Premuta()).accessibilityIdentifier("categoria-\(c.rawValue)")
         }
-        if piene.isEmpty { Text(libreria.scansione.fase == .finita ? "Niente da rivedere fra foto e video." : "Appena trovo qualcosa compare qui.").font(.subheadline.weight(.medium)).padding(.horizontal, Misure.margine).padding(.vertical, 10) }
     }
 
-    /// Di copie e simili si vede una foto per gruppo: due foto uguali accanto non dicono niente.
-    private func anteprime(_ c: Categoria) -> [String] {
-        switch c {
-        case .simili: libreria.inventario.simili.sorted { $0.voci.count > $1.voci.count }.prefix(2).map(\.migliore)
-        case .copie: libreria.inventario.copie.prefix(2).map(\.migliore)
-        default: Array(libreria.inventario[c].voci.prefix(2))
+    private static func frase(_ s: StatoScansione) -> String {
+        let n = "\(Formati.numero(s.fatte)) di \(Formati.numero(s.totale))"
+        return switch s.fase { case .peso: "Misuro quanto pesano, \(n)"; case .sguardo: "Guardo le foto, \(n)"; case .lettura: "Leggo gli screenshot, \(n)"; default: "Cerco copie e scatti simili" }
+    }
+
+    /// Una foto per riga, mai la stessa in due righe.
+    private func copertine(_ c: [Categoria]) -> [Categoria: String] {
+        var usate = Set<String>(), esito: [Categoria: String] = [:]
+        for x in c {
+            let v = switch x {
+            case .simili: libreria.inventario.simili.sorted { $0.voci.count > $1.voci.count }.prefix(8).map(\.migliore)
+            case .copie: libreria.inventario.copie.prefix(8).map(\.migliore)
+            default: Array(libreria.inventario[x].voci.prefix(12))
+            }
+            if let id = v.first(where: { !usate.contains($0) }) ?? v.first { usate.insert(id); esito[x] = id }
         }
+        return esito
     }
 
     /// Prima quanto pesa, poi quante sono: qui si viene a cercare spazio.
@@ -128,7 +129,8 @@ struct SchermataSpazio: View {
         case .screenshot where scaduti > 0: "\(Formati.numero(p.voci.count)) foto, \(Formati.quanti(scaduti, "scaduta", "scadute"))"
         default: Formati.elementi(foto: n.foto, video: n.video)
         }
-        return "\(Formati.byte(p.byte)), \(quante)"
+        // Finché i pesi sono stimati si dice solo quante sono: una cifra che cambia da sola non si può credere.
+        return libreria.pesiPronti ? "\(Formati.byte(p.byte)), \(quante)" : quante
     }
 
     private func strumento(_ t: String, _ s: String, _ simbolo: String, _ id: String, _ azione: @escaping () -> Void) -> some View {
@@ -147,34 +149,22 @@ struct SchermataSpazio: View {
     }
 }
 
-/// L'iPhone da un capo all'altro: quello che occupano le altre cose, quello che occupano foto e video, e il vuoto.
+/// L'iPhone da un capo all'altro: foto e video, le altre cose, il vuoto. Sotto c'è scritto quale è quale.
 private struct Capienza: View {
-    var altro: Double, foto: Double
+    var foto: Int64, altro: Int64, totale: Int64
     var body: some View {
-        GeometryReader { g in
-            HStack(spacing: 0) {
-                Rectangle().fill(Color.lastraDue).frame(width: g.size.width * min(1, max(0, altro)))
-                Rectangle().fill(Color.inchiostro).frame(width: g.size.width * min(1, max(0, foto)))
-            }.frame(maxHeight: .infinity)
-        }.frame(height: 16).overlay { Rectangle().strokeBorder(Color.inchiostro, lineWidth: 2) }.clipped().animation(.quieta, value: foto).accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 12) {
+            GeometryReader { g in
+                HStack(spacing: 2) { pezzo(foto, g.size.width, 1); pezzo(altro, g.size.width, 0.5); Rectangle().fill(Color.inchiostro.opacity(0.16)) }
+            }.frame(height: 18).clipShape(.rect(cornerRadius: 6))
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 20) { voce("Foto e video", foto, 1); voce("Altro", altro, 0.5) }
+                VStack(alignment: .leading, spacing: 6) { voce("Foto e video", foto, 1); voce("Altro", altro, 0.5) }
+            }
+        }.animation(.quieta, value: foto).accessibilityElement(children: .ignore).accessibilityLabel("Foto e video occupano \(Formati.byte(foto)), tutto il resto \(Formati.byte(altro))")
     }
-}
-
-/// Avanzamento dell'analisi: compare solo mentre lavora.
-struct Analizzo: View {
-    @Environment(Libreria.self) private var libreria
-    var body: some View {
-        let s = libreria.scansione
-        VStack(alignment: .leading, spacing: 10) {
-            Text(frase(s)).font(.subheadline.weight(.medium)).monospacedDigit()
-            // Nel confronto finale non si sa quanto manca: la linea resta piena invece di sparire e tornare.
-            // Ogni fase ha la sua linea: cambiando fase riparte da capo, senza tornare indietro sotto gli occhi.
-            Avanzamento(quota: s.totale == 0 ? 1 : s.quota).id(s.fase)
-        }.foregroundStyle(Color.inchiostro).accessibilityElement(children: .combine)
-    }
-
-    private func frase(_ s: StatoScansione) -> String {
-        let n = "\(Formati.numero(s.fatte)) di \(Formati.numero(s.totale))"
-        return switch s.fase { case .peso: "Misuro lo spazio, \(n)"; case .sguardo: "Guardo le foto, \(n). Puoi già usare tutto."; case .lettura: "Leggo gli screenshot, \(n)"; default: "Cerco copie e scatti simili" }
+    private func pezzo(_ b: Int64, _ larga: CGFloat, _ o: Double) -> some View { Rectangle().fill(Color.inchiostro.opacity(o)).frame(width: larga * min(1, max(0, Double(b) / Double(max(1, totale))))) }
+    private func voce(_ t: String, _ b: Int64, _ o: Double) -> some View {
+        HStack(spacing: 7) { RoundedRectangle(cornerRadius: 3, style: .continuous).fill(Color.inchiostro.opacity(o)).frame(width: 12, height: 12); Text("\(Text(t).fontWeight(.semibold)) \(Formati.byte(b))").font(.subheadline).foregroundStyle(Color.inchiostro).lineLimit(1) }
     }
 }

@@ -3,6 +3,9 @@ import SwiftUI
 /// iOS non permette a un'app di toccare i dati delle altre: qui ci sono i passaggi esatti e il pulsante per arrivarci.
 struct SchermataGuida: View {
     @Environment(\.dismiss) private var esci
+    @Environment(\.accessibilityReduceMotion) private var fermo
+    /// Una spiegazione per volta: aprendone un'altra questa si chiude.
+    @State private var aperta: String? = "Foto"
     private struct Voce: Identifiable { var id: String { nome }; var nome: String, dove: String, passi: [String], nota: String?, apri: String?, sempre = false }
 
     private static let voci: [Voce] = [
@@ -20,18 +23,30 @@ struct SchermataGuida: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text("iOS non lascia toccare i dati delle altre app. Ecco dove sono.").font(.subheadline.weight(.medium)).padding(.top, 8)
+                Titolo("Le altre app", "iOS non lascia toccare i dati delle altre app. Ecco dove li trovi tu.")
                 ForEach(Self.voci.filter { v in v.sempre || (v.apri.flatMap(URL.init).map { UIApplication.shared.canOpenURL($0) } ?? false) }) { v in
-                    VStack(alignment: .leading, spacing: 12) {
-                        Nome(v.nome).padding(.bottom, 2)
-                        ForEach(Array(v.passi.enumerated()), id: \.offset) { i, p in Passo(numero: i + 1, testo: p) }
-                        if let n = v.nota { Text(n).didascalia() }
-                        if let a = v.apri, let u = URL(string: a) { Link(destination: u) { Tasto.Scritta(testo: "Apri \(v.nome)", piccolo: true) } }
-                    }.padding(.top, 34).accessibilityElement(children: .contain).accessibilityLabel(v.nome)
+                    let si = aperta == v.id
+                    VStack(alignment: .leading, spacing: 0) {
+                        Button { withAnimation(fermo ? nil : .gesto) { aperta = si ? nil : v.id } } label: {
+                            HStack(spacing: 12) {
+                                VStack(alignment: .leading, spacing: 2) { Text(v.nome).font(.title3.weight(.bold)); Text(v.dove).font(.subheadline) }
+                                Spacer(minLength: 0)
+                                Image(systemName: "chevron.down").font(.subheadline.weight(.bold)).opacity(0.55).rotationEffect(.degrees(si ? 180 : 0))
+                            }.frame(minHeight: Misure.voce).contentShape(.rect)
+                        }.buttonStyle(Premuta()).accessibilityLabel("\(v.nome), \(v.dove)").accessibilityValue(si ? "Aperta" : "Chiusa").accessibilityIdentifier("guida-\(v.nome)")
+                        if si {
+                            VStack(alignment: .leading, spacing: 12) {
+                                ForEach(Array(v.passi.enumerated()), id: \.offset) { i, p in Passo(numero: i + 1, testo: p) }
+                                if let n = v.nota { Text(n).didascalia().fixedSize(horizontal: false, vertical: true) }
+                                if let a = v.apri, let u = URL(string: a) { Link(destination: u) { Tasto.Scritta(testo: "Apri \(v.nome)", simbolo: "arrow.up.right", piccolo: true) } }
+                            }.padding(.bottom, 20).transition(.opacity)
+                        }
+                        Filo()
+                    }.padding(.horizontal, Misure.margine)
                 }
-            }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Misure.margine).padding(.bottom, 28)
+            }.foregroundStyle(Color.inchiostro).padding(.bottom, 28)
         }
         .scrollIndicators(.hidden)
-        .pagina("Le altre app", indietro: "Spazio", torna: { esci() })
+        .pagina("Le altre app", dopo: true, indietro: "Spazio", torna: { esci() })
     }
 }

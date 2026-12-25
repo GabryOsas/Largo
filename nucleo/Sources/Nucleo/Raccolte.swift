@@ -1,6 +1,6 @@
 import Foundation
 
-public struct Mese: Hashable, Comparable, Sendable, Identifiable {
+public struct Mese: Hashable, Comparable, Codable, Sendable, Identifiable {
     public var anno: Int, mese: Int
     public init(anno: Int, mese: Int) { self.anno = anno; self.mese = mese }
     public var id: String { "\(anno)-\(mese)" }

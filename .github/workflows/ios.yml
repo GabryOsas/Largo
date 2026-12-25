@@ -42,11 +42,11 @@ jobs:
     needs: [campioni, compila]
     runs-on: xcode-27
     timeout-minutes: 40
-    # Tre Mac insieme: le prove complete finiscono in un terzo del tempo. Con nomi scelti a mano ne basta uno.
+    # Quattro Mac insieme: le prove complete finiscono in un quarto del tempo. Con nomi scelti a mano ne basta uno.
     strategy:
       fail-fast: false
       matrix:
-        gruppo: ${{ fromJSON(inputs.prove == 'tutte' && '["testSpazio testCasa testCollegamento testGiorno testPosta testDrive testCollega", "testMazzo testMetaGesto testFineMese testFile testContatti", "testVideo testVideoTaglia testSchermate testObiettivo testScuroEGrande"]' || format('["{0}"]', inputs.prove)) }}
+        gruppo: ${{ fromJSON(inputs.prove == 'tutte' && '["testSpazio testCasa testCollegamento testGiorno", "testMazzo testRipresa testMetaGesto testFineMese", "testVideo testVideoTaglia testSchermate testObiettivo", "testPosta testDrive testCollega testFile testContatti testScuroEGrande"]' || format('["{0}"]', inputs.prove)) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

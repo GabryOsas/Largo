@@ -12,34 +12,30 @@ struct SchermataContatti: View {
         List {
             switch rubrica.stato {
             case .daChiedere: vuoto("Contatti doppi", "Largo confronta numeri, email e nomi. Prima di unire salva sempre una copia della rubrica.")
-            case .negato: vuoto("Non vedo", "Largo non vede i contatti. In Impostazioni tocca Contatti e consenti l'accesso completo.")
-            case .legge: Text("Leggo la rubrica").voceElenco()
-            case .pronto where rubrica.doppioni.isEmpty: vuoto("Nessun doppione", "\(Formati.quanti(rubrica.quanti, "contatto controllato", "contatti controllati")).")
+            case .negato: vuoto("Contatti doppi", "Largo non vede i contatti. In Impostazioni tocca Contatti e consenti l'accesso completo.")
+            case .legge: vuoto("Contatti doppi", "Leggo la rubrica.")
+            case .pronto where rubrica.doppioni.isEmpty: vuoto("Nessun doppio", "\(Formati.quanti(rubrica.quanti, "contatto controllato", "contatti controllati")).")
             case .pronto:
                 let certi = rubrica.doppioni.filter { $0.certezza == .certo }, forse = rubrica.doppioni.filter { $0.certezza == .soloNome }
-                if !certi.isEmpty { Section { ForEach(certi) { riga($0).voceElenco() } } header: { testata("Stesso numero o email", nil) } }
-                if !forse.isEmpty { Section { ForEach(forse) { riga($0).voceElenco() } } header: { testata("Solo lo stesso nome", "Potrebbero essere persone diverse: guardale una per una.") } }
+                Titolo("Contatti doppi", "\(Formati.quanti(rubrica.doppioni.count, "persona ha", "persone hanno")) più schede. Prima di unirle Largo salva una copia della rubrica.").voceTitolo()
+                if !certi.isEmpty { TitoloSezione("Stesso numero o email").voceTitolo(); ForEach(certi) { riga($0).voceElenco() } }
+                if !forse.isEmpty { TitoloSezione("Solo lo stesso nome", "Potrebbero essere persone diverse: guardale una per una.").voceTitolo(); ForEach(forse) { riga($0).voceElenco() } }
             }
-            if let c = rubrica.copia { VStack(alignment: .leading, spacing: 0) { ShareLink(item: c) { Tasto.Scritta(testo: "Condividi la copia della rubrica", simbolo: "square.and.arrow.up", piccolo: true) }; Text("Salvata prima dell'unione. Si apre con Contatti e ripristina ogni scheda.").didascalia() }.voceElenco() }
+            if let c = rubrica.copia { VStack(alignment: .leading, spacing: 4) { ShareLink(item: c) { Tasto.Scritta(testo: "Condividi la copia della rubrica", simbolo: "square.and.arrow.up", piccolo: true) }; Text("Salvata prima dell'unione. Si apre con Contatti e ripristina ogni scheda.").didascalia() }.voceElenco() }
         }
         .elenco()
         .fondo {
             let certi = rubrica.doppioni.filter { $0.certezza == .certo }
             if rubrica.stato == .daChiedere { Lastra("Continua") { Task { await rubrica.apri() } } }
             else if rubrica.stato == .negato { Lastra("Apri Impostazioni") { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } } }
-            else if certi.count > 1 { Lastra("Unisci i \(certi.count) sicuri", lavora: rubrica.lavora) { daUnire = certi }.modifier(chiede(certi)) }
+            else if certi.count > 1 { Lastra("Unisci i \(certi.count) sicuri", sotto: "quelli con lo stesso numero o email", lavora: rubrica.lavora) { daUnire = certi }.modifier(chiede(certi)) }
         }
-        .pagina("Contatti doppi", indietro: "Spazio", torna: { esci() })
-        .alert(rubrica.esito ?? "", isPresented: Binding(get: { rubrica.esito != nil }, set: { if !$0 { rubrica.esito = nil } })) { Button("OK") {} }
+        .pagina("Contatti doppi", dopo: true, indietro: "Spazio", torna: { esci() })
+        .alert(rubrica.esito?.titolo ?? "", isPresented: Binding(get: { rubrica.esito != nil }, set: { if !$0 { rubrica.esito = nil } })) { Button("OK") {} } message: { Text(rubrica.esito?.testo ?? "") }
         .task { await rubrica.controlla() }
     }
 
-    private func vuoto(_ t: String, _ d: String) -> some View { Libero(t, d).padding(.horizontal, -Misure.margine).voceElenco().listRowSeparator(.hidden) }
-
-    private func testata(_ t: String, _ s: String?) -> some View {
-        VStack(alignment: .leading, spacing: 2) { Text(t).font(.body.weight(.bold)).accessibilityAddTraits(.isHeader); if let s { Text(s).font(.footnote.weight(.medium)) } }
-            .foregroundStyle(Color.inchiostro).frame(maxWidth: .infinity, minHeight: Misure.testata, alignment: .leading).padding(.horizontal, Misure.margine).background(Color.carta).listRowInsets(EdgeInsets()).textCase(nil)
-    }
+    private func vuoto(_ t: String, _ d: String) -> some View { Titolo(t, d).voceTitolo() }
 
     private func chiede(_ d: [Doppione]) -> Conferma {
         Conferma(doppioni: d, aperta: Binding(get: { !daUnire.isEmpty && daUnire.map(\.id) == d.map(\.id) }, set: { if !$0 { daUnire = [] } })) { Task { await rubrica.unisci(d) } }
@@ -59,10 +55,10 @@ struct SchermataContatti: View {
 
     private func riga(_ d: Doppione) -> some View {
         let m = Contatti.mancanti(d)
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 12) {
             ForEach(Array(d.persone.enumerated()), id: \.element.id) { i, p in
                 VStack(alignment: .leading, spacing: 1) {
-                    HStack { Text(p.completo).font(.body.weight(i == 0 ? .semibold : .regular)); Spacer(); Text(i == 0 ? "Resta" : "Si unisce").font(.footnote.weight(.medium)) }
+                    HStack { Text(p.completo).font(.body.weight(i == 0 ? .semibold : .regular)); Spacer(); Text(i == 0 ? "Resta" : "Si unisce").font(.footnote.weight(i == 0 ? .bold : .medium)) }
                     Text((p.telefoni + p.email).joined(separator: ", ")).font(.subheadline).lineLimit(2)
                 }
             }
@@ -83,7 +79,7 @@ struct SchermataContatti: View {
     private(set) var quanti = 0
     private(set) var lavora = false
     private(set) var copia: URL?
-    var esito: String?
+    var esito: (titolo: String, testo: String)?
 
     func controlla() async {
         switch CNContactStore.authorizationStatus(for: .contacts) {
@@ -128,8 +124,8 @@ struct SchermataContatti: View {
             }
         }.value
         switch r {
-        case let .success((n, u)): copia = u; esito = n == 1 ? "Contatto unito." : "Uniti \(n) contatti."; Vibra.riuscito()
-        case let .failure(e): esito = "Non riesco a unire: \(e.localizedDescription)"
+        case let .success((n, u)): copia = u; esito = (n == 1 ? "Contatto unito" : "Uniti \(n) contatti", "La copia della rubrica com'era prima sta in fondo a questa pagina."); Vibra.riuscito()
+        case let .failure(e): esito = ("Unione non riuscita", e.localizedDescription)
         }
         await leggi()
     }

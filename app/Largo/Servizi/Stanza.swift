@@ -19,8 +19,37 @@ import Nucleo
     @ObservationIgnored private var cassetta: (any Cassetta)?
     @ObservationIgnored private var deposito: (any Deposito)?
     @ObservationIgnored private var spoglio: Spoglio?
+    /// Un guaio che passa da solo, come la rete che manca: tornando nell'app si riprova senza aspettare un tocco.
+    @ObservationIgnored private var temporaneo = false
 
     init(_ s: Servizio) { servizio = s }
+
+    // MARK: Quello che è già stato letto
+
+    /// Leggere una casella grande richiede minuti. Il risultato resta su questo iPhone per mezza giornata: se iOS chiude l'app non si ricomincia.
+    /// Prima di spostare qualcosa ogni messaggio viene comunque ricontrollato con Gmail.
+    private struct Letto: Codable {
+        var sezioni: [SezioneMucchi], scelte: [String: Scelta], quando: Date
+        static let file = URL.cachesDirectory.appendingPathComponent("posta.json")
+        static func leggi() -> Letto? {
+            guard let d = try? Data(contentsOf: file), let x = try? JSONDecoder().decode(Letto.self, from: d), Date().timeIntervalSince(x.quando) < 43_200 else { return nil }
+            return x
+        }
+    }
+    private var quando = Date()
+    static func dimenticaLetto() { try? FileManager.default.removeItem(at: Letto.file) }
+    /// Si chiama a lettura finita e uscendo dall'app.
+    func conserva() {
+        guard servizio == .posta, fase == .pronta, !Google.condiviso.finti else { return }
+        let x = Letto(sezioni: scrutinio.sezioni, scelte: scrutinio.scelte, quando: quando)
+        Task.detached(priority: .utility) { try? JSONEncoder().encode(x).write(to: Letto.file, options: [.atomic, .completeFileProtectionUnlessOpen]) }
+    }
+    private func ritrova() -> Bool {
+        guard servizio == .posta, !Google.condiviso.finti, let x = Letto.leggi(), let c = Google.condiviso.cassetta() else { return false }
+        cassetta = c; spoglio = Spoglio(c, tenuti: indirizziTenuti); quando = x.quando; scrutinio = Scrutinio(sezioni: x.sezioni, scelte: x.scelte); quota = 1; fase = .pronta
+        return true
+    }
+    private var indirizziTenuti: Set<String> { Set(tenuti.compactMap { $0.hasPrefix("mail|") ? nil : $0.split(separator: "|", maxSplits: 1).last.map(String.init) }) }
 
     // MARK: Quello che tieni
 
@@ -38,18 +67,21 @@ import Nucleo
 
     // MARK: Leggere
 
-    func apri() { if fase == .ferma, Google.condiviso.collegati.contains(servizio) { leggi() } }
+    func apri() { if fase == .ferma, Google.condiviso.collegati.contains(servizio), !ritrova() { leggi() } }
+    /// Di nuovo nell'app: se la lettura si era fermata per un guaio passeggero riparte.
+    func torna() { if case .guasta = fase, temporaneo { leggi() } }
 
     func leggi() {
-        lettura?.cancel(); fase = .legge; quota = 0; frase = servizio == .posta ? "Guardo quanta posta c'è" : "Leggo l'elenco dei file"
+        lettura?.cancel(); temporaneo = false; fase = .legge; quota = 0; frase = servizio == .posta ? "Guardo quanta posta c'è" : "Leggo l'elenco dei file"
         lettura = Task {
             do {
                 try await servizio == .posta ? leggiPosta() : leggiDrive()
                 guard !Task.isCancelled else { return }
-                fase = .pronta
+                quando = Date(); fase = .pronta; conserva()
             } catch is CancellationError {} catch {
                 guard !Task.isCancelled else { return }
                 if error as? Guasto == .accesso { Google.condiviso.scaduto(servizio) }
+                temporaneo = (error as? Guasto)?.temporaneo ?? false
                 fase = .guasta((error as? Guasto)?.testo ?? error.localizedDescription)
             }
         }
@@ -60,7 +92,7 @@ import Nucleo
     private func leggiPosta() async throws {
         cassetta = cassetta ?? Google.condiviso.cassetta()
         guard let cassetta else { throw Guasto.accesso }
-        let via = tenuti, s = Spoglio(cassetta, tenuti: Set(via.compactMap { $0.hasPrefix("mail|") ? nil : $0.split(separator: "|", maxSplits: 1).last.map(String.init) })); spoglio = s
+        let via = tenuti, s = Spoglio(cassetta, tenuti: indirizziTenuti); spoglio = s
         var pubblicita: [Mazzetto] = [], avvisi: [Mazzetto] = [], codici: [Messaggio] = [], pesanti: [Messaggio] = []
         func mostra() { withAnimation(.quieta) { scrutinio.metti(Scrutinio.posta(pubblicita: pubblicita, avvisi: avvisi, codici: codici, pesanti: pesanti.filter { !via.contains("mail|" + $0.id) })) } }
         pubblicita = try await s.mittenti(.pubblicita) { p in await self.punto(p, da: 0, a: 0.6, mostra: true) }
@@ -110,6 +142,7 @@ import Nucleo
             } catch { guaio = error; break }
         }
         withAnimation(.quieta) { scrutinio.togli(fatti) }
+        conserva()
         if let guaio, e.ids.isEmpty { throw guaio }
         return e
     }

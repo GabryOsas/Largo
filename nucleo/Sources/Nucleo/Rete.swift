@@ -36,13 +36,15 @@ public enum Guasto: Error, Equatable, Sendable {
     /// Nel progetto Google manca l'attivazione del servizio.
     case spento
     case troppeRichieste, assente, annullato, incomprensibile, senzaRete
+    /// Il Portachiavi non si apre finché l'iPhone è bloccato. L'accesso c'è ancora.
+    case bloccato
     case server(Int)
     /// Una risposta riuscita che però non si legge. Il dettaglio dice quale, senza niente di personale.
     case illeggibile(String)
 
     public var testo: String {
         switch self {
-        case .accesso: "L'accesso a Google è scaduto. Collegati di nuovo."
+        case .accesso: "Google ha chiuso l'accesso: collegati di nuovo. Se succede ogni settimana il tuo progetto Google è ancora in prova, e la guida di Largo spiega come sistemarlo."
         case .permesso: "Manca il permesso. Collegati di nuovo e lascia la spunta sulla casella che Google ti mostra."
         case .spento: "Nel tuo progetto Google questo servizio è spento. Attivalo e riprova."
         case .troppeRichieste: "Google chiede di rallentare. Riprova fra qualche minuto."
@@ -51,6 +53,7 @@ public enum Guasto: Error, Equatable, Sendable {
         case .incomprensibile: "Google ha risposto in un modo che Largo non capisce. Non è stato toccato niente."
         case let .illeggibile(d): "Google ha risposto in un modo che Largo non capisce (\(d)). Non è stato toccato niente."
         case .senzaRete: "Non c'è rete. Riprova quando torna."
+        case .bloccato: "L'iPhone era bloccato. Riprova adesso."
         case let .server(n): "Google non risponde (errore \(n)). Riprova più tardi."
         }
     }
@@ -70,6 +73,8 @@ public enum Guasto: Error, Equatable, Sendable {
         }
     }
     var passeggero: Bool { switch self { case .troppeRichieste: true; case let .server(n): n >= 500; default: false } }
+    /// Da solo si può risolvere: tornando nell'app vale la pena riprovare senza che lo chieda chi la usa.
+    public var temporaneo: Bool { self == .senzaRete || self == .bloccato || passeggero }
 }
 
 /// Google conta le unità spese in un minuto. Largo si tiene sotto il limite invece di farsi respingere.

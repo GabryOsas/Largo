@@ -48,20 +48,26 @@ enum Lettere {
     /// Quanto è larga la parola, in altezze di maiuscola, al minimo e al massimo della sua estensione.
     static func estremi(_ testo: String) -> (stretta: CGFloat, larga: CGFloat) { (sagoma(testo, 50).larga, sagoma(testo, 150).larga) }
 
-    /// La forma di tutte le parole ferme, e quella un po' più aperta dei comandi grandi.
-    static let ferma: CGFloat = 88, comando: CGFloat = 100
+    /// La forma di tutte le parole ferme, quella un po' più aperta dei comandi, e la più stretta che si legge ancora bene.
+    static let ferma: CGFloat = 88, comando: CGFloat = 100, minima: CGFloat = 72
     static func maiuscole(_ t: String) -> String { t.uppercased(with: Locale(identifier: "it_IT")) }
     /// Quanto è larga una parola già maiuscola in quella forma, in altezze di maiuscola.
     static func larga(_ testo: String, _ forma: CGFloat = ferma) -> CGFloat { sagoma(testo, forma).larga }
-    /// Quanto occupa una parola ferma. Se non ci sta si stringe; oltre il più stretto rimpicciolisce tutta, senza deformarsi.
+    /// Quanto occupa una parola ferma. Se non ci sta si stringe appena; oltre rimpicciolisce tutta: una parola schiacciata non si legge.
     static func misura(_ testo: String, alta: CGFloat, entro: CGFloat, forma: CGFloat = ferma) -> CGSize {
         let naturale = larga(testo, forma) * alta
         if naturale <= entro { return CGSize(width: naturale, height: alta) }
-        return CGSize(width: entro, height: min(alta, entro / max(0.01, estremi(testo).stretta)))
+        return CGSize(width: entro, height: min(alta, entro / max(0.01, larga(testo, minima))))
+    }
+    /// Un nome che non ci sta va su due righe, divise dove la più lunga resta più corta.
+    static func righe(_ testo: String, alta: CGFloat, entro: CGFloat) -> [String] {
+        let t = maiuscole(testo), p = t.split(separator: " ").map(String.init)
+        guard larga(t, minima) * alta > entro, p.count > 1 else { return [t] }
+        return (1..<p.count).map { [p[..<$0].joined(separator: " "), p[$0...].joined(separator: " ")] }.min { a, b in max(larga(a[0]), larga(a[1])) < max(larga(b[0]), larga(b[1])) } ?? [t]
     }
 
-    /// La parola che riempie esattamente la larghezza data. Oltre il più largo si tende al massimo di `tira` volte.
-    static func traccia(_ testo: String, in r: CGRect, tira: CGFloat = 1.06) -> Path {
+    /// La parola che riempie esattamente la larghezza data. Oltre il più largo si tende appena.
+    static func traccia(_ testo: String, in r: CGRect) -> Path {
         guard r.width > 0.5, r.height > 0.5, !testo.isEmpty else { return Path() }
         let n = r.width / r.height
         var w: CGFloat = 50
@@ -73,57 +79,17 @@ enum Lettere {
         }
         let s = sagoma(testo, w)
         guard s.larga > 0 else { return Path() }
-        let k = min(n / s.larga, w >= 150 ? tira : .greatestFiniteMagnitude)
+        let k = min(n / s.larga, w >= 150 ? 1.06 : .greatestFiniteMagnitude)
         var t = CGAffineTransform(translationX: r.minX, y: r.maxY).scaledBy(x: r.height * k, y: r.height)
         return Path(s.traccia.copy(using: &t) ?? s.traccia)
     }
-
-    /// Un nome lungo si impila su due o tre righe invece di stringersi fino a non leggersi più.
-    static func spezza(_ testo: String, in spazio: CGSize) -> [String] {
-        let t = testo.uppercased(with: Locale(identifier: "it_IT")), p = t.split(separator: " ").map(String.init)
-        guard spazio.height > 0, p.count > 1 else { return [t] }
-        func regge(_ r: [String]) -> CGFloat {
-            let h = altezza(spazio.height, righe: r), larga = r.map { sagoma($0, 50).larga }.max() ?? 0
-            return larga > 0 ? spazio.width / h / larga : 1
-        }
-        if regge([t]) >= 0.86 { return [t] }
-        var migliore = [t], voto = regge([t])
-        for quante in 2...min(3, p.count) {
-            // Ogni parola va dove la riga più lunga resta più corta possibile.
-            var prova: [String] = [], limite = p.map(\.count).max() ?? 1
-            repeat {
-                prova = [p[0]]
-                for x in p.dropFirst() { if prova.last!.count + 1 + x.count <= limite { prova[prova.count - 1] += " " + x } else { prova.append(x) } }
-                limite += 1
-            } while prova.count > quante
-            let v = regge(prova)
-            if v > voto + 0.05 { migliore = prova; voto = v }
-            if voto >= 0.86 { break }
-        }
-        return migliore
-    }
-
-    /// L'altezza oltre la quale la riga più lunga, già al suo più stretto, si schiaccerebbe.
-    static func massima(_ r: [String], larga: CGFloat) -> CGFloat { larga / max(0.01, r.map { sagoma($0, 50).larga }.max() ?? 1) / altezza(1, righe: r) }
-    /// Quanto dista una riga da quella sotto, in altezze di maiuscola: di più se ha una virgola, che scende.
-    static func distacco(_ riga: String) -> CGFloat { riga.contains(",") ? 0.4 : 0.16 }
-    /// Altezza di una riga quando più righe occupano insieme l'altezza data.
-    static func altezza(_ h: CGFloat, righe r: [String]) -> CGFloat { h / (CGFloat(r.count) + r.dropLast().reduce(0) { $0 + distacco($1) }) }
 }
 
 /// Una parola come forma: riempie il rettangolo che riceve, dalla linea di base alla cima delle maiuscole. Cambiando la larghezza cambia il disegno delle lettere.
 struct Parola: Shape {
-    var righe: [String]
-    var tira: CGFloat = 1.06
-    init(_ testo: String, tira: CGFloat = 1.06) { righe = [testo.uppercased(with: Locale(identifier: "it_IT"))]; self.tira = tira }
-    init(righe: [String]) { self.righe = righe }
-    nonisolated func path(in r: CGRect) -> Path {
-        guard righe.count > 1 else { return Lettere.traccia(righe.first ?? "", in: r, tira: tira) }
-        let h = Lettere.altezza(r.height, righe: righe)
-        var p = Path(), y = r.minY
-        for t in righe { p.addPath(Lettere.traccia(t, in: CGRect(x: r.minX, y: y, width: r.width, height: h), tira: tira)); y += h * (1 + Lettere.distacco(t)) }
-        return p
-    }
+    var testo: String
+    init(_ testo: String) { self.testo = Lettere.maiuscole(testo) }
+    nonisolated func path(in r: CGRect) -> Path { Lettere.traccia(testo, in: r) }
 }
 
 /// La scritta di un comando grande: al centro, sempre della stessa forma. `spinta` la allarga insieme alla lastra che la contiene.
@@ -141,19 +107,23 @@ struct Insegna: Shape {
 
 /// I colori dell'app, tutti qui: carta, inchiostro e il rosso di quello che se ne va.
 extension Color {
-    private static func doppio(_ chiaro: UInt32, _ scuro: UInt32) -> Color {
-        func c(_ x: UInt32) -> UIColor { UIColor(red: CGFloat(x >> 16 & 255) / 255, green: CGFloat(x >> 8 & 255) / 255, blue: CGFloat(x & 255) / 255, alpha: 1) }
-        return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? c(scuro) : c(chiaro) })
-    }
+    private static func c(_ x: UInt32) -> UIColor { UIColor(red: CGFloat(x >> 16 & 255) / 255, green: CGFloat(x >> 8 & 255) / 255, blue: CGFloat(x & 255) / 255, alpha: 1) }
+    private static func doppio(_ chiaro: UInt32, _ scuro: UInt32) -> Color { Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? c(scuro) : c(chiaro) }) }
     /// La carta da zucchero delle vecchie drogherie: è lo spazio libero, e si vede dove non c'è più niente.
     static let carta = doppio(0xA9C6DE, 0x101214)
     static let inchiostro = doppio(0x101214, 0xA9C6DE)
-    /// Le lastre dei comandi.
-    static let lastra = doppio(0x101214, 0x1D2329)
-    static let sullaLastra = doppio(0xA9C6DE, 0xA9C6DE)
-    /// La lastra di un comando secondario, accanto a quella principale.
-    static let lastraDue = doppio(0x86A9C6, 0x2B343D)
+    /// Il comando principale: d'inchiostro sulla carta, di carta sul buio. Deve staccare in tutti e due i casi.
+    static let lastra = doppio(0x101214, 0xA9C6DE)
+    static let sullaLastra = doppio(0xA9C6DE, 0x101214)
+    /// Un comando secondario.
+    static let lastraDue = doppio(0x8DB0CC, 0x2B343D)
     static let sullaLastraDue = doppio(0x101214, 0xA9C6DE)
+    /// La lastra delle due schede.
+    static let barra = doppio(0x101214, 0x2B343D)
+    /// Il fondo su cui poggia una foto che non riempie il suo posto.
+    static let vassoio = doppio(0x98B8D2, 0x1C2228)
+    /// Le scritte sopra una foto: sempre chiare su scuro, qualunque sia il tema.
+    static let notte = Color(uiColor: c(0x101214)), alba = Color(uiColor: c(0xA9C6DE))
     /// Solo per eliminare. Sulla carta chiara è un filo più scuro: così le parole rosse stanno sopra 3 a 1 di contrasto.
     static let via = doppio(0xC41B13, 0xD3231B)
 }

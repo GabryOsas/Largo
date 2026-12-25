@@ -33,15 +33,19 @@ struct SchermataMazzo: View {
             } else {
                 VStack(spacing: 0) {
                     testa
-                    if let t = mazzo.traguardo { Avanzamento(quota: Double(mazzo.liberati) / Double(max(1, t))).padding(.horizontal, Misure.margine).accessibilityHidden(true) }
+                    if let t = mazzo.traguardo { Avanzamento(quota: Double(mazzo.liberati) / Double(max(1, t))).padding(.horizontal, Misure.margine).padding(.top, 4).accessibilityHidden(true) }
                     GeometryReader { g in
                         Fila(mazzo: mazzo, nastro: nastro, scelta: $scelta, zooma: $zooma, spazio: g.size)
                             .frame(width: g.size.width, height: g.size.height).contentShape(.rect).gesture(gesto(g.size))
                             .onAppear { spazio = g.size }.onChange(of: g.size) { spazio = g.size }
                     }.clipped().padding(.top, 8)
-                    if prefs.pulizie < 2 { Text("Niente si elimina finché non confermi.").didascalia().padding(.top, 8) }
-                    comandi.padding(.top, 8).padding(.bottom, 12)
-                    Bilancia(nastro: nastro, tutte: gruppo != nil, elimina: { esegui(.elimina) }, tieni: { esegui(.tieni) })
+                    .overlay(alignment: .bottom) {
+                        // Solo le prime volte, e solo finché non hai scelto: sta sopra la foto e non sposta niente.
+                        if prefs.pulizie < 2, mazzo.viste.isEmpty, gruppo == nil { Targa("Niente si elimina finché non confermi").padding(.bottom, 14).allowsHitTesting(false).transition(.opacity) }
+                    }
+                    comandi.padding(.top, 12)
+                    Bilancia(nastro: nastro, via: gruppo.map { altre($0) == 0 ? "Elimina" : "Elimina \(altre($0))" } ?? "Elimina", sottoVia: gruppo.map { altre($0) == 0 ? "tutte e \($0.voci.count)" : "resta questa" }, sottoTieni: gruppo.map { "restano tutte e \($0.voci.count)" },
+                             elimina: { esegui(.elimina) }, tieni: { esegui(.tieni) }).padding(.top, Misure.varco).padding(.bottom, 4)
                 }.transition(fermo ? .opacity : .move(edge: .leading))
             }
         }
@@ -59,10 +63,11 @@ struct SchermataMazzo: View {
         }
         .onChange(of: mazzo.indice) { prepara() }
         .onChange(of: mazzo.pronto) { prepara() }
+        // Ogni scelta è già al sicuro nell'archivio; qui si segna quale mazzo è aperto.
+        .onChange(of: "\(mazzo.id)-\(mazzo.indice)-\(mazzo.pronto)", initial: true) { if mazzo.pronto { mazzo.ripresa.salva() } }
         .onChange(of: libreria.edizione) { mazzo.aggiorna() }
         .onDisappear { attesa?.cancel() }
         .alert(intero.map { $0.stessaImmagine ? "\($0.voci.count) copie della stessa foto" : "\($0.voci.count) foto simili" } ?? "", isPresented: Binding(get: { intero != nil }, set: { if !$0 { intero = nil } }), presenting: intero) { g in
-            Button(frase(g)) { tieniQuesta(g) }
             Button("Elimina tutte e \(g.voci.count)", role: .destructive) { Vibra.elimina(); manda(.elimina) }
             Button("Annulla", role: .cancel) {}
         } message: { g in
@@ -103,7 +108,7 @@ struct SchermataMazzo: View {
             Comando("Chiudi") { chiudi() }.accessibilityIdentifier("chiudi")
             Button { info = mostrata.map(Voluta.init) } label: {
                 VStack(spacing: 0) {
-                    Text(mazzo.motivo ?? mostrata.flatMap { libreria.voce($0)?.data }?.giornoCompleto ?? mazzo.titolo).font(.subheadline.weight(.semibold)).minimumScaleFactor(0.8)
+                    Text(mazzo.motivo ?? mostrata.flatMap { libreria.voce($0)?.data }?.giornoBreve ?? mazzo.titolo).font(.subheadline.weight(.semibold)).minimumScaleFactor(0.8)
                     Text(conto).font(.footnote.weight(.medium)).monospacedDigit().contentTransition(.numericText())
                 }.lineLimit(1).frame(minHeight: Misure.testata).contentShape(.rect)
             }
@@ -140,8 +145,8 @@ struct SchermataMazzo: View {
 
     private func esegui(_ s: Scelta, _ v: CGSize = .zero) {
         guard mazzo.carta != nil else { return }
-        // Di un gruppo si crede facilmente che ne resti una: prima di segnarle tutte si chiede.
-        if s == .elimina, let g = gruppo { nastro.torna(fermo: fermo); intero = g; return }
+        // Di un gruppo resta sempre quella in vista. Per eliminarle tutte c'è una voce a parte, che chiede prima.
+        if s == .elimina, let g = gruppo { if altre(g) == 0 { nastro.torna(fermo: fermo); intero = g } else { tieniQuesta(g, v) }; return }
         s == .elimina ? Vibra.elimina() : Vibra.tieni()
         manda(s, v)
     }
@@ -151,10 +156,10 @@ struct SchermataMazzo: View {
         mazzo.decidi(s); nastro.avanza(c.id, s, v, spazio, fermo: fermo)
     }
 
-    private func tieniQuesta(_ g: Gruppo) {
+    private func tieniQuesta(_ g: Gruppo, _ v: CGSize = .zero) {
         guard let c = mazzo.carta else { return }
         Vibra.elimina()
-        mazzo.tieniSolo(scelta ?? g.migliore); nastro.avanza(c.id, .tieni, .zero, spazio, fermo: fermo)
+        mazzo.tieniSolo(scelta ?? g.migliore); nastro.avanza(c.id, .elimina, v, spazio, fermo: fermo)
     }
 
     private func annulla() {
@@ -169,20 +174,15 @@ struct SchermataMazzo: View {
 
     /// Quante se ne vanno tenendo solo quella mostrata. Le preferite restano comunque.
     private func altre(_ g: Gruppo) -> Int { let q = scelta ?? g.migliore; return g.voci.filter { $0 != q && libreria.voce($0)?.preferita != true }.count }
-    private func frase(_ g: Gruppo) -> String { let n = altre(g); return n == 0 ? "Tieni questa" : n == 1 ? "Tieni questa, elimina l'altra" : "Tieni questa, elimina le altre \(n)" }
 
     // MARK: Comandi
 
-    /// Quello che non è né tenere né eliminare: tornare sulla foto prima, rimandare. In un gruppo c'è la scelta che serve di più, questa resta e le altre no.
+    /// Quello che non è né tenere né eliminare: tornare sulla foto prima, rimandare, e il resto in un menu. Sempre gli stessi tre, anche nei gruppi.
     private var comandi: some View {
-        HStack(spacing: 8) {
-            Tasto("Indietro", simbolo: "arrow.uturn.backward", azione: annulla).disabled(!mazzo.annullabile).frame(maxWidth: gruppo == nil ? .infinity : 116).accessibilityHint("Torna alla foto di prima e toglie la scelta fatta").accessibilityIdentifier("annulla")
-            if let g = gruppo {
-                Tasto(frase(g)) { tieniQuesta(g) }.accessibilityIdentifier("tieni-solo")
-            } else {
-                Tasto("Decidi dopo") { esegui(.dopo) }.accessibilityIdentifier("dopo")
-                altro.frame(width: 56)
-            }
+        HStack(spacing: Misure.varco) {
+            Tasto("Indietro", simbolo: "arrow.uturn.backward", azione: annulla).disabled(!mazzo.annullabile).accessibilityHint("Torna alla foto di prima e toglie la scelta fatta").accessibilityIdentifier("annulla")
+            Tasto("Decidi dopo") { esegui(.dopo) }.accessibilityIdentifier("dopo")
+            altro.frame(width: 56)
         }.padding(.horizontal, Misure.margine).dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
@@ -193,33 +193,33 @@ struct SchermataMazzo: View {
                 if v.video { Button("Comprimi", systemImage: "arrow.down.right.and.arrow.up.left") { comprimi = Voluta(id: id) } }
                 Button("Condividi", systemImage: "square.and.arrow.up") { preparo = true; Task { condividi = await Condiviso.prepara(id, libreria); preparo = false } }
                 Button("Informazioni", systemImage: "info.circle") { info = Voluta(id: id) }
+                if let g = gruppo { Button("Elimina tutte e \(g.voci.count)", systemImage: "trash", role: .destructive) { intero = g } }
             }
         } label: { Tasto.Scritta(testo: "", simbolo: preparo ? "hourglass" : "ellipsis") }
-            .buttonStyle(.plain).disabled(preparo).accessibilityLabel(preparo ? "Preparo la foto da condividere" : "Altro")
+            .buttonStyle(.plain).disabled(preparo).accessibilityLabel(preparo ? "Preparo la foto da condividere" : "Altro").accessibilityIdentifier("altro")
     }
 }
 
-/// Due lastre che si dividono il fondo dello schermo: mentre trascini, quella che stai scegliendo si allarga con la sua parola e stringe l'altra.
+/// I due comandi in fondo. Mentre trascini, quello che stai scegliendo si allarga con la sua parola; l'altro cede un po' di posto ma resta sempre intero e leggibile.
 struct Bilancia: View {
     var nastro: Nastro
-    var tutte = false
     var via = "Elimina"
+    /// Nei gruppi, che cosa succede alle altre.
+    var sottoVia: String?
+    var sottoTieni: String?
     var elimina: () -> Void
     var tieni: () -> Void
-    /// Più stretta di così la parola si schiaccerebbe e non si leggerebbe più: chi cresce si ferma qui.
-    private static func minima(_ t: String) -> CGFloat { Lettere.estremi(Lettere.maiuscole(t)).stretta * Misure.comando + Misure.margine * 2 }
     var body: some View {
-        let a = tutte ? "Elimina tutte" : via, b = tutte ? "Tieni tutte" : "Tieni"
-        let w = min(Misure.larghezza - Self.minima(b), max(Self.minima(a), Misure.larghezza * nastro.quota.x))
-        HStack(spacing: 0) {
-            lato(a, w, .via, .white, elimina).accessibilityIdentifier("elimina")
-            lato(b, Misure.larghezza - w, .lastra, .sullaLastra, tieni).accessibilityIdentifier("tieni")
+        let tutto = Misure.piena - Misure.varco, q = min(0.6, max(0.4, 0.5 + (nastro.quota.x - 0.5) * 0.3))
+        HStack(spacing: Misure.varco) {
+            lato(via, sottoVia, tutto * q, q * 2, .via, .white, elimina).accessibilityIdentifier("elimina")
+            lato("Tieni", sottoTieni, tutto * (1 - q), (1 - q) * 2, .lastra, .sullaLastra, tieni).accessibilityIdentifier("tieni")
         }
     }
-    private func lato(_ t: String, _ w: CGFloat, _ fondo: Color, _ sopra: Color, _ azione: @escaping () -> Void) -> some View {
+    private func lato(_ t: String, _ s: String?, _ w: CGFloat, _ spinta: CGFloat, _ fondo: Color, _ sopra: Color, _ azione: @escaping () -> Void) -> some View {
         Button(action: azione) {
-            Insegna(t, spinta: w / (Misure.larghezza / 2)).fill(sopra).frame(width: max(0, w - Misure.margine * 2), height: Misure.comando).frame(width: w, height: Misure.lastra).contentShape(.rect)
-        }.buttonStyle(Premuta()).background(fondo).accessibilityLabel(t)
+            Lastra.Scritta(testo: t, sotto: s, colore: sopra, spinta: max(1, spinta)).frame(width: w, height: Misure.lastra).background(fondo, in: .rect(cornerRadius: Misure.angolo)).contentShape(.rect(cornerRadius: Misure.angolo))
+        }.buttonStyle(Premuta()).accessibilityLabel([t, s].compactMap { $0 }.joined(separator: ", "))
     }
 }
 
@@ -232,17 +232,23 @@ private struct Fila: View {
     var spazio: CGSize
     @Environment(Libreria.self) private var libreria
 
+    /// Che cosa c'è scritto sulla foto che se ne va: di un gruppo si dice quante.
+    private func via(_ c: Mazzo.Carta, _ scelta: String?) -> String {
+        guard case let .gruppo(g) = c else { return "Elimina" }
+        // Già decisa: si conta quello che è stato segnato davvero.
+        let segnate = g.voci.filter { libreria.scelta($0) == .elimina }.count, q = scelta ?? g.migliore
+        let n = segnate > 0 ? segnate : g.voci.filter { $0 != q && libreria.voce($0)?.preferita != true }.count
+        return n == 0 ? "Elimina" : "Elimina \(n)"
+    }
+
     var body: some View {
         let f = mazzo.finestra, v = nastro.accanto(f.first { $0.posizione == 1 }?.carta.id, spazio)
         ZStack(alignment: .topLeading) {
             Color.clear
             ForEach(f, id: \.carta.id) { p, c in
                 CartaVista(carta: c, attiva: p == 0, scelta: p == 0 ? $scelta : .constant(nil), zooma: $zooma, spazio: spazio)
-                    .overlay(alignment: .topLeading) {
-                        if let d = nastro.destino(c.id, inVista: p == 0, spazio) {
-                            let q = CartaVista.cornice(c, p == 0 ? scelta : nil, spazio, libreria)
-                            Destino(scelta: d.scelta, quanto: d.quanto).frame(width: q.width, height: q.height).offset(x: q.minX, y: q.minY)
-                        }
+                    .overlay(alignment: .top) {
+                        if let d = nastro.destino(c.id, inVista: p == 0, spazio) { Destino(scelta: d.scelta, quanto: d.quanto, via: via(c, p == 0 ? scelta : nil)).padding(.horizontal, Misure.margine).frame(height: CartaVista.alta(c, spazio)) }
                     }
                     .offset(p == 0 ? CGSize(width: nastro.x.x, height: nastro.y.x) : v?.dove ?? .zero)
                     // La prossima foto è già pronta, ma si vede solo quando il nastro la porta dentro.
@@ -278,30 +284,26 @@ private struct FineMazzo: View {
         switch finale {
         case nil: Color.clear
         case .vuoto: chiusura(mazzo.origine == .dopo ? "Niente in sospeso" : "Tutto visto", mazzo.origine == .giorno ? "Domani ci saranno altri ricordi." : "Qui non restano foto da decidere.", foto: [])
-        case .tenute: chiusura(titoloFine, testoTenute, foto: Array(mazzo.viste.filter { libreria.scelta($0) == .tieni }.suffix(3)))
+        case .tenute: chiusura(titoloFine, testoTenute, foto: Array(mazzo.viste.filter { libreria.scelta($0) == .tieni }.suffix(9)))
         case .riepilogo: Riepilogo(sessione: mazzo.percorse, titolo: mazzo.raggiunto ? "Traguardo raggiunto" : mazzo.titolo, indietro: indietro, chiudi: chiudi)
         }
     }
 
     private func chiusura(_ t: String, _ s: String, foto: [String]) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Nome(t, alta: Misure.titolo).padding(.horizontal, Misure.margine).padding(.top, 14)
-            Text(s).font(.title3.weight(.medium)).padding(.horizontal, Misure.margine).padding(.top, 16).accessibilityLabel("\(t). \(s)")
-            if !foto.isEmpty { HStack(spacing: 0) { ForEach(foto, id: \.self) { Foto(id: $0).aspectRatio(0.75, contentMode: .fit) } }.padding(.top, 28) }
-            Spacer(minLength: 0)
+        let continua = seguente != nil || mazzo.origine == .caso
+        return ScrollView {
+            Titolo(t, s)
+            if !foto.isEmpty { LazyVGrid(columns: Misure.griglia(3), spacing: Misure.filo) { ForEach(foto, id: \.self) { Foto(id: $0).aspectRatio(1, contentMode: .fit).clipShape(.rect(cornerRadius: Misure.angoloFoto)) } }.padding(.horizontal, Misure.margine) }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .scrollBounceBehavior(.basedOnSize).scrollIndicators(.hidden)
         .fondo {
-            HStack(spacing: 0) {
-                Lastra("Chiudi", secondaria: true, azione: chiudi).accessibilityIdentifier("fine-chiudi")
-                if let f = seguente { Lastra("Vai a \(Formati.mese(f.mese.mese))\(f.mese.anno == annoOra ? "" : " \(f.mese.anno)")") { prosegui(Mazzo(.mese(f.mese), libreria)) }.accessibilityLabel("Continua con \(Formati.mese(f.mese.mese).minuscola)").accessibilityIdentifier("fine-continua") }
-                else if mazzo.origine == .caso { Lastra("Altre 30") { prosegui(Mazzo(.caso, libreria)) }.accessibilityIdentifier("fine-continua") }
-            }
+            if let f = seguente { Lastra("Continua", sotto: "\(Formati.mese(f.mese.mese)) \(f.mese.anno), \(Formati.numero(f.voci.count - f.decise)) da vedere") { prosegui(Mazzo(.mese(f.mese), libreria)) }.accessibilityIdentifier("fine-continua") }
+            else if mazzo.origine == .caso { Lastra("Altre 30") { prosegui(Mazzo(.caso, libreria)) }.accessibilityIdentifier("fine-continua") }
+            // Da solo è il comando della pagina; accanto a un altro è quello di riserva.
+            if continua { Tasto("Chiudi", azione: chiudi).accessibilityIdentifier("fine-chiudi") } else { Lastra("Chiudi", azione: chiudi).accessibilityIdentifier("fine-chiudi") }
         }
         .pagina(indietro: mazzo.annullabile ? "Ultima foto" : nil, id: "fine-indietro", torna: indietro)
     }
-
-    private var annoOra: Int { if case let .mese(m) = mazzo.origine { m.anno } else { 0 } }
 
     /// Il mese più vicino andando indietro che ha ancora qualcosa da vedere.
     private var seguente: Fascia? {

@@ -104,8 +104,8 @@ struct Destino: View {
     var quanto: Double
     var via = "Elimina"
     var body: some View {
-        Nome(scelta == .elimina ? via : scelta == .tieni ? "Tieni" : "Dopo", alta: 20, colore: scelta == .elimina ? .white : .sullaLastra)
-            .padding(.horizontal, 12).padding(.vertical, 11).background(scelta == .elimina ? Color.via : .lastra).opacity(quanto).padding(12)
+        Nome(scelta == .elimina ? via : scelta == .tieni ? "Tieni" : "Dopo", alta: 20, colore: scelta == .elimina ? .white : .alba)
+            .padding(.horizontal, 14).padding(.vertical, 13).background(scelta == .elimina ? Color.via : .notte, in: .rect(cornerRadius: Misure.angoloTasto)).opacity(quanto).padding(14)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: scelta == .elimina ? .topTrailing : scelta == .tieni ? .topLeading : .bottom).allowsHitTesting(false).accessibilityHidden(true)
     }
 }

@@ -45,7 +45,10 @@ import Nucleo
     var dentro = false
     /// C'è qualcosa aperto sopra le schede.
     var coperta: Bool { mazzo != nil || riepilogo != nil || obiettivo }
-    enum Traguardo: Hashable { case byte(Int64), tutto }
+    enum Traguardo: Hashable, Codable { case byte(Int64), tutto }
+    /// Una notifica o il widget hanno chiesto una pagina precisa: vince su quella lasciata aperta.
+    @ObservationIgnored var chiamata = false
+    @ObservationIgnored var ripresa = false
 
     /// Se si può liberare poco non c'è niente da scegliere: si comincia subito.
     func libera(_ l: Libreria) { if l.traguardi.isEmpty { mazzo = Mazzo(.obiettivo(.tutto), l) } else { obiettivo = true } }
@@ -96,10 +99,10 @@ private struct Principale: View {
             }
             .frame(width: Misure.larghezza, alignment: .leading).offset(x: guida.scheda == .foto ? 0 : -Misure.larghezza)
             if !guida.dentro {
-                VStack(spacing: 0) {
-                    if !libreria.cestino.isEmpty { BarraCestino().transition(.move(edge: .bottom)) }
+                Piede {
+                    if !libreria.cestino.isEmpty { BarraCestino() }
                     BarraSchede()
-                }.transition(.move(edge: .bottom))
+                }.background(Color.carta.ignoresSafeArea()).transition(.move(edge: .bottom))
             }
         }
         .background(Color.carta.ignoresSafeArea())
@@ -115,8 +118,12 @@ private struct Principale: View {
             guida.mazzo = Mazzo(.obiettivo(t), libreria)
         }) { SchermataObiettivo() }
         .task(id: libreria.edizione) { await Promemoria.aggiorna(libreria) }
+        .task { await riprendi() }
+        // Chiuso il mazzo non c'è più niente da riprendere.
+        .onChange(of: guida.mazzo?.id) { _, m in if m == nil { Ripresa.togli() } }
         .onOpenURL { u in
             guard let dove = u.host(), ["giorno", "libera"].contains(dove), dove != "giorno" || guida.mazzo?.origine != .giorno, dove != "libera" || !guida.obiettivo else { return }
+            guida.chiamata = true
             Task {
                 guida.mazzo = nil; guida.riepilogo = nil; guida.impostazioni = false; guida.obiettivo = false; guida.traguardo = nil
                 // Una schermata nuova si apre solo quando la precedente se n'è andata del tutto.
@@ -132,21 +139,37 @@ private struct Principale: View {
             }
         }
     }
+
+    /// iOS può chiudere l'app mentre sei altrove. Se c'era un mazzo aperto si riapre dov'eri, senza chiedere niente.
+    private func riprendi() async {
+        guard !guida.ripresa else { return }
+        guida.ripresa = true
+        guard let r = Ripresa.leggi() else { return }
+        while !libreria.pronta { try? await Task.sleep(for: .milliseconds(60)); if Task.isCancelled { return } }
+        guard !guida.chiamata, !guida.coperta, !guida.impostazioni, !guida.dentro else { return }
+        let m = Mazzo(r.origine, libreria, ripresa: r)
+        guard !m.pronto || !m.finito else { Ripresa.togli(); return }
+        // Compare già al suo posto: l'animazione di apertura racconterebbe un gesto che non hai fatto.
+        var senza = Transaction(); senza.disablesAnimations = true
+        withTransaction(senza) { guida.mazzo = m }
+    }
 }
 
-/// Due metà uguali: quella aperta è piena, l'altra attenuata.
+/// Le due parti dell'app: quella aperta è chiara dentro la lastra, l'altra è solo scritta.
 private struct BarraSchede: View {
     @Environment(Navigatore.self) private var guida
     @Environment(\.accessibilityReduceMotion) private var fermo
 
     var body: some View {
-        HStack(spacing: 0) { parola("Foto", .foto); parola("Spazio", .spazio) }.background(Color.lastra)
+        HStack(spacing: 0) { parola("Foto", .foto); parola("Spazio", .spazio) }
+            .background(alignment: guida.scheda == .foto ? .leading : .trailing) { RoundedRectangle(cornerRadius: Misure.angolo - 4, style: .continuous).fill(Color.alba).frame(width: (Misure.piena - 8) / 2) }
+            .padding(4).background(Color.barra, in: .rect(cornerRadius: Misure.angolo))
     }
 
     private func parola(_ t: String, _ s: Navigatore.Scheda) -> some View {
         let si = guida.scheda == s
         return Button { withAnimation(fermo ? nil : .spinta) { guida.scheda = s } } label: {
-            Insegna(t).fill(Color.sullaLastra).frame(height: Misure.scheda).opacity(si ? 1 : 0.45).frame(maxWidth: .infinity).frame(height: Misure.barra).contentShape(.rect)
+            Insegna(t).fill(si ? Color.notte : .alba).frame(height: Misure.scheda).frame(maxWidth: .infinity).frame(height: Misure.barra - 8).contentShape(.rect)
         }
         .buttonStyle(.plain).accessibilityLabel(t).accessibilityAddTraits(si ? .isSelected : []).accessibilityIdentifier("scheda-\(t)")
     }
@@ -163,14 +186,14 @@ private struct BarraCestino: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("\(Formati.elementi(foto: n.foto, video: n.video)) da eliminare").font(.body.weight(.bold)).contentTransition(.numericText())
-                    Text(Formati.byte(p.byte)).font(.footnote.weight(.medium)).contentTransition(.numericText())
+                    Text(Formati.byte(p.byte)).font(.footnote.weight(.semibold)).contentTransition(.numericText())
                 }
                 Spacer(minLength: 0)
                 HStack(spacing: 5) { Text("Rivedi").font(.body.weight(.bold)); Image(systemName: "chevron.right").font(.footnote.weight(.heavy)) }
             }
-            .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75).padding(.horizontal, Misure.margine).frame(height: Misure.lastra).contentShape(.rect)
+            .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75).padding(.horizontal, 16).frame(height: Misure.lastra).background(Color.via, in: .rect(cornerRadius: Misure.angolo)).contentShape(.rect)
         }
-        .buttonStyle(Premuta()).background(Color.via).dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .buttonStyle(Premuta()).dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityLabel("\(Formati.elementi(foto: n.foto, video: n.video)) da eliminare, \(Formati.byte(p.byte)). Rivedi")
         .accessibilityIdentifier("cestino")
     }
@@ -198,8 +221,8 @@ private struct Benvenuto: View {
                 riga("Le foto restano sull'iPhone", "Largo le guarda qui, senza mandarle a nessuno.")
             }.padding(.horizontal, Misure.margine).padding(.top, 24)
             Spacer(minLength: 0)
-            Text("Scegli \"Consenti accesso completo\", altrimenti l'app vede solo alcune foto.").didascalia().padding(.horizontal, Misure.margine).padding(.bottom, 12)
-            Lastra("Continua", lavora: chiede) { chiede = true; Task { await libreria.chiediPermesso(); chiede = false } }.accessibilityIdentifier("continua")
+            Text("Alla prossima domanda scegli \"Consenti accesso completo\", altrimenti Largo vede solo alcune foto.").didascalia().padding(.horizontal, Misure.margine).padding(.bottom, 14)
+            Lastra("Continua", lavora: chiede) { chiede = true; Task { await libreria.chiediPermesso(); chiede = false } }.accessibilityIdentifier("continua").padding(.horizontal, Misure.margine).padding(.bottom, 4)
         }
         .foregroundStyle(Color.inchiostro).background(Color.carta.ignoresSafeArea())
         .task { try? await Task.sleep(for: .milliseconds(700)); withAnimation(fermo ? nil : .spring(response: 0.7, dampingFraction: 0.8)) { largo = true } }
@@ -214,9 +237,9 @@ private struct SenzaPermesso: View {
     @Environment(\.openURL) private var apri
     var body: some View {
         VStack(spacing: 0) {
-            Libero("Non vedo", "Largo non vede le tue foto. In Impostazioni tocca Foto e scegli Accesso completo.").padding(.top, 60)
+            Libero("Largo non vede le foto", "Apri Impostazioni, tocca Foto e scegli Accesso completo. Poi torna qui.").padding(.top, 48)
             Spacer()
-            Lastra("Apri Impostazioni") { if let u = URL(string: UIApplication.openSettingsURLString) { apri(u) } }
+            Lastra("Apri Impostazioni") { if let u = URL(string: UIApplication.openSettingsURLString) { apri(u) } }.padding(.horizontal, Misure.margine).padding(.bottom, 4)
         }.background(Color.carta.ignoresSafeArea())
     }
 }

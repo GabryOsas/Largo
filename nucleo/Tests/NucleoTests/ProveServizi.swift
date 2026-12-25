@@ -314,7 +314,7 @@ private actor GmailFinta: Trasporto {
     }
     @Test func segnaEAnnulla() async throws {
         var x = try await pieno(); let v = x.daVedere, a = v[0], b = v[1]
-        #expect(x.sezioni.map(\.titolo) == ["Pubblicità e notifiche", "Codici", "Allegati pesanti", "Avvisi di più di un anno fa"]); #expect(v.count == Set(v.map(\.id)).count); #expect(x.fatto == 0)
+        #expect(x.sezioni.map(\.titolo) == ["Pubblicità e notifiche", "Codici usa e getta", "Allegati pesanti", "Avvisi di più di un anno fa"]); #expect(v.count == Set(v.map(\.id)).count); #expect(x.fatto == 0)
         x.decidi(a.id, .elimina); x.decidi(b.id, .tieni); #expect(x.scelti == [a]); #expect(!x.daVedere.contains(b)); #expect(x.fatto > 0)
         x.decidi(a.id, .tieni); #expect(x.scelti.isEmpty)
         let u = x.annulla(); #expect(u?.id == a.id); #expect(u?.era == .tieni); #expect(x.scelti == [a]); x.annulla(); #expect(x.daVedere.first == b); x.annulla(); #expect(!x.annullabile); #expect(x.annulla() == nil); #expect(x.daVedere == v)
@@ -322,6 +322,20 @@ private actor GmailFinta: Trasporto {
     @Test func leScelteResistonoAllaLettura() async throws {
         var x = try await pieno(); let a = x.daVedere[0]; x.decidi(a.id, .elimina); x.metti(x.sezioni); #expect(x.scelti == [a])
         x.togli([a.id]); #expect(x.scelti.isEmpty); #expect(!x.tutti.contains(a)); #expect(!x.annullabile)
+    }
+    /// Quello che è stato letto si ritrova uguale dopo che iOS ha chiuso l'app, scelte comprese.
+    @Test func siRitrova() async throws {
+        struct Letto: Codable { var sezioni: [SezioneMucchi], scelte: [String: Scelta] }
+        var x = try await pieno(); let a = x.daVedere[0], b = x.daVedere[1]; x.decidi(a.id, .elimina); x.decidi(b.id, .tieni)
+        let y = try JSONDecoder().decode(Letto.self, from: JSONEncoder().encode(Letto(sezioni: x.sezioni, scelte: x.scelte)))
+        var z = Scrutinio(sezioni: y.sezioni, scelte: y.scelte)
+        #expect(z.sezioni == x.sezioni); #expect(z.scelti == [a]); #expect(!z.daVedere.contains(b)); #expect(!z.annullabile)
+        z.decidi(a.id, .nessuna); #expect(z.scelti.isEmpty)
+    }
+    @Test func soloGoogleChiudeLAccesso() {
+        // Senza rete, con l'iPhone bloccato o con Google occupato si riprova: l'accesso c'è ancora.
+        for g in [Guasto.senzaRete, .bloccato, .troppeRichieste, .server(503)] { #expect(g.temporaneo); #expect(g != .accesso) }
+        for g in [Guasto.accesso, .permesso, .spento, .server(401)] { #expect(!g.temporaneo) }
     }
     @Test func testi() {
         func m(_ i: Int, _ a: Int) -> Messaggio { Messaggio(id: "\(i)", mittente: Mittente(nome: "Lampo", indirizzo: "a@b.example"), oggetto: i % 2 == 0 ? "Saldi" : "SALDI", data: giorno(a, 5, 5), byte: 1_000_000) }

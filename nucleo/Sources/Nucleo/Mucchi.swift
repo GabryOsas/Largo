@@ -1,8 +1,8 @@
 import Foundation
 
 /// Una cosa sola da decidere, fuori dalle foto: tutta la posta di un mittente, i codici scaduti, un allegato pesante, le copie di un file.
-public struct Mucchio: Identifiable, Hashable, Sendable {
-    public enum Genere: Hashable, Sendable { case mittente(Mazzetto), codici([Messaggio]), messaggio(Messaggio), copie([FileDrive]), file(FileDrive) }
+public struct Mucchio: Identifiable, Hashable, Codable, Sendable {
+    public enum Genere: Hashable, Codable, Sendable { case mittente(Mazzetto), codici([Messaggio]), messaggio(Messaggio), copie([FileDrive]), file(FileDrive) }
     public var id: String
     public var genere: Genere
     public init(_ g: Genere) {
@@ -13,7 +13,7 @@ public struct Mucchio: Identifiable, Hashable, Sendable {
     public var titolo: String {
         switch genere {
         case let .mittente(m): m.mittente.titolo
-        case .codici: "Codici scaduti"
+        case .codici: "Tutti i codici scaduti"
         case let .messaggio(m): m.oggetto.isEmpty ? "Senza oggetto" : m.oggetto
         case let .copie(f): f[0].nome
         case let .file(f): f.nome
@@ -48,7 +48,7 @@ public struct Mucchio: Identifiable, Hashable, Sendable {
             // Le date vengono dai messaggi letti: dicono da quando, non pretendono di essere complete.
             let a = m.campione.map { anno($0.data) }, da = a.min(), fino = a.max()
             return Formati.quanti(quanti, "mail", "mail") + (da.map { d in d == fino ? ", \(d)" : ", dal \(d) al \(fino!)" } ?? "")
-        case .codici: return Formati.quanti(quanti, "mail", "mail") + " con un codice usa e getta"
+        case let .codici(m): return Formati.quanti(quanti, "mail", "mail") + (m.first?.mittente.map { ", da \($0.titolo)" } ?? "") + (Set(m.compactMap(\.mittente?.indirizzo)).count > 1 ? " e altri" : "")
         case let .messaggio(m): return (m.mittente?.titolo ?? "") + ", \(anno(m.data))"
         case let .copie(f): return Formati.quanti(f.count - 1, "copia in più", "copie in più")
         case let .file(f): return (f.visto == nil ? "Mai aperto, del \(anno(f.creato))" : "Fermo dal \(anno(f.toccato))") + (f.condiviso ? ", condiviso: sparisce anche per gli altri" : "")
@@ -56,7 +56,7 @@ public struct Mucchio: Identifiable, Hashable, Sendable {
     }
 }
 
-public struct SezioneMucchi: Identifiable, Hashable, Sendable {
+public struct SezioneMucchi: Identifiable, Hashable, Codable, Sendable {
     public var id: String { titolo }
     public var titolo: String, nota: String?, mucchi: [Mucchio]
     public init(_ titolo: String, nota: String? = nil, _ mucchi: [Mucchio]) { self.titolo = titolo; self.nota = nota; self.mucchi = mucchi }
@@ -68,6 +68,8 @@ public struct Scrutinio: Sendable {
     public private(set) var scelte: [String: Scelta] = [:]
     private var storia: [(id: String, prima: Scelta)] = []
     public init() {}
+    /// Quello che era già stato letto l'ultima volta, con le scelte fatte.
+    public init(sezioni: [SezioneMucchi], scelte: [String: Scelta]) { self.sezioni = sezioni; self.scelte = scelte }
 
     public var tutti: [Mucchio] { sezioni.flatMap(\.mucchi) }
     /// Dal più pesante, le cose senza una scelta.
@@ -96,7 +98,7 @@ public struct Scrutinio: Sendable {
 
     /// Le sezioni della posta e quelle di Drive, sempre nello stesso ordine.
     public static func posta(pubblicita: [Mazzetto], avvisi: [Mazzetto], codici: [Messaggio], pesanti: [Messaggio]) -> [SezioneMucchi] {
-        [SezioneMucchi("Pubblicità e notifiche", pubblicita.map { Mucchio(.mittente($0)) }), SezioneMucchi("Codici", codici.isEmpty ? [] : [Mucchio(.codici(codici))]),
+        [SezioneMucchi("Pubblicità e notifiche", pubblicita.map { Mucchio(.mittente($0)) }), SezioneMucchi("Codici usa e getta", codici.isEmpty ? [] : [Mucchio(.codici(codici))]),
          SezioneMucchi("Allegati pesanti", pesanti.map { Mucchio(.messaggio($0)) }), SezioneMucchi("Avvisi di più di un anno fa", nota: "Guardali prima: possono esserci conferme che ti servono.", avvisi.map { Mucchio(.mittente($0)) })]
     }
     public static func drive(_ p: Pulizia) -> [SezioneMucchi] {

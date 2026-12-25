@@ -29,12 +29,12 @@ struct MazzoServizio: View {
                         nastroVista(g.size).frame(width: g.size.width, height: g.size.height).contentShape(.rect).gesture(gesto(g.size))
                             .onAppear { spazio = g.size }.onChange(of: g.size) { spazio = g.size }
                     }.clipped().padding(.top, 8)
-                    HStack(spacing: 8) {
+                    HStack(spacing: Misure.varco) {
                         Tasto("Indietro", simbolo: "arrow.uturn.backward", azione: annulla).disabled(indice == 0).accessibilityIdentifier("annulla")
                         Tasto("Decidi dopo") { esegui(.dopo) }.accessibilityIdentifier("dopo")
                         Tasto("", simbolo: "info.circle") { dentro = ora }.frame(width: 56).accessibilityLabel("Guarda che cosa c'è dentro")
-                    }.padding(.horizontal, Misure.margine).padding(.vertical, 12).dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                    Bilancia(nastro: nastro, via: "Cestina", elimina: { esegui(.elimina) }, tieni: { esegui(.tieni) })
+                    }.padding(.horizontal, Misure.margine).padding(.top, 12).dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                    Bilancia(nastro: nastro, via: "Cestina", sottoVia: ora.map { stanza.servizio.quanti($0.quanti) }, sottoTieni: "resta tutto", elimina: { esegui(.elimina) }, tieni: { esegui(.tieni) }).padding(.top, Misure.varco).padding(.bottom, 4)
                 }.transition(fermo ? .opacity : .move(edge: .leading))
             }
         }
@@ -61,8 +61,9 @@ struct MazzoServizio: View {
         return ZStack(alignment: .topLeading) {
             Color.clear
             ForEach(vicini, id: \.1.id) { i, m in
-                Foglio(mucchio: m).frame(width: s.width, height: s.height)
+                Foglio(mucchio: m)
                     .overlay { if let d = nastro.destino(m.id, inVista: i == indice, s) { Destino(scelta: d.scelta, quanto: d.quanto, via: "Cestina") } }
+                    .padding(.horizontal, Misure.margine).frame(width: s.width, height: s.height)
                     .offset(i == indice ? CGSize(width: nastro.x.x, height: nastro.y.x) : v?.dove ?? .zero)
                     .opacity(i == indice || m.id == v?.vicina ? 1 : 0).allowsHitTesting(false).accessibilityHidden(i != indice)
             }
@@ -111,20 +112,20 @@ private struct Foglio: View {
     var body: some View {
         GeometryReader { g in
             VStack(alignment: .leading, spacing: 0) {
-                Nome(mucchio.titolo, alta: 34, colore: .sullaLastraDue)
-                Text(mucchio.peso.iniziale).font(.title2.weight(.bold)).padding(.top, 18)
-                Text(mucchio.sotto()).font(.body.weight(.medium))
+                Nome(Formati.byte(mucchio.byte), alta: 40, entro: g.size.width - 40, colore: .sullaLastraDue)
+                Text(mucchio.titolo).font(.title2.weight(.bold)).lineLimit(2).minimumScaleFactor(0.8).padding(.top, 20)
+                Text(mucchio.sotto() + (mucchio.esatto ? "" : ", peso stimato")).font(.body.weight(.medium)).padding(.top, 2)
                 if !mucchio.esempi.isEmpty {
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(mucchio.esempi.prefix(corpo.isAccessibilitySize ? 2 : 4), id: \.self) { e in
                             Filo()
-                            Text(e).font(.body).lineLimit(corpo.isAccessibilitySize ? 2 : 1).padding(.vertical, 11)
+                            Text(e).font(.body).lineLimit(2).padding(.vertical, 12)
                         }
-                    }.padding(.top, 22)
+                    }.padding(.top, 24)
                 }
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(Color.sullaLastraDue).padding(Misure.margine).padding(.top, 8).frame(width: g.size.width, height: g.size.height, alignment: .topLeading).background(Color.lastraDue).clipped()
+            .foregroundStyle(Color.sullaLastraDue).padding(20).padding(.top, 4).frame(width: g.size.width, height: g.size.height, alignment: .topLeading).background(Color.lastraDue).clipShape(.rect(cornerRadius: Misure.angoloCarta))
         }
         .accessibilityElement(children: .ignore).accessibilityLabel("\(mucchio.titolo), \(mucchio.sotto()), \(mucchio.peso)").accessibilityIdentifier("foglio")
     }

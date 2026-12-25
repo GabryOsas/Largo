@@ -1,6 +1,6 @@
 import Foundation
 
-public enum Categoria: String, CaseIterable, Sendable, Identifiable, Hashable {
+public enum Categoria: String, CaseIterable, Codable, Sendable, Identifiable, Hashable {
     case copie, simili, video, screenshot, registrazioni, difettose, ricevute, servizio, live, proposte
     public var id: String { rawValue }
 }

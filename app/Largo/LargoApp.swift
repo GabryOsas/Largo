@@ -100,9 +100,9 @@ private struct Principale: View {
             .frame(width: Misure.larghezza, alignment: .leading).offset(x: guida.scheda == .foto ? 0 : -Misure.larghezza)
             if !guida.dentro {
                 Piede {
-                    if !libreria.cestino.isEmpty { BarraCestino() }
-                    BarraSchede()
-                }.background(Color.carta.ignoresSafeArea()).transition(.move(edge: .bottom))
+                    if !libreria.cestino.isEmpty { BarraCestino().transition(.move(edge: .bottom)) }
+                    BarraSchede().zIndex(1)
+                }.transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .background(Color.carta.ignoresSafeArea())
@@ -155,23 +155,22 @@ private struct Principale: View {
     }
 }
 
-/// Le due parti dell'app: quella aperta è chiara dentro la lastra, l'altra è solo scritta.
+/// Le due parti dell'app, due lastre che si toccano. Quella aperta è d'inchiostro e si prende più posto: scegliendo l'altra il confine si sposta.
 private struct BarraSchede: View {
     @Environment(Navigatore.self) private var guida
     @Environment(\.accessibilityReduceMotion) private var fermo
 
     var body: some View {
-        HStack(spacing: 0) { parola("Foto", .foto); parola("Spazio", .spazio) }
-            .background(alignment: guida.scheda == .foto ? .leading : .trailing) { RoundedRectangle(cornerRadius: Misure.angolo - 4, style: .continuous).fill(Color.alba).frame(width: (Misure.piena - 8) / 2) }
-            .padding(4).background(Color.barra, in: .rect(cornerRadius: Misure.angolo))
+        HStack(spacing: 0) { parola("Foto", .foto); parola("Spazio", .spazio) }.frame(height: Misure.barra, alignment: .top)
     }
 
     private func parola(_ t: String, _ s: Navigatore.Scheda) -> some View {
-        let si = guida.scheda == s
+        let si = guida.scheda == s, larga = (Misure.larghezza * (si ? 0.62 : 0.38)).rounded()
         return Button { withAnimation(fermo ? nil : .spinta) { guida.scheda = s } } label: {
-            Insegna(t).fill(si ? Color.notte : .alba).frame(height: Misure.scheda).frame(maxWidth: .infinity).frame(height: Misure.barra - 8).contentShape(.rect)
+            Parola(t).fill(si ? Color.sullaLastra : .sullaLastraDue).frame(width: larga - Misure.margine * 2, height: Misure.scheda).padding(.horizontal, Misure.margine).padding(.top, 14)
+                .frame(width: larga, height: Misure.barra + Misure.sotto, alignment: .topLeading).background(si ? Color.lastra : .lastraDue).contentShape(.rect)
         }
-        .buttonStyle(.plain).accessibilityLabel(t).accessibilityAddTraits(si ? .isSelected : []).accessibilityIdentifier("scheda-\(t)")
+        .buttonStyle(.plain).accessibilityLabel(t).accessibilityAddTraits(si ? .isSelected : []).accessibilityIdentifier("scheda-\(t)").frame(width: larga, height: Misure.barra, alignment: .top)
     }
 }
 
@@ -181,19 +180,17 @@ private struct BarraCestino: View {
     @Environment(Navigatore.self) private var guida
 
     var body: some View {
-        let n = libreria.conta(libreria.cestino), p = libreria.peso(libreria.cestino)
+        let n = libreria.conta(libreria.cestino), p = libreria.peso(libreria.cestino), t = "Rivedi \(Formati.numero(libreria.cestino.count))", alta: CGFloat = 26
         Button { guida.riepilogo = Rivedere() } label: {
             HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("\(Formati.elementi(foto: n.foto, video: n.video)) da eliminare").font(.body.weight(.bold)).contentTransition(.numericText())
-                    Text(Formati.byte(p.byte)).font(.footnote.weight(.semibold)).contentTransition(.numericText())
-                }
+                Parola(t).fill(Color.alba).frame(width: min(Misure.piena * 0.56, Lettere.larga(Lettere.maiuscole(t), 100) * alta), height: alta)
                 Spacer(minLength: 0)
-                HStack(spacing: 5) { Text("Rivedi").font(.body.weight(.bold)); Image(systemName: "chevron.right").font(.footnote.weight(.heavy)) }
+                Text("\(Formati.byte(p.byte)) da eliminare").font(.subheadline.weight(.bold)).monospacedDigit().contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.75)
+                Image(systemName: "chevron.right").font(.footnote.weight(.heavy))
             }
-            .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75).padding(.horizontal, 16).frame(height: Misure.lastra).background(Color.via, in: .rect(cornerRadius: Misure.angolo)).contentShape(.rect)
+            .foregroundStyle(.white).padding(.horizontal, Misure.margine).frame(width: Misure.larghezza, height: Misure.fasciaCestino).background(Color.via).contentShape(.rect)
         }
-        .buttonStyle(Premuta()).dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .buttonStyle(Premuta()).dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityLabel("\(Formati.elementi(foto: n.foto, video: n.video)) da eliminare, \(Formati.byte(p.byte)). Rivedi")
         .accessibilityIdentifier("cestino")
     }
@@ -201,7 +198,7 @@ private struct BarraCestino: View {
 
 // MARK: Ingresso
 
-/// Entrando, il nome dell'app fa quello che dice: si allarga e spinge fuori la roba.
+/// Entrando, il nome dell'app fa quello che dice: si allarga fino al bordo. Sotto c'è scritto come si usa e che cosa non fa.
 private struct Benvenuto: View {
     @Environment(Libreria.self) private var libreria
     @Environment(\.accessibilityReduceMotion) private var fermo
@@ -209,27 +206,27 @@ private struct Benvenuto: View {
     @State private var largo = false
 
     var body: some View {
-        let w = largo ? Misure.piena : Misure.stretta
         VStack(alignment: .leading, spacing: 0) {
-            Color.clear.frame(height: 240)
-                .overlay(alignment: .topLeading) { Image("Valigie").foregroundStyle(Color.inchiostro).frame(height: 240).clipped().offset(x: Misure.margine * 2 + w).accessibilityHidden(true) }
-                .overlay(alignment: .bottomLeading) { Parola("Largo").fill(Color.inchiostro).frame(width: w, height: Misure.eroe).accessibilityLabel("Largo").padding(.leading, Misure.margine).padding(.bottom, 16) }
-                .clipped()
-            VStack(alignment: .leading, spacing: 22) {
-                Text("Scorri le foto: a sinistra le elimini, a destra le tieni.").font(.title3.weight(.semibold))
-                riga("Niente si cancella da solo", "Rivedi sempre la lista prima, e iOS ti chiede conferma.")
-                riga("Le foto restano sull'iPhone", "Largo le guarda qui, senza mandarle a nessuno.")
-            }.padding(.horizontal, Misure.margine).padding(.top, 24)
-            Spacer(minLength: 0)
-            Text("Alla prossima domanda scegli \"Consenti accesso completo\", altrimenti Largo vede solo alcune foto.").didascalia().padding(.horizontal, Misure.margine).padding(.bottom, 14)
-            Lastra("Continua", lavora: chiede) { chiede = true; Task { await libreria.chiediPermesso(); chiede = false } }.accessibilityIdentifier("continua").padding(.horizontal, Misure.margine).padding(.bottom, 4)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    let m = Piena.misura("Largo", alta: 84, entro: Misure.piena)
+                    Parola("Largo").fill(Color.inchiostro).frame(width: largo ? m.width : m.width * 0.3, height: m.height).accessibilityElement().accessibilityLabel("Largo").accessibilityAddTraits(.isHeader)
+                    Text("Libera spazio sull'iPhone, una foto alla volta.").font(.title3.weight(.bold)).padding(.top, 16).padding(.bottom, 14)
+                    Filo()
+                    riga("A sinistra elimini, a destra tieni", "Scorri le foto con il dito, oppure usa i due comandi in fondo.")
+                    riga("Niente si cancella da solo", "Prima rivedi la lista, poi iOS ti chiede conferma.")
+                    riga("Le foto restano sull'iPhone", "Largo le guarda qui, senza mandarle a nessuno.")
+                }.padding(.horizontal, Misure.margine).padding(.top, 44)
+            }.scrollBounceBehavior(.basedOnSize).scrollIndicators(.hidden)
+            Text("Alla prossima domanda scegli \"Consenti accesso completo\", altrimenti Largo vede solo alcune foto.").didascalia().fixedSize(horizontal: false, vertical: true).padding(.horizontal, Misure.margine).padding(.vertical, 14)
+            Lastre(Lastra("Continua", id: "continua", lavora: chiede) { chiede = true; Task { await libreria.chiediPermesso(); chiede = false } })
         }
         .foregroundStyle(Color.inchiostro).background(Color.carta.ignoresSafeArea())
-        .task { try? await Task.sleep(for: .milliseconds(700)); withAnimation(fermo ? nil : .spring(response: 0.7, dampingFraction: 0.8)) { largo = true } }
+        .task { try? await Task.sleep(for: .milliseconds(500)); withAnimation(fermo ? nil : .spring(response: 0.7, dampingFraction: 0.8)) { largo = true } }
     }
 
     private func riga(_ t: String, _ s: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) { Text(t).font(.headline); Text(s).font(.subheadline) }.accessibilityElement(children: .combine)
+        VStack(alignment: .leading, spacing: 4) { Text(t).font(.headline.weight(.bold)); Text(s).font(.subheadline).foregroundStyle(Color.inchiostro.opacity(0.78)) }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 15).overlay(alignment: .bottom) { Filo() }.accessibilityElement(children: .combine)
     }
 }
 
@@ -237,9 +234,9 @@ private struct SenzaPermesso: View {
     @Environment(\.openURL) private var apri
     var body: some View {
         VStack(spacing: 0) {
-            Libero("Largo non vede le foto", "Apri Impostazioni, tocca Foto e scegli Accesso completo. Poi torna qui.").padding(.top, 48)
+            Libero("Senza foto", "Largo non può vederle. In Impostazioni tocca Foto e scegli Accesso completo, poi torna qui.").padding(.top, 44)
             Spacer()
-            Lastra("Apri Impostazioni") { if let u = URL(string: UIApplication.openSettingsURLString) { apri(u) } }.padding(.horizontal, Misure.margine).padding(.bottom, 4)
+            Lastre(Lastra("Impostazioni", sotto: "tocca Foto, poi Accesso completo", detto: "Apri Impostazioni") { if let u = URL(string: UIApplication.openSettingsURLString) { apri(u) } })
         }.background(Color.carta.ignoresSafeArea())
     }
 }

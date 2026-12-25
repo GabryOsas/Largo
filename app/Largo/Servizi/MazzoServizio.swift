@@ -25,16 +25,17 @@ struct MazzoServizio: View {
             } else {
                 VStack(spacing: 0) {
                     testa
+                    Titolo(stanza.servizio.nome, alta: Misure.mazzo)
                     GeometryReader { g in
-                        nastroVista(g.size).frame(width: g.size.width, height: g.size.height).contentShape(.rect).gesture(gesto(g.size))
+                        carte(g.size).frame(width: g.size.width, height: g.size.height).contentShape(.rect).gesture(gesto(g.size))
                             .onAppear { spazio = g.size }.onChange(of: g.size) { spazio = g.size }
-                    }.clipped().padding(.top, 8)
-                    HStack(spacing: Misure.varco) {
-                        Tasto("Indietro", simbolo: "arrow.uturn.backward", azione: annulla).disabled(indice == 0).accessibilityIdentifier("annulla")
-                        Tasto("Decidi dopo") { esegui(.dopo) }.accessibilityIdentifier("dopo")
-                        Tasto("", simbolo: "info.circle") { dentro = ora }.frame(width: 56).accessibilityLabel("Guarda che cosa c'è dentro")
-                    }.padding(.horizontal, Misure.margine).padding(.top, 12).dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                    Bilancia(nastro: nastro, via: "Cestina", sottoVia: ora.map { stanza.servizio.quanti($0.quanti) }, sottoTieni: stanza.servizio == .posta ? "restano lì" : "resta dov'è", elimina: { esegui(.elimina) }, tieni: { esegui(.tieni) }).padding(.top, Misure.varco).padding(.bottom, 4)
+                    }.zIndex(1)
+                    Fila {
+                        Button(action: annulla) { VoceFila(testo: "Indietro", simbolo: "arrow.uturn.backward") }.disabled(indice == 0).accessibilityIdentifier("annulla")
+                        Button { esegui(.dopo) } label: { VoceFila(testo: "Decidi dopo", accesa: nastro.versoDopo) }.accessibilityIdentifier("dopo")
+                        Button { dentro = ora } label: { VoceFila(testo: "Guarda") }.accessibilityLabel("Guarda che cosa c'è dentro")
+                    }.buttonStyle(Premuta())
+                    lastre.zIndex(2)
                 }.transition(fermo ? .opacity : .move(edge: .leading))
             }
         }
@@ -56,18 +57,17 @@ struct MazzoServizio: View {
         }.padding(.horizontal, Misure.margine).frame(height: Misure.testata).dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
-    private func nastroVista(_ s: CGSize) -> some View {
-        let vicini = (max(0, indice - 1)..<min(fila.count, indice + 2)).map { ($0, fila[$0]) }, v = nastro.accanto(indice + 1 < fila.count ? fila[indice + 1].id : nil, s)
-        return ZStack(alignment: .topLeading) {
-            Color.clear
-            ForEach(vicini, id: \.1.id) { i, m in
-                Foglio(mucchio: m)
-                    .overlay { if let d = nastro.destino(m.id, inVista: i == indice, s) { Destino(scelta: d.scelta, quanto: d.quanto, via: "Cestina") } }
-                    .padding(.horizontal, Misure.margine).frame(width: s.width, height: s.height)
-                    .offset(i == indice ? CGSize(width: nastro.x.x, height: nastro.y.x) : v?.dove ?? .zero)
-                    .opacity(i == indice || m.id == v?.vicina ? 1 : 0).allowsHitTesting(false).accessibilityHidden(i != indice)
-            }
+    private func carte(_ s: CGSize) -> some View {
+        let vicini = (max(0, indice - 2)..<min(fila.count, indice + 3)).map { ($0 - indice, fila[$0]) }
+        let forma = max(1, s.width - Misure.margine * 2) / max(1, s.height - Posto.cima - 10), quali = Dictionary(vicini.map { ($0.1.id, $0.1) }, uniquingKeysWith: { a, _ in a })
+        return Pila(posti: vicini.map { Posto($0.1.id, $0.0, forma: forma, larga: s.width, alta: s.height) }, nastro: nastro, spazio: s) { p in
+            if let m = quali[p.id] { Foglio(mucchio: m, larga: p.misura.width) }
         }
+    }
+
+    private var lastre: some View {
+        let s = stanza.servizio, q = ora.map { s.quanti($0.quanti) } ?? ""
+        return Bilancia(nastro: nastro, via: Lastra("Cestina", sotto: q, .rossa, id: "elimina") { esegui(.elimina) }, resta: Lastra("Tieni", sotto: s == .posta ? "restano lì" : "resta dov'è", id: "tieni") { esegui(.tieni) })
     }
 
     private func gesto(_ s: CGSize) -> some Gesture {
@@ -95,40 +95,37 @@ struct MazzoServizio: View {
     private func annulla() {
         guard indice > 0, let u = stanza.annulla() else { return }
         Vibra.tieni()
-        let finito = ora == nil, da = ora?.id
+        let finito = ora == nil
         // Di solito è quella subito prima; se nel frattempo il riepilogo ha cambiato altro, si torna comunque su quella giusta.
         guard let i = fila.firstIndex(where: { $0.id == u.id }) else { return }
         withAnimation(finito ? movimento : nil) { indice = min(indice, i) }
-        guard !finito, let da else { nastro.riparti(); return }
-        nastro.indietro(da, u.era, spazio, fermo: fermo)
+        guard !finito else { nastro.riparti(); return }
+        nastro.indietro(u.id, u.era, spazio, fermo: fermo)
     }
 }
 
-/// Un mittente o un file, grande come una foto: chi è, quanto pesa, che cosa manda.
+/// Un mittente o un file, grande come una foto: quanto pesa, chi è, che cosa manda.
 private struct Foglio: View {
     var mucchio: Mucchio
+    var larga: CGFloat
     @Environment(\.dynamicTypeSize) private var corpo
 
     var body: some View {
-        GeometryReader { g in
-            VStack(alignment: .leading, spacing: 0) {
-                // Di un file si sanno solo nome e peso: stanno a metà del foglio, non soli in cima.
-                if mucchio.esempi.isEmpty { Spacer(minLength: 0) }
-                Nome(Formati.byte(mucchio.byte), alta: 40, entro: g.size.width - 40, colore: .sullaLastraDue)
-                Text(mucchio.titolo).font(.title2.weight(.bold)).lineLimit(2).minimumScaleFactor(0.8).padding(.top, 20)
-                Text(mucchio.sotto() + (mucchio.esatto ? "" : ", peso stimato")).font(.body.weight(.medium)).padding(.top, 2)
-                if !mucchio.esempi.isEmpty {
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(mucchio.esempi.prefix(corpo.isAccessibilitySize ? 2 : 4), id: \.self) { e in
-                            Filo()
-                            Text(e).font(.body).lineLimit(2).padding(.vertical, 12)
-                        }
-                    }.padding(.top, 24)
-                }
-                Spacer(minLength: 0)
+        VStack(alignment: .leading, spacing: 0) {
+            Piena(Formati.byte(mucchio.byte), alta: 50, entro: max(1, larga - 40), colore: .sullaLastraDue)
+            Text(mucchio.titolo).font(.title2.weight(.bold)).lineLimit(3).minimumScaleFactor(0.8).padding(.top, 20)
+            Text(mucchio.sotto() + (mucchio.esatto ? "" : ", peso stimato")).font(.subheadline.weight(.semibold)).padding(.top, 5)
+            if !mucchio.esempi.isEmpty {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(mucchio.esempi.prefix(corpo.isAccessibilitySize ? 2 : 4), id: \.self) { e in
+                        Filo()
+                        Text(e).font(.body).lineLimit(2).padding(.vertical, 12)
+                    }
+                }.padding(.top, 22)
             }
-            .foregroundStyle(Color.sullaLastraDue).padding(20).padding(.top, 4).frame(width: g.size.width, height: g.size.height, alignment: .topLeading).background(Color.lastraDue).clipShape(.rect(cornerRadius: Misure.angoloCarta))
+            Spacer(minLength: 0)
         }
+        .foregroundStyle(Color.sullaLastraDue).padding(20).padding(.top, 4).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).background(Color.lastraDue)
         .accessibilityElement(children: .ignore).accessibilityLabel("\(mucchio.titolo), \(mucchio.sotto()), \(mucchio.peso)").accessibilityIdentifier("foglio")
     }
 }

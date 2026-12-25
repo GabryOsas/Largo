@@ -29,7 +29,7 @@ struct SchermataFoto: View {
                     .scrollIndicators(.hidden).accessibilityIdentifier("casa")
                 }
             }
-            .pagina(sinistra: data, destra: { Comando("", simbolo: "gearshape") { guida.impostazioni = true }.accessibilityLabel("Impostazioni").accessibilityIdentifier("impostazioni") })
+            .pagina(sinistra: data, destra: { Comando("Impostazioni") { guida.impostazioni = true }.accessibilityIdentifier("impostazioni") })
             .navigationDestination(for: Tutti.self) { _ in TuttiGliAlbum(spazio: spazio) { percorso.removeLast() } }
         }
         .onChange(of: percorso.isEmpty) { _, vuoto in guida.dentro = !vuoto }
@@ -46,30 +46,28 @@ struct SchermataFoto: View {
     /// La prima cosa che si vede: le foto scattate in questo giorno negli anni passati, e il comando per scorrerle.
     @ViewBuilder private var oggi: some View {
         let voci = libreria.giorno.flatMap(\.voci), anni = libreria.giorno.map(\.anno), fatto = libreria.giornoFatto
-        let sotto = !libreria.pronta ? " " : voci.isEmpty ? "Negli anni passati, in questo giorno, non hai scattato foto." : fatto ? "Le hai viste tutte. Domani ce ne saranno altre." : "\(Formati.numero(voci.count)) foto scattate in questo giorno, " + (anni.count == 1 ? "nel \(anni[0])." : "dal \(anni.last!) al \(anni[0]).")
-        Titolo("Oggi", sotto, alta: Misure.cifra, detto: "In questo giorno. \(sotto)")
+        let sotto = !libreria.pronta ? " " : voci.isEmpty ? "Negli anni passati, in questo giorno, niente foto." : fatto ? "Le hai viste tutte. Domani ce ne sono altre." : "\(Formati.numero(voci.count)) foto di questo giorno, " + (anni.count == 1 ? "nel \(anni[0])" : "dal \(anni.last!) al \(anni[0])")
+        Titolo("Oggi", sotto, detto: "In questo giorno. \(sotto)")
         if !voci.isEmpty, !fatto {
-            Button { apri(.giorno) } label: {
-                VStack(spacing: 12) {
-                    HStack(spacing: Misure.filo) { ForEach(vetrina(voci), id: \.self) { Foto(id: $0) } }.frame(height: 190).clipShape(.rect(cornerRadius: Misure.angoloCarta))
-                    Lastra.Scritta(testo: voci.count == 1 ? "Guardala" : "Guardale", colore: .sullaLastra).frame(maxWidth: .infinity).frame(height: Misure.lastra).background(Color.lastra, in: .rect(cornerRadius: Misure.angolo))
-                }.padding(.horizontal, Misure.margine).matchedTransitionSource(id: "giorno", in: spazio) { $0.clipShape(.rect(cornerRadius: Misure.angoloCarta)) }.contentShape(.rect)
-            }.buttonStyle(Premuta()).accessibilityLabel("Guarda le foto di oggi, \(sotto)").accessibilityIdentifier("giorno")
+            Striscione(foto: vetrina(voci)) { apri(.giorno) }.matchedTransitionSource(id: "giorno", in: spazio)
+            Banda(voci.count == 1 ? "Guardala" : "Guardale", detto: "Guarda le foto di oggi, \(sotto)") { apri(.giorno) }.padding(.top, Misure.filo).padding(.bottom, 8).accessibilityIdentifier("giorno")
         }
     }
 
-    /// Fino a tre foto di oggi, la più bella per prima, di anni diversi se ce ne sono.
+    /// Le foto di oggi, la più bella per prima, poi una per anno. Due scatti dello stesso momento non stanno mai vicini: sembrerebbero la stessa foto.
     private func vetrina(_ v: [Voce]) -> [String] {
-        let prima = Raccolte.copertina(v, libreria.archivio.analisi)
+        let gruppi = (libreria.inventario.simili + libreria.inventario.copie).map(\.voci), prima = Raccolte.copertina(v, libreria.archivio.analisi)
         let anni = libreria.giorno.compactMap { g in g.voci.first { $0.id != prima && !$0.video }?.id }
-        var x = [prima].compactMap { $0 }
-        for id in anni + v.map(\.id) where x.count < 3 && !x.contains(id) { x.append(id) }
+        var x: [String] = [], escluse = Set<String>()
+        for id in [prima].compactMap({ $0 }) + anni + v.map(\.id) where x.count < 8 && !escluse.contains(id) {
+            x.append(id); escluse.insert(id)
+            for g in gruppi where g.contains(id) { escluse.formUnion(g) }
+        }
         return x
     }
 
     @ViewBuilder private var veloci: some View {
         let r = libreria.recenti
-        TitoloSezione("Per cominciare")
         Button { apri(.recenti) } label: { RigaFoto(parola: "Recenti", sotto: r.isEmpty ? "Le hai viste tutte" : "\(Formati.numero(r.count)) da vedere", foto: r.first, sorgente: ("recenti", spazio)) }
             .buttonStyle(Premuta()).disabled(r.isEmpty).accessibilityIdentifier("recenti")
         Button { apri(.caso) } label: { RigaFoto(parola: "A caso", sotto: "30 foto per volta", foto: casuale, sorgente: ("caso", spazio)) }
@@ -90,7 +88,7 @@ struct SchermataFoto: View {
 
     @ViewBuilder private var album: some View {
         TitoloSezione("Album") {
-            if libreria.album.count > 3 { Tasto("Mostra tutti", piccolo: true) { percorso.append(Tutti()) }.accessibilityIdentifier("tutti-album") }
+            if libreria.album.count > 3 { Tasto("Mostra tutti") { percorso.append(Tutti()) }.accessibilityIdentifier("tutti-album") }
         }
         ForEach(libreria.album.prefix(3)) { RigaAlbum(album: $0, spazio: spazio) }
     }
@@ -125,16 +123,15 @@ struct SchermataFoto: View {
                 Text("Per data").tag(Preferenze.Ordine.data); Text("Per spazio occupato").tag(Preferenze.Ordine.peso); Text("Per numero di foto").tag(Preferenze.Ordine.numero)
             }.pickerStyle(.inline)
             Picker("Dentro il mese", selection: $prefs.primaLeVecchie) { Text("Dalla più vecchia").tag(true); Text("Dalla più recente").tag(false) }.pickerStyle(.inline)
-        } label: { Tasto.Scritta(testo: prefs.ordineMesi == .data ? "Per data" : prefs.ordineMesi == .peso ? "Per spazio" : "Per numero", simbolo: "arrow.up.arrow.down", piccolo: true) }
+        } label: { Tasto.Scritta(testo: prefs.ordineMesi == .data ? "Per data" : prefs.ordineMesi == .peso ? "Per spazio" : "Per numero") }
             .buttonStyle(.plain).accessibilityIdentifier("ordina")
     }
 
     private func fascia(_ f: Fascia, conAnno: Bool) -> some View {
         let n = f.voci.count, iniziata = f.decise > 0 && !f.finita
         return Button { if f.finita { daCapo = f } else { apri(.mese(f.mese)) } } label: {
-            RigaFoto(parola: Formati.mese(f.mese.mese),
-                     sotto: ((conAnno ? "\(String(f.mese.anno)), " : "") + (f.finita ? "finito, \(Formati.numero(n)) foto" : iniziata ? "\(Formati.numero(n - f.decise)) da vedere su \(Formati.numero(n))" : "\(Formati.numero(n)) foto, \(Formati.byte(f.byte))")).iniziale,
-                     quota: iniziata ? f.avanzamento : nil, foto: f.finita ? nil : f.copertina, sorgente: (f.id, spazio))
+            RigaFoto(parola: Formati.mese(f.mese.mese) + (conAnno ? " \(f.mese.anno)" : ""), sotto: f.finita ? "Finito, \(Formati.numero(n)) foto" : iniziata ? "Restano \(Formati.numero(n - f.decise)) di \(Formati.numero(n))" : "\(Formati.numero(n)) foto",
+                     valore: f.finita ? nil : Formati.byte(f.byte), foto: f.finita ? nil : f.copertina, sorgente: (f.id, spazio))
         }
         .buttonStyle(Premuta())
         .accessibilityIdentifier("mese-\(f.id)")
@@ -148,6 +145,28 @@ struct SchermataFoto: View {
 }
 
 // MARK: Pezzi
+
+/// Le foto in fila, ognuna con la sua forma, che escono dal bordo dello schermo. Se sono poche si allargano fino a riempire la riga.
+private struct Striscione: View {
+    var foto: [String]
+    var azione: () -> Void
+    @Environment(Libreria.self) private var libreria
+    private static let alta: CGFloat = 150
+
+    var body: some View {
+        let larghe = foto.map { id -> CGFloat in let r = CartaVista.forma(id, libreria); return (Self.alta * min(1.34, max(0.72, r))).rounded() }
+        let tutte = larghe.reduce(0, +) + Misure.filo * CGFloat(max(0, foto.count - 1)), k = tutte < Misure.piena ? (Misure.piena - Misure.filo * CGFloat(max(0, foto.count - 1))) / max(1, larghe.reduce(0, +)) : 1
+        ScrollView(.horizontal) {
+            HStack(spacing: Misure.filo) {
+                ForEach(Array(foto.enumerated()), id: \.element) { i, id in
+                    Button(action: azione) { Foto(id: id).frame(width: larghe[i] * k, height: Self.alta).clipShape(.rect(cornerRadius: Misure.angolo)).contentShape(.rect) }.buttonStyle(Premuta())
+                }
+            }
+        }
+        // Per VoiceOver basta il comando sotto.
+        .scrollIndicators(.hidden).contentMargins(.horizontal, Misure.margine, for: .scrollContent).scrollBounceBehavior(.basedOnSize, axes: .horizontal).accessibilityHidden(true)
+    }
+}
 
 private struct RigaAlbum: View {
     var album: Album
@@ -163,9 +182,9 @@ private struct Limitato: View {
     @Environment(\.openURL) private var apri
     var body: some View {
         HStack(spacing: 12) {
-            Text("Largo vede solo le foto che hai scelto.").font(.subheadline.weight(.medium))
+            Text("Largo vede solo le foto che hai scelto.").font(.subheadline.weight(.semibold))
             Spacer(minLength: 0)
-            Tasto("Mostra tutte", piccolo: true) { if let u = URL(string: UIApplication.openSettingsURLString) { apri(u) } }
+            Tasto("Mostra tutte") { if let u = URL(string: UIApplication.openSettingsURLString) { apri(u) } }
         }.padding(.horizontal, Misure.margine).padding(.top, 12)
     }
 }

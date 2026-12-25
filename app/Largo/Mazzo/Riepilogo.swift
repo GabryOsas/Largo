@@ -1,18 +1,19 @@
 import SwiftUI
 import Nucleo
 
-/// Il muro delle foto: tre per riga, sotto la cifra.
+/// Il muro delle foto: quattro per riga, sotto il titolo.
 @MainActor enum Muro {
-    static let colonne = 3, lato = Misure.lato(3)
+    static let colonne = 4, lato = Misure.lato(4), alto = Misure.alto(4)
     /// Dove comincia di solito, contando dalla testata.
-    static let sopra: CGFloat = 98
+    static let sopra: CGFloat = 109
 }
 
 /// Tutto quello che sta per essere eliminato, sotto gli occhi, prima che succeda. Togliendo la spunta una foto resta; rimettendola, se ne va con le altre.
 struct Riepilogo: View {
     /// Le foto passate in una sessione; senza, tutte quelle segnate.
     var sessione: [String]?
-    var titolo = "Da eliminare"
+    var titolo = Riepilogo.parola
+    static let parola = "Da eliminare"
     /// Alla fine di un mazzo si può tornare sull'ultima foto; altrove si torna da dove si è venuti.
     var indietro: (() -> Void)?
     var chiudi: (() -> Void)?
@@ -37,7 +38,7 @@ struct Riepilogo: View {
             let segnate = segnate
             ScrollView {
                 VStack(spacing: 0) {
-                    cifra(segnate).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { sopra = $0 }
+                    testata(segnate).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { sopra = $0 }
                     LazyVGrid(columns: Misure.griglia(Muro.colonne), spacing: Misure.filo) {
                         ForEach(lista, id: \.self) { id in
                             let si = ferme != nil || libreria.scelta(id) == .elimina
@@ -45,12 +46,12 @@ struct Riepilogo: View {
                         }
                     }
                     .padding(.horizontal, Misure.margine)
-                    if altre > 0 { Tasto("Mostra anche le altre \(Formati.numero(altre)) già segnate") { withAnimation(movimento) { tutte = true; lista += libreria.cestino.filter { !lista.contains($0) } } }.padding(Misure.margine) }
+                    if altre > 0 { Tasto("Mostra le altre \(Formati.numero(altre)) già segnate") { withAnimation(movimento) { tutte = true; lista += libreria.cestino.filter { !lista.contains($0) } } }.frame(maxWidth: .infinity, alignment: .leading).padding(Misure.margine) }
                 }.padding(.bottom, 16)
             }
             .scrollIndicators(.hidden)
             .fondo { piede(segnate) }
-            .modifier(Testa(titolo: titolo, indietro: indietro, fine: fine))
+            .modifier(Testa(titolo: titolo, dopo: titolo == Self.parola, indietro: indietro, fine: fine))
             .onAppear { if lista.isEmpty { lista = sessione?.filter { libreria.scelta($0) == .elimina } ?? libreria.cestino } }
             .alert("Eliminazione non riuscita", isPresented: Binding(get: { guaio != nil }, set: { if !$0 { guaio = nil } })) { Button("OK") {} } message: { Text(guaio ?? "") }
         }
@@ -59,11 +60,12 @@ struct Riepilogo: View {
     /// A sinistra si torna sempre indietro. Alla fine di un mazzo c'è anche Chiudi, che lascia tutto segnato per un'altra volta.
     private struct Testa: ViewModifier {
         var titolo: String
+        var dopo: Bool
         var indietro: (() -> Void)?
         var fine: () -> Void
         func body(content: Content) -> some View {
-            if let indietro { content.pagina(titolo, indietro: "Ultima foto", id: "riepilogo-indietro", torna: indietro) { Comando("Chiudi", azione: fine).accessibilityIdentifier("riepilogo-chiudi") } }
-            else { content.pagina(titolo, indietro: "Indietro", id: "riepilogo-chiudi", torna: fine) }
+            if let indietro { content.pagina(titolo, dopo: dopo, indietro: "Ultima foto", id: "riepilogo-indietro", torna: indietro) { Comando("Chiudi", azione: fine).accessibilityIdentifier("riepilogo-chiudi") } }
+            else { content.pagina(titolo, dopo: dopo, indietro: "Indietro", id: "riepilogo-chiudi", torna: fine) }
         }
     }
 
@@ -73,37 +75,36 @@ struct Riepilogo: View {
     private func fine() { chiudi?() ?? esci() }
     private func cambia(_ ids: [String], _ s: Scelta) { guard ferme == nil else { return }; Vibra.tieni(); withAnimation(movimento) { libreria.correggi(ids, s) } }
 
-    private func cifra(_ segnate: [String]) -> some View {
-        let n = libreria.conta(segnate), t = segnate.isEmpty ? "0 MB" : Formati.byte(libreria.peso(segnate).byte)
-        // Che fine fanno si legge sempre: nel titolo, oppure qui quando il titolo è un mese o un traguardo.
-        let sorte = titolo == "Da eliminare" ? "" : " da eliminare"
-        let frase = segnate.isEmpty ? "Restano tutte: non si elimina niente." : "\(Formati.elementi(foto: n.foto, video: n.video))\(sorte). " + (segnate.count > 1 ? "Tocca quelle che vuoi tenere." : n.video == 1 ? "Toccalo per tenerlo." : "Toccala per tenerla.")
-        return Titolo(t, frase, alta: Misure.cifra)
+    private func testata(_ segnate: [String]) -> some View {
+        let n = libreria.conta(segnate), peso = Formati.byte(libreria.peso(segnate).byte)
+        return Titolo(Self.parola, segnate.isEmpty ? "Niente. Restano tutte." : "\(Formati.elementi(foto: n.foto, video: n.video)), \(peso). " + (segnate.count > 1 ? "Tocca quelle che vuoi tenere." : n.video == 1 ? "Toccalo per tenerlo." : "Toccala per tenerla."))
     }
 
     /// Che fine fanno i doppioni: ne resta sempre uno, oppure lo si dice con il rimedio accanto.
     @ViewBuilder private func avviso(_ segnate: [String]) -> some View {
         let p = libreria.persi(segnate)
         if !p.isEmpty {
-            HStack(spacing: 12) {
+            Striscia {
                 Text(p.count == 1 ? (p[0].stessaImmagine ? "Di una foto elimini tutte le copie." : "Di un gruppo di foto simili non ne resta nessuna.") : "Di \(Formati.numero(p.count)) gruppi non resta nessuna foto.").font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
-                Tasto(p.count == 1 ? "Tienine una" : "Una per gruppo", piccolo: true) { cambia(p.map(\.migliore), .tieni) }.accessibilityIdentifier("tieni-una")
+                Tasto(p.count == 1 ? "Tienine una" : "Una per gruppo") { cambia(p.map(\.migliore), .tieni) }.accessibilityIdentifier("tieni-una")
             }
         } else if libreria.doppioni(fra: segnate) {
-            Text("Di ogni gruppo di doppioni resta almeno una foto.").didascalia().frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("resta-una")
+            Striscia { Text("Di ogni gruppo di doppioni resta almeno una foto.").font(.subheadline.weight(.semibold)).accessibilityIdentifier("resta-una") }
         }
     }
 
     @ViewBuilder private func piede(_ segnate: [String]) -> some View {
         let n = libreria.conta(segnate)
         avviso(segnate)
-        Lastra(segnate.isEmpty ? "Fine" : "Elimina \(Formati.elementi(foto: n.foto, video: n.video))", sotto: segnate.isEmpty ? nil : "\(segnate.count == 1 ? "resta" : "restano") 30 giorni in Eliminati di recente", ruolo: segnate.isEmpty ? nil : .destructive, lavora: ferme != nil) {
-            if segnate.isEmpty { fine() } else { elimina(segnate) }
-        }.accessibilityIdentifier("conferma-elimina")
-        // Cambiare idea su tutto è un tocco solo, e si torna indietro con lo stesso tasto.
-        if segnate.isEmpty { Tasto("Rimetti tutte da eliminare", simbolo: "arrow.uturn.backward") { cambia(lista, .elimina) }.accessibilityIdentifier("rimetti-tutte") }
-        else { Tasto("Non eliminare niente") { cambia(segnate, .tieni) }.disabled(ferme != nil).accessibilityIdentifier("tieni-tutte") }
+        // Cambiare idea su tutto è un tocco solo, e si torna indietro nello stesso punto.
+        if segnate.isEmpty {
+            Lastre(Lastra("Fine", id: "conferma-elimina", azione: fine), Lastra("Rimetti", sotto: "tutte da eliminare", .chiara, id: "rimetti-tutte") { cambia(lista, .elimina) })
+        } else {
+            let quante = Formati.elementi(foto: n.foto, video: n.video), dove = "30 giorni in Eliminati di recente"
+            Lastre(Lastra("Elimina \(Formati.numero(segnate.count))", sotto: dove, .rossa, id: "conferma-elimina", detto: "Elimina \(quante), \(dove)", lavora: ferme != nil) { elimina(segnate) },
+                   Lastra("Tieni", sotto: segnate.count == 1 ? "non eliminare" : "tutte e \(Formati.numero(segnate.count))", id: "tieni-tutte", spenta: ferme != nil) { cambia(segnate, .tieni) })
+        }
     }
 
     private func elimina(_ ids: [String]) {
@@ -121,10 +122,11 @@ struct Riepilogo: View {
     }
 }
 
-/// Una foto quadrata in una griglia, con il segno di scelta nell'angolo.
+/// Una foto in una griglia, con il segno di scelta nell'angolo.
 struct Casella: View {
     var id: String
     var segnata: Bool
+    var colonne = 4
     /// La foto resta in vista ma non fa più parte di quelle da eliminare.
     var sbiadita = false
     /// Rosso solo se scegliere vuol dire eliminare.
@@ -134,13 +136,12 @@ struct Casella: View {
     @Environment(Libreria.self) private var libreria
 
     var body: some View {
-        let v = libreria.voce(id), t = etichetta ?? (v?.video == true ? Formati.durata(v!.durata) : nil)
+        let v = libreria.voce(id), t = etichetta ?? (v?.video == true ? Formati.durata(v!.durata) : nil), aria: CGFloat = 5
         Button(action: azione) {
-            Color.clear.aspectRatio(1, contentMode: .fit)
-                .overlay { Foto(id: id).opacity(sbiadita ? 0.35 : 1) }
-                .overlay(alignment: .bottomLeading) { if let t { Targa(t).padding(.leading, 6).padding(.bottom, 6).padding(.trailing, 38) } }
-                .overlay(alignment: .bottomTrailing) { Segno(si: segnata, rosso: rosso).padding(6) }
-                .clipShape(.rect(cornerRadius: Misure.angoloFoto)).contentShape(.rect)
+            Foto(id: id).opacity(sbiadita ? 0.4 : 1).frame(width: Misure.lato(colonne), height: Misure.alto(colonne))
+                .overlay(alignment: .bottomLeading) { if let t { Targa(t).padding(.leading, aria).padding(.bottom, aria).padding(.trailing, 24 + aria * 2) } }
+                .overlay(alignment: .bottomTrailing) { Segno(si: segnata, rosso: rosso).padding(aria) }
+                .clipShape(.rect(cornerRadius: Misure.angolo)).contentShape(.rect)
         }
         .buttonStyle(Premuta())
         .contextMenu { Button(segnata ? "Togli la spunta" : "Seleziona", action: azione) } preview: { Anteprima(id: id).environment(libreria) }
@@ -174,14 +175,11 @@ struct Fatto: View {
     @State private var visibili = false
 
     /// Le miniature che riempiono lo schermo, prese prima di eliminare.
-    static func muro(_ ids: [String], _ l: Libreria) async -> [UIImage] { await Immagini.miniature(ids.prefix(18).compactMap { l.asset[$0] }, lato: Muro.lato * 2) }
+    static func muro(_ ids: [String], _ l: Libreria) async -> [UIImage] { await Immagini.miniature(ids.prefix(24).compactMap { l.asset[$0] }, lato: Muro.alto * 2.4) }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                CifraLarga(testo: Formati.byte(pulizia.byte), larga: largo)
-                Text("\(Formati.elementi(foto: pulizia.foto, video: pulizia.video)) in Eliminati di recente").font(.subheadline.weight(.medium))
-            }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Misure.margine).padding(.top, 8).padding(.bottom, 16)
+            CifraLarga(testo: Formati.byte(pulizia.byte), sotto: "\(Formati.elementi(foto: pulizia.foto, video: pulizia.video)) in Eliminati di recente", larga: largo)
             SvuotaRecenti(byte: pulizia.byte).opacity(visibili ? 1 : 0).padding(.bottom, 24)
         }
         .scrollBounceBehavior(.basedOnSize)
@@ -201,21 +199,25 @@ struct Fatto: View {
         ZStack(alignment: .topLeading) {
             ForEach(Array(muro.enumerated()), id: \.offset) { n, i in
                 let riga = n / Muro.colonne, colonna = n % Muro.colonne
-                Image(uiImage: i).resizable().scaledToFill().frame(width: Muro.lato, height: Muro.lato).clipShape(.rect(cornerRadius: Misure.angoloFoto))
-                    .offset(x: Misure.margine + CGFloat(colonna) * (Muro.lato + Misure.filo) + (largo ? Misure.larghezza : 0), y: sopra + CGFloat(riga) * (Muro.lato + Misure.filo))
+                Image(uiImage: i).resizable().scaledToFill().frame(width: Muro.lato, height: Muro.alto).clipShape(.rect(cornerRadius: Misure.angolo))
+                    .offset(x: Misure.margine + CGFloat(colonna) * (Muro.lato + Misure.filo) + (largo ? Misure.larghezza : 0), y: sopra + CGFloat(riga) * (Muro.alto + Misure.filo))
                     .animation(fermo ? nil : .spring(response: 0.62, dampingFraction: 0.9).delay(Double(riga) * 0.035), value: largo)
             }
         }.opacity(fermo && largo ? 0 : 1).allowsHitTesting(false).accessibilityHidden(true)
     }
 }
 
-/// La cifra di quello che si è liberato. È l'unica scritta che cambia forma: da ferma, si allarga fino al bordo.
+/// Quanto si è liberato, al posto del titolo: le lettere partono strette e si allargano fino al bordo, nel posto che le foto hanno lasciato.
 struct CifraLarga: View {
     var testo: String
+    var sotto: String
     var larga: Bool
     var body: some View {
-        let t = Lettere.maiuscole(testo), ferma = Lettere.misura(t, alta: Misure.cifra, entro: Misure.piena)
-        Parola(testo).fill(Color.inchiostro).frame(width: larga ? Misure.piena : ferma.width, height: Misure.cifra).padding(.bottom, t.contains(",") ? Misure.cifra * 0.14 : 0)
-            .accessibilityElement().accessibilityLabel(testo).accessibilityAddTraits(.isStaticText).accessibilityIdentifier("fatto")
+        let m = Piena.misura(testo, alta: Misure.titolo, entro: Misure.piena), stretta = Lettere.estremi(Lettere.maiuscole(testo)).stretta * m.height
+        VStack(alignment: .leading, spacing: 11) {
+            Parola(testo).fill(Color.inchiostro).frame(width: larga ? m.width : min(m.width, stretta), height: m.height).padding(.bottom, testo.contains(",") ? m.height * 0.12 : 0)
+                .accessibilityElement().accessibilityLabel(testo).accessibilityAddTraits(.isStaticText).accessibilityIdentifier("fatto")
+            Text(sotto).font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+        }.foregroundStyle(Color.inchiostro).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Misure.margine).padding(.top, 4).padding(.bottom, 14)
     }
 }

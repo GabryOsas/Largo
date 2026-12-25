@@ -34,8 +34,8 @@ struct SchermataSpazio: View {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     capienza
                     if libreria.piano.massimo > 0 {
-                        Lastra("Libera spazio", sotto: libreria.pesiPronti ? "fino a \(Formati.byte(libreria.piano.massimo)), scegli tu quanto" : "scegli tu quanto") { guida.libera(libreria) }
-                            .accessibilityIdentifier("libera").matchedTransitionSource(id: "obiettivo", in: spazio).padding(.horizontal, Misure.margine).padding(.top, 20)
+                        Banda("Libera spazio", sotto: libreria.pesiPronti ? "fino a \(Formati.byte(libreria.piano.massimo)), scegli tu quanto" : "scegli tu quanto") { guida.libera(libreria) }
+                            .accessibilityIdentifier("libera").matchedTransitionSource(id: "obiettivo", in: spazio).padding(.top, 18)
                     }
                     categorie
                     TitoloSezione("Alleggerisci un video")
@@ -82,8 +82,8 @@ struct SchermataSpazio: View {
         let quota = libreria.quotaLocale ?? 1, k = quota > 0.95 ? 1 : quota, occupati = max(0, disco.totale - disco.libero)
         let foto = min(Int64(Double(libreria.byteLibreria) * k), occupati)
         VStack(alignment: .leading, spacing: 0) {
-            Titolo(Formati.byte(disco.libero), "liberi su \(Formati.byte(disco.totale))", alta: Misure.cifra)
-            Capienza(foto: foto, altro: occupati - foto, totale: disco.totale).padding(.horizontal, Misure.margine)
+            Titolo(Formati.byte(disco.libero), "liberi su \(Formati.byte(disco.totale))")
+            Capienza(foto: foto, altro: occupati - foto, totale: disco.totale)
             if quota <= 0.95 { Text("Molti originali stanno solo su iCloud: eliminandoli liberi soprattutto iCloud.").didascalia().fixedSize(horizontal: false, vertical: true).padding(.horizontal, Misure.margine).padding(.top, 12) }
         }.opacity(disco.totale == 0 ? 0 : 1)
     }
@@ -96,7 +96,7 @@ struct SchermataSpazio: View {
         TitoloSezione("Foto e video", s.visibile ? Self.frase(s) : piene.isEmpty ? "Niente da rivedere." : "Qui dentro c'è quello che occupa di più.") { if s.visibile { ProgressView().tint(.inchiostro).accessibilityHidden(true) } }
             .accessibilityIdentifier("stato-analisi")
         ForEach(piene) { c in
-            Button { percorso.append(c) } label: { RigaFoto(parola: c.parola, sotto: sotto(c), foto: foto[c], nome: c.titolo) }
+            Button { percorso.append(c) } label: { RigaFoto(parola: c.parola, sotto: sotto(c), valore: libreria.pesiPronti ? Formati.byte(libreria.inventario[c].byte) : nil, foto: foto[c], nome: c.titolo) }
                 .buttonStyle(Premuta()).accessibilityIdentifier("categoria-\(c.rawValue)")
         }
     }
@@ -120,17 +120,15 @@ struct SchermataSpazio: View {
         return esito
     }
 
-    /// Prima quanto pesa, poi quante sono: qui si viene a cercare spazio.
+    /// Quante sono; quanto pesano sta a destra, e solo quando si sa: una cifra che cambia da sola non si può credere.
     private func sotto(_ c: Categoria) -> String {
         let p = libreria.inventario[c], n = libreria.conta(p.voci), scaduti = c == .screenshot ? p.voci.filter { libreria.scaduto($0) }.count : 0
-        let quante = switch c {
+        return switch c {
         case .copie: Formati.quanti(p.voci.count, "copia in più", "copie in più")
         case .simili: "\(Formati.numero(p.voci.count)) foto in più"
         case .screenshot where scaduti > 0: "\(Formati.numero(p.voci.count)) foto, \(Formati.quanti(scaduti, "scaduta", "scadute"))"
         default: Formati.elementi(foto: n.foto, video: n.video)
         }
-        // Finché i pesi sono stimati si dice solo quante sono: una cifra che cambia da sola non si può credere.
-        return libreria.pesiPronti ? "\(Formati.byte(p.byte)), \(quante)" : quante
     }
 
     private func strumento(_ t: String, _ s: String, _ simbolo: String, _ id: String, _ azione: @escaping () -> Void) -> some View {
@@ -149,22 +147,20 @@ struct SchermataSpazio: View {
     }
 }
 
-/// L'iPhone da un capo all'altro: foto e video, le altre cose, il vuoto. Sotto c'è scritto quale è quale.
+/// L'iPhone da un bordo all'altro dello schermo: foto e video, le altre cose, il vuoto. Sotto c'è scritto quale è quale.
 private struct Capienza: View {
     var foto: Int64, altro: Int64, totale: Int64
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            GeometryReader { g in
-                HStack(spacing: 2) { pezzo(foto, g.size.width, 1); pezzo(altro, g.size.width, 0.5); Rectangle().fill(Color.inchiostro.opacity(0.16)) }
-            }.frame(height: 18).clipShape(.rect(cornerRadius: 6))
+        VStack(alignment: .leading, spacing: 11) {
+            HStack(spacing: 0) { pezzo(foto, .inchiostro); pezzo(altro, .altro); Rectangle().fill(Color.lastraDue) }.frame(width: Misure.larghezza, height: 26)
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 20) { voce("Foto e video", foto, 1); voce("Altro", altro, 0.5) }
-                VStack(alignment: .leading, spacing: 6) { voce("Foto e video", foto, 1); voce("Altro", altro, 0.5) }
-            }
+                HStack(spacing: 20) { voce("Foto e video", foto, .inchiostro); voce("Altro", altro, .altro) }
+                VStack(alignment: .leading, spacing: 6) { voce("Foto e video", foto, .inchiostro); voce("Altro", altro, .altro) }
+            }.padding(.horizontal, Misure.margine)
         }.animation(.quieta, value: foto).accessibilityElement(children: .ignore).accessibilityLabel("Foto e video occupano \(Formati.byte(foto)), tutto il resto \(Formati.byte(altro))")
     }
-    private func pezzo(_ b: Int64, _ larga: CGFloat, _ o: Double) -> some View { Rectangle().fill(Color.inchiostro.opacity(o)).frame(width: max(b > 0 ? 7 : 0, larga * min(1, max(0, Double(b) / Double(max(1, totale)))))) }
-    private func voce(_ t: String, _ b: Int64, _ o: Double) -> some View {
-        HStack(spacing: 7) { RoundedRectangle(cornerRadius: 3, style: .continuous).fill(Color.inchiostro.opacity(o)).frame(width: 12, height: 12); Text("\(Text(t).fontWeight(.semibold)) \(Formati.byte(b))").font(.subheadline).foregroundStyle(Color.inchiostro).lineLimit(1) }
+    private func pezzo(_ b: Int64, _ c: Color) -> some View { Rectangle().fill(c).frame(width: max(b > 0 ? 6 : 0, Misure.larghezza * min(1, max(0, Double(b) / Double(max(1, totale)))))) }
+    private func voce(_ t: String, _ b: Int64, _ c: Color) -> some View {
+        HStack(spacing: 7) { Rectangle().fill(c).frame(width: 11, height: 11); Text("\(t) \(Formati.byte(b))").font(.subheadline.weight(.semibold)).foregroundStyle(Color.inchiostro).lineLimit(1) }
     }
 }

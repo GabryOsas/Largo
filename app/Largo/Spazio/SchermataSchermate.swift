@@ -6,7 +6,7 @@ struct SchermataSchermate: View {
     @Environment(Libreria.self) private var libreria
 
     var body: some View {
-        GrigliaScelta(sezioni: sezioni, mazzo: .categoria(.screenshot), titolo: Categoria.screenshot.titolo, etichetta: etichetta) { Titolone(categoria: .screenshot) }
+        GrigliaScelta(sezioni: sezioni, mazzo: .categoria(.screenshot), titolo: Categoria.screenshot.titolo, colonne: 3, etichetta: etichetta) { Titolone(categoria: .screenshot) }
     }
 
     private var sezioni: [Sezione] {

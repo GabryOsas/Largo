@@ -23,21 +23,21 @@ struct RiepilogoServizio: View {
         if let esito { FattoServizio(esito: esito, stanza: stanza, chiudi: fine) } else {
             let scelti = fermi ?? stanza.scrutinio.scelti, n = scelti.reduce(0) { $0 + $1.quanti }, b = scelti.reduce(0) { $0 + $1.byte }, presi = Set(scelti.map(\.id))
             List {
-                Titolo(scelti.isEmpty ? "0 MB" : Formati.byte(b), scelti.isEmpty ? "Resta tutto: niente va nel Cestino." : "In \(s.quanti(n))\(scelti.allSatisfy(\.esatto) ? "" : ", peso stimato"). Togli la spunta a quello che vuoi tenere.", alta: Misure.cifra).voceTitolo()
+                Titolo("Da cestinare", scelti.isEmpty ? "Niente. Resta tutto dov'è." : "\(s.quanti(n)), \(Formati.byte(b))\(scelti.allSatisfy(\.esatto) ? "" : " stimati"). Togli la spunta a quello che vuoi tenere.").voceTitolo()
                 ForEach(lista) { m in
                     let si = presi.contains(m.id)
-                    RigaDaScegliere(titolo: m.titolo, sotto: m.sotto(), peso: Formati.byte(m.byte), scelta: si, id: m.titolo) { cambia([m], si ? .tieni : .elimina) }.opacity(si ? 1 : 0.5).voceElenco()
+                    RigaDaScegliere(titolo: m.titolo, sotto: m.sotto(), peso: Formati.byte(m.byte), scelta: si, id: m.titolo) { cambia([m], si ? .tieni : .elimina) } prima: { if s == .posta { Volto(nome: m.firma) } }.opacity(si ? 1 : 0.5).voceTitolo()
                 }
             }
             .elenco()
             .fondo {
                 if let p = stanza.passo, scelti.count > 1 { Avanzamento(quota: p) }
-                Lastra(scelti.isEmpty ? "Fine" : "Cestina \(s.quanti(n))", sotto: scelti.isEmpty ? nil : "\(n == 1 ? "resta" : "restano") 30 giorni nel Cestino di \(s.nome)", ruolo: scelti.isEmpty ? nil : .destructive, lavora: fermi != nil) { if scelti.isEmpty { fine() } else { chiede = true } }.accessibilityIdentifier("servizio-cestina")
+                let dove = "restano 30 giorni nel Cestino di \(s.nome)"
+                Lastre(scelti.isEmpty ? Lastra("Fine", id: "servizio-cestina", azione: fine) : Lastra("Cestina \(Formati.numero(n))", sotto: "30 giorni nel Cestino di \(s.nome)", .rossa, id: "servizio-cestina", detto: "Cestina \(s.quanti(n)), \(dove)", lavora: fermi != nil) { chiede = true },
+                       scelti.isEmpty ? Lastra("Rimetti", sotto: "tutto da cestinare", .chiara, id: "rimetti-tutte") { cambia(lista, .elimina) } : Lastra("Tieni", sotto: "tutto dov'è", id: "tieni-tutte", spenta: fermi != nil) { cambia(scelti, .tieni) })
                     .confirmationDialog("Spostare \(s.quanti(n)) nel Cestino di \(s.nome)?", isPresented: $chiede, titleVisibility: .visible) { Button("Sposta nel Cestino", role: .destructive) { sposta(scelti) } } message: {
                         Text(s == .posta ? "Quello che nel frattempo hai segnato importante, con una stella o con un'etichetta resta dov'è." : scelti.contains { if case let .file(f) = $0.genere { f.condiviso } else { false } } ? "Alcuni file sono condivisi: spariscono anche per gli altri." : "Li riprendi dal Cestino di Drive.")
                     }
-                if scelti.isEmpty { Tasto("Rimetti tutto da cestinare", simbolo: "arrow.uturn.backward") { cambia(lista, .elimina) }.accessibilityIdentifier("rimetti-tutte") }
-                else { Tasto("Non cestinare niente") { cambia(scelti, .tieni) }.disabled(fermi != nil).accessibilityIdentifier("tieni-tutte") }
             }
             .modifier(Testa(indietro: indietro, fine: fine, lavora: fermi != nil))
             .onAppear { if lista.isEmpty { lista = stanza.scrutinio.scelti } }
@@ -53,8 +53,8 @@ struct RiepilogoServizio: View {
         var fine: () -> Void
         var lavora: Bool
         func body(content: Content) -> some View {
-            if let indietro { content.pagina("Da cestinare", indietro: lavora ? nil : "Ultimo", id: "riepilogo-indietro", torna: indietro) { Comando("Chiudi", azione: fine).disabled(lavora).accessibilityIdentifier("riepilogo-chiudi") } }
-            else { content.pagina("Da cestinare", indietro: lavora ? nil : "Indietro", id: "riepilogo-chiudi", torna: fine) }
+            if let indietro { content.pagina("Da cestinare", dopo: true, indietro: lavora ? nil : "Ultimo", id: "riepilogo-indietro", torna: indietro) { Comando("Chiudi", azione: fine).disabled(lavora).accessibilityIdentifier("riepilogo-chiudi") } }
+            else { content.pagina("Da cestinare", dopo: true, indietro: lavora ? nil : "Indietro", id: "riepilogo-chiudi", torna: fine) }
         }
     }
 
@@ -82,13 +82,12 @@ private struct FattoServizio: View {
         let s = stanza.servizio
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .leading, spacing: 16) {
-                    CifraLarga(testo: Formati.byte(esito.byte), larga: largo)
-                    Text("\(s.quanti(esito.quanti)) nel Cestino di \(s.nome)\(esito.esatto ? "" : ", peso stimato").").font(.subheadline.weight(.medium))
-                    if esito.rimasti > 0 { Text(s == .posta ? "\(s.quanti(esito.rimasti)) \(esito.rimasti == 1 ? "è rimasta" : "sono rimaste") al loro posto: adesso sono protette." : "\(s.quanti(esito.rimasti)) non si \(esito.rimasti == 1 ? "può" : "possono") spostare.").font(.subheadline.weight(.medium)).fixedSize(horizontal: false, vertical: true) }
-                }.padding(.horizontal, Misure.margine).padding(.top, 8).padding(.bottom, 16)
+                CifraLarga(testo: Formati.byte(esito.byte), sotto: "\(s.quanti(esito.quanti)) nel Cestino di \(s.nome)\(esito.esatto ? "" : ", peso stimato")", larga: largo)
+                VStack(alignment: .leading, spacing: 0) {
+                    if esito.rimasti > 0 { Text(s == .posta ? "\(s.quanti(esito.rimasti)) \(esito.rimasti == 1 ? "è rimasta" : "sono rimaste") al loro posto: adesso sono protette." : "\(s.quanti(esito.rimasti)) non si \(esito.rimasti == 1 ? "può" : "possono") spostare.").font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true) }
+                }.padding(.horizontal, Misure.margine)
                 TitoloSezione("Per avere subito lo spazio", "Il Cestino occupa ancora posto. Google lo svuota da solo fra 30 giorni, oppure lo svuoti tu da \(s.nome).")
-                Tasto(lavora ? "Rimetto a posto" : "Rimetti tutto a posto", simbolo: "arrow.uturn.backward", piccolo: true) { lavora = true; Task { do { try await stanza.ripristina(esito); chiudi() } catch { guaio = (error as? Guasto)?.testo ?? error.localizedDescription; lavora = false } } }.disabled(lavora).accessibilityIdentifier("servizio-rimetti")
+                Tasto(lavora ? "Rimetto a posto" : "Rimetti tutto a posto") { lavora = true; Task { do { try await stanza.ripristina(esito); chiudi() } catch { guaio = (error as? Guasto)?.testo ?? error.localizedDescription; lavora = false } } }.disabled(lavora).accessibilityIdentifier("servizio-rimetti")
                     .padding(.horizontal, Misure.margine).padding(.top, 8)
                 if !esito.iscrizioni.isEmpty {
                     TitoloSezione("Per non riceverne più")
@@ -99,10 +98,7 @@ private struct FattoServizio: View {
             }.foregroundStyle(Color.inchiostro).frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 24)
         }
         .fondo {
-            HStack(spacing: Misure.varco) {
-                Lastra("Fine", secondaria: true, azione: chiudi).accessibilityIdentifier("fatto-fine")
-                Lastra("Apri \(s.nome)") { apri(s.cestino) }
-            }
+            Lastre(Lastra("Fine", .chiara, id: "fatto-fine", azione: chiudi), Lastra("Apri \(s.nome)", sotto: "per svuotare il Cestino") { apri(s.cestino) })
         }
         .pagina()
         .alert("Non è andata a buon fine", isPresented: Binding(get: { guaio != nil }, set: { if !$0 { guaio = nil } })) { Button("OK") {} } message: { Text(guaio ?? "") }

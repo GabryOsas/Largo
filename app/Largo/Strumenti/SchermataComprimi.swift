@@ -24,22 +24,20 @@ struct SchermataComprimi: View {
         let u = utili
         VStack(spacing: 0) {
             if let esito { fine(esito) } else {
-                anteprima.frame(maxWidth: .infinity, maxHeight: .infinity).clipShape(.rect(cornerRadius: Misure.angoloCarta)).padding(.horizontal, Misure.margine).padding(.top, 8)
-                VStack(alignment: .leading, spacing: 14) {
-                    cifre(u)
-                    Scelte(Compressore.Qualita.allCases.map { ($0, $0.nome) }, $qualita).disabled(passo != nil).accessibilityElement(children: .contain).accessibilityLabel("Risoluzione")
-                    if let passo {
-                        Avanzamento(quota: (Double(passo.quale) + passo.quota) / Double(max(1, u.count)))
-                        HStack { Text("Video \(min(passo.quale + 1, u.count)) di \(u.count). Lascia Largo aperto.").fixedSize(horizontal: false, vertical: true); Spacer(); Tasto("Interrompi", piccolo: true) { lavoro?.cancel() } }.font(.subheadline.weight(.medium))
-                    } else {
-                        Text("Data, luogo e album restano gli stessi.").didascalia().frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }.padding(.horizontal, Misure.margine).padding(.top, 16).padding(.bottom, 14)
+                cifre(u)
+                anteprima.frame(maxWidth: .infinity, maxHeight: .infinity).clipShape(.rect(cornerRadius: Misure.angoloCarta)).padding(.horizontal, Misure.margine).padding(.bottom, 14)
+                Scelte(Compressore.Qualita.allCases.map { ($0, $0.nome) }, $qualita).disabled(passo != nil).accessibilityElement(children: .contain).accessibilityLabel("Risoluzione")
+                if let passo {
+                    Avanzamento(quota: (Double(passo.quale) + passo.quota) / Double(max(1, u.count)))
+                    HStack(spacing: 12) { Text("Video \(min(passo.quale + 1, u.count)) di \(u.count). Lascia Largo aperto.").font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true); Spacer(minLength: 0); Tasto("Interrompi") { lavoro?.cancel() } }.frame(minHeight: 56).padding(.horizontal, Misure.margine)
+                }
             }
         }
         .fondo {
             if esito != nil { SvuotaRecenti.Comandi { esci() } }
-            else if passo == nil { Lastra(u.isEmpty ? (ids.count == 1 ? "È già leggero" : "Sono già leggeri") : "Comprimi \(Formati.elementi(foto: 0, video: u.count))", sotto: u.isEmpty ? "così non risparmieresti niente" : "alla fine iOS chiede di eliminare \(u.count == 1 ? "l'originale" : "gli originali")") { comprimi(u) }.disabled(u.isEmpty).accessibilityIdentifier("avvia-comprimi") }
+            else if passo == nil {
+                Lastre(Lastra(u.isEmpty ? (ids.count == 1 ? "È già leggero" : "Sono già leggeri") : u.count == 1 ? "Comprimi" : "Comprimi \(u.count)", sotto: u.isEmpty ? "così non risparmieresti niente" : "poi iOS chiede di eliminare \(u.count == 1 ? "l'originale" : "gli originali")", id: "avvia-comprimi", spenta: u.isEmpty) { comprimi(u) })
+            }
         }
         .pagina("Comprimi", indietro: passo == nil ? "Chiudi" : nil, id: "comprimi-chiudi", torna: { esci() })
         .interactiveDismissDisabled(passo != nil)
@@ -63,15 +61,13 @@ struct SchermataComprimi: View {
     private func cifre(_ u: [Voce]) -> some View {
         let a = u.reduce(Int64(0)) { $0 + $1.peso }, b = u.reduce(Int64(0)) { $0 + Compressore.previsto($1, qualita) }
         // Una cifra sola, quella che conta: quanto spazio torna libero. Quanto pesa prima e dopo sta sotto.
-        return VStack(alignment: .leading, spacing: 10) {
-            Nome(u.isEmpty ? "0 MB" : Formati.byte(max(0, a - b)), alta: Misure.titolo)
-            Text(u.isEmpty ? "da recuperare con questa risoluzione" : "in meno: da \(Formati.byte(a)) a circa \(Formati.byte(b))").font(.subheadline.weight(.medium)).contentTransition(.numericText())
-        }.animation(.gesto, value: qualita).accessibilityElement(children: .ignore).accessibilityLabel("Da \(Formati.byte(a)) a circa \(Formati.byte(b)). Recuperi \(Formati.byte(max(0, a - b)))").accessibilityAddTraits(.isStaticText)
+        let poi = u.isEmpty ? "da recuperare con questa risoluzione" : "in meno, da \(Formati.byte(a)) a circa \(Formati.byte(b))"
+        return Titolo(u.isEmpty ? "0 MB" : Formati.byte(max(0, a - b)), poi, alta: Misure.mazzo, detto: "Da \(Formati.byte(a)) a circa \(Formati.byte(b)). Recuperi \(Formati.byte(max(0, a - b)))").animation(.gesto, value: qualita)
     }
 
     private func fine(_ e: Esito) -> some View {
         ScrollView {
-            Titolo(Formati.byte(e.prima - e.dopo), "in meno: \(Formati.elementi(foto: 0, video: e.video)) da \(Formati.byte(e.prima)) a \(Formati.byte(e.dopo))." + (e.saltati == 0 ? "" : e.saltati == 1 ? " Un altro è rimasto com'era: non conveniva." : " Altri \(e.saltati) sono rimasti com'erano: non conveniva."), alta: Misure.cifra, detto: "\(Formati.byte(e.prima - e.dopo)) in meno")
+            Titolo(Formati.byte(e.prima - e.dopo), "in meno, \(Formati.elementi(foto: 0, video: e.video)) da \(Formati.byte(e.prima)) a \(Formati.byte(e.dopo))." + (e.saltati == 0 ? "" : e.saltati == 1 ? " Un altro è rimasto com'era: non conveniva." : " Altri \(e.saltati) sono rimasti com'erano: non conveniva."), detto: "\(Formati.byte(e.prima - e.dopo)) in meno")
             SvuotaRecenti(byte: e.prima).padding(.bottom, 24)
         }.scrollBounceBehavior(.basedOnSize)
     }
@@ -157,7 +153,7 @@ struct Confronto: View {
                 Image(uiImage: prima).resizable().frame(width: w, height: h).scaleEffect(zoom)
                     .mask(alignment: .leading) { Rectangle().frame(width: w * taglio) }
                 Rectangle().fill(Color.notte).frame(width: 3, height: h).offset(x: w * (taglio - 0.5))
-                RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.notte).frame(width: 36, height: 48).overlay { Image(systemName: "chevron.left.chevron.right").font(.footnote.weight(.bold)).foregroundStyle(Color.alba) }.padding(.horizontal, 8).contentShape(.rect)
+                Rectangle().fill(Color.notte).frame(width: 36, height: 48).overlay { Image(systemName: "chevron.left.chevron.right").font(.footnote.weight(.bold)).foregroundStyle(Color.alba) }.padding(.horizontal, 8).contentShape(.rect)
                     .offset(x: w * (taglio - 0.5))
                     .gesture(DragGesture(coordinateSpace: .named("confronto")).onChanged { v in taglio = min(0.98, max(0.02, (v.location.x - (g.size.width - w) / 2) / w)) })
                     .accessibilityElement().accessibilityLabel("Confronto").accessibilityValue("\(Int(taglio * 100)) per cento").accessibilityAdjustableAction { taglio = min(0.98, max(0.02, taglio + ($0 == .increment ? 0.1 : -0.1))) }

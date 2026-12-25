@@ -20,7 +20,7 @@ import SwiftUI
         if subito { posa(n); ferma(); return }
         meta = n; if let spinta { v = spinta }
         guard battito == nil else { return }
-        let b = CADisplayLink(target: Orologio { [weak self] in self?.passo($0) }, selector: #selector(Orologio.scatta(_:)))
+        let b = CADisplayLink(target: Orologio { [weak self] in guard let self else { return false }; self.passo($0); return true }, selector: #selector(Orologio.scatta(_:)))
         b.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
         b.add(to: .main, forMode: .common); battito = b
     }
@@ -33,8 +33,9 @@ import SwiftUI
     }
 
     private final class Orologio: NSObject {
-        let fai: @MainActor (CFTimeInterval) -> Void
-        init(_ f: @escaping @MainActor (CFTimeInterval) -> Void) { fai = f }
-        @objc func scatta(_ l: CADisplayLink) { let d = l.targetTimestamp - l.timestamp; MainActor.assumeIsolated { fai(d) } }
+        /// Dice se la molla c'è ancora: sparita quella, il battito si ferma.
+        let fai: @MainActor (CFTimeInterval) -> Bool
+        init(_ f: @escaping @MainActor (CFTimeInterval) -> Bool) { fai = f }
+        @objc func scatta(_ l: CADisplayLink) { let d = l.targetTimestamp - l.timestamp; if !MainActor.assumeIsolated({ fai(d) }) { l.invalidate() } }
     }
 }

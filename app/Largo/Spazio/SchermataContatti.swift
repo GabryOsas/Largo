@@ -11,24 +11,24 @@ struct SchermataContatti: View {
     var body: some View {
         List {
             switch rubrica.stato {
-            case .daChiedere: vuoto("Contatti doppi", "Largo confronta numeri, email e nomi. Prima di unire salva sempre una copia della rubrica.")
-            case .negato: vuoto("Contatti doppi", "Largo non vede i contatti. In Impostazioni tocca Contatti e consenti l'accesso completo.")
-            case .legge: vuoto("Contatti doppi", "Leggo la rubrica.")
+            case .daChiedere: vuoto("Contatti", "Largo trova le schede doppie da numeri, email e nomi. Prima di unirle salva una copia della rubrica.")
+            case .negato: vuoto("Contatti", "Largo non li vede. In Impostazioni tocca Contatti e consenti l'accesso completo.")
+            case .legge: vuoto("Contatti", "Leggo la rubrica.")
             case .pronto where rubrica.doppioni.isEmpty: vuoto("Nessun doppio", "\(Formati.quanti(rubrica.quanti, "contatto controllato", "contatti controllati")).")
             case .pronto:
                 let certi = rubrica.doppioni.filter { $0.certezza == .certo }, forse = rubrica.doppioni.filter { $0.certezza == .soloNome }
-                Titolo("Contatti doppi", "\(Formati.quanti(rubrica.doppioni.count, "persona ha", "persone hanno")) più schede. Prima di unirle Largo salva una copia della rubrica.").voceTitolo()
+                Titolo("Contatti", "\(Formati.quanti(rubrica.doppioni.count, "persona ha", "persone hanno")) più schede. Prima di unirle Largo salva una copia della rubrica.").voceTitolo()
                 if !certi.isEmpty { TitoloSezione("Stesso numero o email").voceTitolo(); ForEach(certi) { riga($0).voceElenco() } }
                 if !forse.isEmpty { TitoloSezione("Solo lo stesso nome", "Potrebbero essere persone diverse: guardale una per una.").voceTitolo(); ForEach(forse) { riga($0).voceElenco() } }
             }
-            if let c = rubrica.copia { VStack(alignment: .leading, spacing: 4) { ShareLink(item: c) { Tasto.Scritta(testo: "Condividi la copia della rubrica", simbolo: "square.and.arrow.up", piccolo: true) }; Text("Salvata prima dell'unione. Si apre con Contatti e ripristina ogni scheda.").didascalia() }.voceElenco() }
+            if let c = rubrica.copia { VStack(alignment: .leading, spacing: 4) { ShareLink(item: c) { Tasto.Scritta(testo: "Condividi la copia della rubrica", simbolo: "square.and.arrow.up") }; Text("Salvata prima dell'unione. Si apre con Contatti e ripristina ogni scheda.").didascalia() }.voceElenco(false) }
         }
         .elenco()
         .fondo {
             let certi = rubrica.doppioni.filter { $0.certezza == .certo }
-            if rubrica.stato == .daChiedere { Lastra("Continua") { Task { await rubrica.apri() } } }
-            else if rubrica.stato == .negato { Lastra("Apri Impostazioni") { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } } }
-            else if certi.count > 1 { Lastra("Unisci i \(certi.count) sicuri", sotto: "quelli con lo stesso numero o email", lavora: rubrica.lavora) { daUnire = certi }.modifier(chiede(certi)) }
+            if rubrica.stato == .daChiedere { Lastre(Lastra("Continua", sotto: "iOS chiede il permesso") { Task { await rubrica.apri() } }) }
+            else if rubrica.stato == .negato { Lastre(Lastra("Impostazioni", sotto: "tocca Contatti, poi Accesso completo", detto: "Apri Impostazioni") { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }) }
+            else if certi.count > 1 { Lastre(Lastra("Unisci \(certi.count)", sotto: "quelli con lo stesso numero o email", lavora: rubrica.lavora) { daUnire = certi }).modifier(chiede(certi)) }
         }
         .pagina("Contatti doppi", dopo: true, indietro: "Spazio", torna: { esci() })
         .alert(rubrica.esito?.titolo ?? "", isPresented: Binding(get: { rubrica.esito != nil }, set: { if !$0 { rubrica.esito = nil } })) { Button("OK") {} } message: { Text(rubrica.esito?.testo ?? "") }
@@ -58,15 +58,15 @@ struct SchermataContatti: View {
         return VStack(alignment: .leading, spacing: 12) {
             ForEach(Array(d.persone.enumerated()), id: \.element.id) { i, p in
                 VStack(alignment: .leading, spacing: 1) {
-                    HStack { Text(p.completo).font(.body.weight(i == 0 ? .semibold : .regular)); Spacer(); Text(i == 0 ? "Resta" : "Si unisce").font(.footnote.weight(i == 0 ? .bold : .medium)) }
+                    HStack { Text(p.completo).font(.body.weight(i == 0 ? .bold : .regular)); Spacer(); Text(i == 0 ? "Resta" : "Si unisce").font(.subheadline.weight(i == 0 ? .bold : .regular)) }
                     Text((p.telefoni + p.email).joined(separator: ", ")).font(.subheadline).lineLimit(2)
                 }
             }
             HStack {
                 let n = m.telefoni.count + m.email.count
-                Text(n == 0 ? "Nessun recapito nuovo" : "Aggiunge \((m.telefoni + m.email).joined(separator: ", "))").font(.footnote.weight(.medium)).lineLimit(2)
+                Text(n == 0 ? "Nessun recapito nuovo" : "Aggiunge \((m.telefoni + m.email).joined(separator: ", "))").font(.subheadline.weight(.semibold)).lineLimit(2)
                 Spacer()
-                Tasto("Unisci", piccolo: true) { daUnire = [d] }.disabled(rubrica.lavora).modifier(chiede([d]))
+                Tasto("Unisci") { daUnire = [d] }.disabled(rubrica.lavora).modifier(chiede([d]))
             }
         }
     }

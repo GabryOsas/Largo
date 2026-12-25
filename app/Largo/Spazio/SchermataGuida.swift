@@ -23,23 +23,24 @@ struct SchermataGuida: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Titolo("Le altre app", "iOS non lascia toccare i dati delle altre app. Ecco dove li trovi tu.")
+                Titolo("Altre app", "iOS non lascia toccare i loro dati. Ecco dove li trovi tu.", detto: "Le altre app. iOS non lascia toccare i loro dati. Ecco dove li trovi tu.")
+                Filo().padding(.horizontal, Misure.margine)
                 ForEach(Self.voci.filter { v in v.sempre || (v.apri.flatMap(URL.init).map { UIApplication.shared.canOpenURL($0) } ?? false) }) { v in
                     let si = aperta == v.id
                     VStack(alignment: .leading, spacing: 0) {
                         Button { withAnimation(fermo ? nil : .gesto) { aperta = si ? nil : v.id } } label: {
                             HStack(spacing: 12) {
-                                VStack(alignment: .leading, spacing: 2) { Text(v.nome).font(.title3.weight(.bold)); Text(v.dove).font(.subheadline) }
+                                VStack(alignment: .leading, spacing: 3) { Text(v.nome).font(.body.weight(.bold)); Text(v.dove).font(.subheadline).foregroundStyle(Color.inchiostro.opacity(0.78)) }
                                 Spacer(minLength: 0)
-                                Image(systemName: "chevron.down").font(.subheadline.weight(.bold)).opacity(0.55).rotationEffect(.degrees(si ? 180 : 0))
+                                Image(systemName: "chevron.down").font(.footnote.weight(.bold)).opacity(0.55).rotationEffect(.degrees(si ? 180 : 0))
                             }.frame(minHeight: Misure.voce).contentShape(.rect)
                         }.buttonStyle(Premuta()).accessibilityLabel("\(v.nome), \(v.dove)").accessibilityValue(si ? "Aperta" : "Chiusa").accessibilityIdentifier("guida-\(v.nome)")
                         if si {
-                            VStack(alignment: .leading, spacing: 12) {
+                            VStack(alignment: .leading, spacing: 0) {
                                 ForEach(Array(v.passi.enumerated()), id: \.offset) { i, p in Passo(numero: i + 1, testo: p) }
-                                if let n = v.nota { Text(n).didascalia().fixedSize(horizontal: false, vertical: true) }
-                                if let a = v.apri, let u = URL(string: a) { Link(destination: u) { Tasto.Scritta(testo: "Apri \(v.nome)", simbolo: "arrow.up.right", piccolo: true) } }
-                            }.padding(.bottom, 20).transition(.opacity)
+                                if let n = v.nota { Text(n).didascalia().fixedSize(horizontal: false, vertical: true).padding(.top, 12) }
+                                if let a = v.apri, let u = URL(string: a) { Link(destination: u) { Tasto.Scritta(testo: "Apri \(v.nome)", simbolo: "arrow.up.right") }.padding(.top, 10) }
+                            }.padding(.bottom, 16).transition(.opacity)
                         }
                         Filo()
                     }.padding(.horizontal, Misure.margine)

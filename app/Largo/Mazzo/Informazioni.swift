@@ -28,7 +28,7 @@ struct Informazioni: View {
         .task { await leggi() }
     }
 
-    private func riga(_ t: String, _ x: String) -> some View { LabeledContent { Text(x).fontWeight(.semibold).multilineTextAlignment(.trailing).textSelection(.enabled) } label: { Text(t) }.foregroundStyle(Color.inchiostro).padding(.vertical, 13).overlay(alignment: .bottom) { Filo() }.padding(.horizontal, Misure.margine) }
+    private func riga(_ t: String, _ x: String) -> some View { LabeledContent { Text(x).fontWeight(.semibold).multilineTextAlignment(.trailing).textSelection(.enabled) } label: { Text(t) }.foregroundStyle(Color.inchiostro).padding(.vertical, 14).overlay(alignment: .bottom) { Filo() }.padding(.horizontal, Misure.margine) }
     private func megapixel(_ v: Voce) -> String { String(format: "%.0f MP", max(1, Double(v.pixel) / 1e6)) }
 
     private func leggi() async {

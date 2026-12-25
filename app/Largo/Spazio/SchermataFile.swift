@@ -16,7 +16,7 @@ struct SchermataFile: View {
     var body: some View {
         elenco
             .fondo { piede }
-            .pagina("File e download", dopo: true, indietro: "Spazio", torna: { esci() }) { if !stanza.cartelle.isEmpty { Comando("Aggiungi", simbolo: "plus") { scegli = true }.accessibilityLabel("Aggiungi cartella") } }
+            .pagina("File e download", dopo: true, indietro: "Spazio", torna: { esci() }) { if !stanza.cartelle.isEmpty { Comando("Aggiungi") { scegli = true }.accessibilityLabel("Aggiungi cartella") } }
             .fileImporter(isPresented: $scegli, allowedContentTypes: [.folder]) { if case let .success(u) = $0 { stanza.aggiungi(u) } }
             .alert(stanza.esito?.titolo ?? "", isPresented: Binding(get: { stanza.esito != nil }, set: { if !$0 { stanza.esito = nil } })) { Button("OK") {} } message: { Text(stanza.esito?.testo ?? "") }
             .quickLookPreview($vista)
@@ -29,7 +29,7 @@ struct SchermataFile: View {
             if stanza.cartelle.isEmpty {
                 Titolo("I tuoi file", "Largo legge solo le cartelle che apri tu. Comincia da Download.").voceTitolo()
             } else {
-                Titolo("File", stanza.lavora ? "Leggo \(Formati.numero(stanza.letti)) file." : trovati.isEmpty ? "Qui non c'è niente di grande, vecchio o doppio." : "Tocca un file per sceglierlo, la i per aprirlo.").voceTitolo()
+                Titolo("I tuoi file", stanza.lavora ? "Leggo \(Formati.numero(stanza.letti)) file." : trovati.isEmpty ? "Qui non c'è niente di grande, vecchio o doppio." : "Tocca un file per sceglierlo, Guarda per aprirlo.").voceTitolo()
                 ForEach(trovati) { t in
                     testata(t.titolo, t.nota, t.daScegliere).voceTitolo()
                     ForEach(t.file) { d in riga(d, nota: t.doppi ? (t.daScegliere?.contains { $0.id == d.id } == true ? "Copia" : "Resta") : nil) }
@@ -37,8 +37,8 @@ struct SchermataFile: View {
                 TitoloSezione("Cartelle aperte").voceTitolo()
                 ForEach(stanza.cartelle) { c in
                     HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 1) { Text(c.nome).font(.body.weight(.semibold)).lineLimit(1); Text(c.letta ? Formati.byte(c.byte) : "Leggo").font(.footnote.weight(.medium)) }
-                        Spacer(minLength: 0); Tasto("Togli", piccolo: true) { stanza.togli(c) }.accessibilityLabel("Togli \(c.nome)")
+                        VStack(alignment: .leading, spacing: 3) { Text(c.nome).font(.body.weight(.bold)).lineLimit(1); Text(c.letta ? Formati.byte(c.byte) : "Leggo").font(.subheadline).foregroundStyle(Color.inchiostro.opacity(0.78)) }
+                        Spacer(minLength: 0); Tasto("Togli") { stanza.togli(c) }.accessibilityLabel("Togli \(c.nome)")
                     }.voceElenco()
                 }
             }
@@ -55,11 +55,11 @@ struct SchermataFile: View {
     }
 
     @ViewBuilder private var piede: some View {
-        let n = scelti.count
-        if stanza.cartelle.isEmpty { Lastra("Scegli una cartella") { scegli = true }.accessibilityIdentifier("scegli-cartella") } else if !scelti.isEmpty {
-            // Lasciarli su iCloud non fa perdere niente: viene prima di eliminare.
-            if stanza.caricati(scelti) { Lastra("Lascia su iCloud", sotto: "liberi \(Formati.byte(stanza.peso(scelti))), \(n == 1 ? "si riscarica aprendolo" : "si riscaricano aprendoli")") { stanza.lascia(scelti); scelti = [] }.accessibilityIdentifier("file-icloud") }
-            Lastra("Elimina \(Formati.numero(n)) file", sotto: "liberi \(Formati.byte(stanza.peso(scelti))), \(n == 1 ? "finisce" : "finiscono") nel cestino di File", ruolo: .destructive) { conferma = true }.accessibilityIdentifier("file-elimina")
+        let n = scelti.count, liberi = "liberi \(Formati.byte(stanza.peso(scelti)))"
+        if stanza.cartelle.isEmpty { Lastre(Lastra("Scegli cartella", sotto: "per esempio Download", id: "scegli-cartella") { scegli = true }) } else if !scelti.isEmpty {
+            // Lasciarli su iCloud non fa perdere niente: quando si può, sta accanto a eliminare.
+            Lastre(Lastra("Elimina \(Formati.numero(n))", sotto: stanza.caricati(scelti) ? liberi : "\(liberi), \(n == 1 ? "finisce" : "finiscono") nel cestino di File", .rossa, id: "file-elimina") { conferma = true },
+                   stanza.caricati(scelti) ? Lastra("Su iCloud", sotto: n == 1 ? "si riscarica aprendolo" : "si riscaricano aprendoli", id: "file-icloud", detto: "Lascia su iCloud, \(liberi)") { stanza.lascia(scelti); scelti = [] } : nil)
                 .confirmationDialog("Eliminare \(n) file?", isPresented: $conferma, titleVisibility: .visible) {
                     Button("Elimina", role: .destructive) { stanza.elimina(scelti); scelti = [] }
                 } message: { Text(stanza.nomi(scelti) + "\n\n\(n == 1 ? "Finisce" : "Finiscono") in Eliminati di recente dell'app File. Dove non c'è, come nelle cartelle di altre app, Largo non elimina." + (stanza.daICloud(scelti) ? " I file di iCloud Drive spariscono anche dagli altri tuoi dispositivi." : "")) }
@@ -68,41 +68,13 @@ struct SchermataFile: View {
 
     private func testata(_ t: String, _ nota: String?, _ tutti: [Documento]?) -> some View {
         TitoloSezione(t, nota) {
-            if let ids = tutti?.map(\.id) { let si = ids.allSatisfy(scelti.contains); Tasto(si ? "Deseleziona" : "Seleziona", piccolo: true) { if si { scelti.subtract(ids) } else { scelti.formUnion(ids) } } }
+            if let ids = tutti?.map(\.id) { let si = ids.allSatisfy(scelti.contains); Tasto(si ? "Deseleziona" : "Seleziona") { if si { scelti.subtract(ids) } else { scelti.formUnion(ids) } } }
         }
     }
 
     private func riga(_ d: Documento, nota: String? = nil) -> some View {
         RigaDaScegliere(titolo: d.nome, sotto: [nota, d.modificato.giornoCompleto, d.nuvola == .soloLi ? "solo su iCloud" : nil].compactMap { $0 }.joined(separator: ", "), peso: Formati.byte(d.byte), scelta: scelti.contains(d.id), id: d.nome,
-                        apri: { vista = URL(fileURLWithPath: d.percorso) }) { if scelti.remove(d.id) == nil { scelti.insert(d.id) } }.voceElenco()
-    }
-}
-
-/// Una riga da scegliere, per file e messaggi: il segno, che cos'è, quanto pesa. Il tasto in fondo mostra che cosa c'è dentro.
-struct RigaDaScegliere: View {
-    var titolo: String
-    var sotto: String
-    var peso: String
-    var scelta: Bool
-    var id: String
-    var apri: (() -> Void)?
-    var azione: () -> Void
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Button(action: azione) {
-                HStack(spacing: 14) {
-                    Segno(si: scelta, suFoto: false)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(titolo).font(.body.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading)
-                        Text(sotto).font(.footnote.weight(.medium)).lineLimit(2).multilineTextAlignment(.leading)
-                    }
-                    Spacer(minLength: 4)
-                    Text(peso).font(.subheadline.weight(.medium)).monospacedDigit().lineLimit(1).fixedSize()
-                }.frame(minHeight: 44).contentShape(.rect)
-            }.accessibilityLabel("\(titolo), \(sotto), \(peso)").accessibilityValue(scelta ? "Da eliminare" : "Non selezionato").accessibilityIdentifier("scegli-\(id)")
-            if let apri { Button(action: apri) { Image(systemName: "info.circle").font(.body.weight(.medium)).frame(width: 44, height: 44).contentShape(.rect) }.padding(.trailing, -12).accessibilityLabel("Guarda \(titolo)").accessibilityIdentifier("guarda-\(id)") }
-        }.buttonStyle(.plain).foregroundStyle(Color.inchiostro)
+                        apri: { vista = URL(fileURLWithPath: d.percorso) }) { if scelti.remove(d.id) == nil { scelti.insert(d.id) } }.voceTitolo()
     }
 }
 

@@ -4,70 +4,63 @@ import PhotosUI
 import SwiftUI
 import Nucleo
 
-/// Una carta del mazzo: sempre grande uguale, con dentro la foto intera, il video, la Live Photo oppure un gruppo di scatti simili con la sua striscia.
+/// Una carta del mazzo: la foto intera, il video o la Live Photo, grande quanto è fatta. Di un gruppo si vede lo scatto scelto.
 struct CartaVista: View {
     var carta: Mazzo.Carta
     var attiva: Bool
-    @Binding var scelta: String?
+    var scelta: String?
     @Binding var zooma: Bool
-    var spazio: CGSize
     @Environment(Libreria.self) private var libreria
 
-    private static let quadro: CGFloat = 55, striscia: CGFloat = quadro + 44
-
-    /// Quanto è alta la carta: nei gruppi lascia sotto il posto alla striscia.
-    static func alta(_ c: Mazzo.Carta, _ s: CGSize) -> CGFloat { if case .gruppo = c { max(1, s.height - striscia) } else { s.height } }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            switch carta {
-            case let .singola(id): contenuto(id)
-            case let .gruppo(g):
-                let ora = attiva ? (scelta ?? g.migliore) : g.migliore
-                contenuto(ora); striscia(g, ora)
-            }
-        }.frame(width: spazio.width, height: spazio.height)
+    static func id(_ c: Mazzo.Carta, _ scelta: String?) -> String { switch c { case let .singola(id): id; case let .gruppo(g): scelta ?? g.migliore } }
+    /// Quante volte è larga la sua altezza. Le strisce lunghissime si fermano prima: diventerebbero un filo.
+    @MainActor static func forma(_ id: String, _ l: Libreria) -> CGFloat {
+        guard let v = l.voce(id), v.larghezza > 0, v.altezza > 0 else { return 0.75 }
+        return min(2.4, max(0.45, CGFloat(v.larghezza) / CGFloat(v.altezza)))
     }
 
-    private func contenuto(_ id: String) -> some View {
-        Contenuto(id: id, attiva: attiva, zooma: $zooma).frame(width: max(1, spazio.width - Misure.margine * 2), height: Self.alta(carta, spazio)).background(Color.vassoio).clipShape(.rect(cornerRadius: Misure.angoloCarta))
-            .accessibilityElement(children: .contain).accessibilityLabel(descrizione(libreria.voce(id)))
+    var body: some View {
+        let id = Self.id(carta, attiva ? scelta : nil)
+        Contenuto(id: id, attiva: attiva, zooma: $zooma).background(Color.vassoio).accessibilityElement(children: .contain).accessibilityLabel(descrizione(libreria.voce(id)))
     }
 
     private func descrizione(_ v: Voce?) -> String {
         guard let v else { return "Foto" }
         return [v.video ? "Video di \(Formati.durata(v.durata))" : v.tratti.contains(.screenshot) ? "Screenshot" : "Foto", v.data?.giornoCompleto, v.testoPeso, v.preferita ? "preferita" : nil].compactMap { $0 }.joined(separator: ", ")
     }
+}
 
-    /// Gli scatti del gruppo in fila, tutti uguali: quello bordato è in vista ed è quello che resta.
-    private func striscia(_ g: Gruppo, _ ora: String) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
-            Text("\(Text(g.stessaImmagine ? "\(g.voci.count) copie identiche." : "\(g.voci.count) foto simili.").fontWeight(.bold)) \(didascalia(g, ora))")
-                .font(.subheadline).foregroundStyle(Color.inchiostro).lineLimit(1).minimumScaleFactor(0.75).padding(.horizontal, Misure.margine)
-            ScrollViewReader { p in
-                ScrollView(.horizontal) {
-                    HStack(spacing: 8) {
-                        ForEach(g.voci, id: \.self) { id in
-                            Button { withAnimation(.gesto) { scelta = id }; Vibra.soglia() } label: {
-                                Foto(id: id).frame(width: Self.quadro, height: Self.quadro).clipShape(.rect(cornerRadius: Misure.angoloFoto))
-                                    .overlay { if id == ora { RoundedRectangle(cornerRadius: Misure.angoloFoto + 1, style: .continuous).stroke(Color.carta, lineWidth: 2).padding(-1); RoundedRectangle(cornerRadius: Misure.angoloFoto + 3, style: .continuous).stroke(Color.inchiostro, lineWidth: 3).padding(-3) } }
-                                    .contentShape(.rect)
-                            }
-                            .buttonStyle(.plain).id(id)
-                            .accessibilityLabel(id == g.migliore ? "Scatto consigliato" : "Scatto").accessibilityAddTraits(id == ora ? .isSelected : [])
+/// Gli scatti del gruppo in fila, tutti uguali: quello bordato è in vista ed è quello che resta.
+struct Scatti: View {
+    var gruppo: Gruppo
+    @Binding var scelta: String?
+    /// Quanto posto prende sotto la carta.
+    static let alta: CGFloat = 86
+    @Environment(\.accessibilityReduceMotion) private var fermo
+
+    var body: some View {
+        let ora = scelta ?? gruppo.migliore
+        ScrollViewReader { p in
+            ScrollView(.horizontal) {
+                HStack(spacing: Misure.filo) {
+                    ForEach(gruppo.voci, id: \.self) { id in
+                        Button { withAnimation(fermo ? nil : .gesto) { scelta = id }; Vibra.soglia() } label: {
+                            Foto(id: id).frame(width: 58, height: 64).clipShape(.rect(cornerRadius: Misure.angolo))
+                                .overlay { if id == ora { RoundedRectangle(cornerRadius: Misure.angolo).strokeBorder(Color.inchiostro, lineWidth: 4); RoundedRectangle(cornerRadius: 2).strokeBorder(Color.carta, lineWidth: 2).padding(4) } }
+                                .contentShape(.rect)
                         }
-                    }.padding(.vertical, 5)
+                        .buttonStyle(.plain).id(id).accessibilityLabel(id == gruppo.migliore ? "Scatto consigliato" : "Scatto").accessibilityAddTraits(id == ora ? .isSelected : [])
+                    }
                 }
-                .scrollIndicators(.hidden).contentMargins(.horizontal, Misure.margine, for: .scrollContent)
-                .onAppear { p.scrollTo(ora) }
             }
-        }.padding(.top, 10).frame(width: spazio.width, height: Self.striscia, alignment: .topLeading)
+            .scrollIndicators(.hidden).contentMargins(.horizontal, Misure.margine, for: .scrollContent).onAppear { p.scrollTo(ora) }
+        }.frame(height: 64)
     }
 
-    private func didascalia(_ g: Gruppo, _ ora: String) -> String {
-        guard !g.stessaImmagine else { return "Basta tenerne una." }
-        guard ora == g.migliore else { return "Resta quella scelta qui sotto." }
-        return g.motivi.isEmpty ? "Tocca quella da tenere." : "Consigliata: " + g.motivi.map(\.rawValue.minuscola).joined(separator: ", ") + "."
+    /// Perché è quella consigliata, o che cosa sono: due parole sopra la foto.
+    static func targa(_ g: Gruppo, _ ora: String) -> String? {
+        if g.stessaImmagine { return "\(g.voci.count) copie identiche" }
+        return ora == g.migliore ? "Consigliata" + (g.motivi.first.map { ": " + $0.rawValue.minuscola } ?? "") : nil
     }
 }
 
@@ -83,7 +76,8 @@ private struct Contenuto: View {
     var body: some View {
         let v = libreria.voce(id)
         ZStack {
-            Foto(id: id, riempi: false, racconta: attiva)
+            // Le strisce lunghissime si vedono intere, con il fondo ai lati.
+            Foto(id: id, riempi: v.map { let r = CGFloat($0.larghezza) / CGFloat(max(1, $0.altezza)); return r >= 0.45 && r <= 2.4 } ?? false, racconta: attiva)
             if attiva, let a = libreria.asset[id] {
                 if v?.video == true { Filmato(asset: a).id(id) } else if v?.tratti.contains(.live) == true { LiveVista(asset: a).id(id) }
             } else if v?.video == true { Targa(Formati.durata(v!.durata)) }
@@ -209,9 +203,10 @@ private struct LiveVista: View {
 
     var body: some View {
         GeometryReader { g in
-            ZStack(alignment: .topLeading) {
+            ZStack(alignment: .bottomLeading) {
+                Color.clear
                 if let live, gira { TelaLive(live: live) { gira = false }.allowsHitTesting(false) }
-                Button { Task { await suona(g.size) } } label: { Targa(apre ? "Apro la Live" : "Riproduci Live").padding(14).contentShape(.rect) }
+                Button { Task { await suona(g.size) } } label: { Targa(apre ? "Apro la Live" : "Riproduci Live").frame(minHeight: 44).padding(.horizontal, 12).padding(.bottom, 4).contentShape(.rect) }
                     .buttonStyle(.plain).disabled(apre || gira).opacity(gira ? 0 : 1).accessibilityLabel("Riproduci Live Photo")
             }
         }

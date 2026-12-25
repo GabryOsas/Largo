@@ -31,7 +31,7 @@ struct GiornoWidget: Widget {
     }
 }
 
-/// La stessa riga dell'app: la parola accanto alla foto che la stringe. A giorno finito la foto se ne va e la parola si prende tutto.
+/// Una foto di oggi in un altro anno e la parola che riempie la sua lastra.
 private struct Faccia: View {
     var m: Momento
     @Environment(\.widgetFamily) private var forma
@@ -54,21 +54,20 @@ private struct Faccia: View {
         return "\(g.quante) foto, \(g.anni == 1 ? "un anno" : "\(g.anni) anni")"
     }
 
-    private var scritte: some View {
-        VStack(alignment: .leading, spacing: 7) { Parola(parola).fill(Color.inchiostro).frame(height: 30); Text(riga).font(.footnote.weight(.semibold)).foregroundStyle(Color.inchiostro).lineLimit(1).minimumScaleFactor(0.75) }
-    }
-
+    /// Come nell'app: la foto, e sotto una lastra d'inchiostro da un bordo all'altro con la parola che la riempie. Quando non c'è niente da vedere la parola si prende tutto.
     @ViewBuilder private var riquadro: some View {
-        if vuoto {
-            GeometryReader { g in
-                VStack(alignment: .leading, spacing: 8) { Parola(parola).fill(Color.inchiostro).frame(height: max(20, g.size.height - 60)); Text(riga).font(.footnote.weight(.semibold)).foregroundStyle(Color.inchiostro).lineLimit(1).minimumScaleFactor(0.75) }.padding(16)
+        GeometryReader { g in
+            let aria: CGFloat = 16, larga = max(1, g.size.width - aria * 2)
+            if vuoto {
+                VStack(alignment: .leading, spacing: 8) { Parola(parola).fill(Color.inchiostro).frame(width: larga, height: max(20, g.size.height - 60)); Text(riga).font(.footnote.weight(.semibold)).foregroundStyle(Color.inchiostro).lineLimit(1).minimumScaleFactor(0.75) }.padding(aria)
+            } else {
+                let alta: CGFloat = forma == .systemLarge ? 48 : 26
+                VStack(spacing: 0) {
+                    foto
+                    VStack(alignment: .leading, spacing: 6) { Parola(parola).fill(Color.sullaLastra).frame(width: larga, height: alta); Text(riga).font(.footnote.weight(.semibold)).foregroundStyle(Color.sullaLastra).lineLimit(1).minimumScaleFactor(0.75) }
+                        .padding(.horizontal, aria).padding(.top, 12).padding(.bottom, 12).frame(maxWidth: .infinity, alignment: .leading).background(Color.lastra)
+                }
             }
-        } else if forma == .systemMedium {
-            GeometryReader { g in
-                HStack(spacing: 0) { scritte.padding(16).frame(width: g.size.width * 0.46, height: g.size.height, alignment: .bottom); foto.frame(width: g.size.width * 0.54, height: g.size.height).clipped() }
-            }
-        } else {
-            VStack(spacing: 0) { foto; scritte.padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 14) }
         }
     }
 

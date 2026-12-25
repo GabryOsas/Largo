@@ -28,26 +28,18 @@ struct SchermataTaglia: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            Titolo(accorciato ? preciso(a - da) : "Taglia", accorciato ? "da \(preciso(da)) a \(preciso(a)), era \(preciso(durata))" : "Trascina i due bordi: resta il pezzo in mezzo.", alta: Misure.mazzo)
             ZStack {
                 Color.vassoio
                 // La copertina subito: aprire un video lungo richiede qualche istante.
                 Foto(id: id, riempi: false)
                 VistaLettore(lettore: lettore)
                 if video == nil { Targa("Apro il video") }
-            }.clipShape(.rect(cornerRadius: Misure.angoloCarta)).contentShape(.rect).onTapGesture { suona() }.padding(.horizontal, Misure.margine).padding(.top, 8)
-            VStack(spacing: 10) {
-                HStack {
-                    Tasto("", simbolo: gira ? "pause.fill" : "play.fill", piccolo: true) { suona() }.accessibilityLabel(gira ? "Pausa" : "Riproduci").frame(width: 90, alignment: .leading)
-                    Spacer()
-                    Text("\(preciso(da)) – \(preciso(a))").font(.body.weight(.bold)).monospacedDigit()
-                    Spacer()
-                    Text(preciso(a - da)).font(.subheadline.weight(.medium)).monospacedDigit().frame(width: 90, alignment: .trailing)
-                }
-                Nastrino(strisce: strisce, durata: durata, da: $da, a: $a, testina: $testina) { t in lettore.pause(); gira = false; vai(t) }.frame(height: 58)
-                Text(accorciato ? "Alla fine iOS chiede di eliminare l'originale." : "Trascina i due bordi per togliere l'inizio o la fine.").didascalia().frame(maxWidth: .infinity, alignment: .leading)
-            }.padding(.horizontal, Misure.margine).padding(.top, 10).padding(.bottom, 14)
+            }.clipShape(.rect(cornerRadius: Misure.angoloCarta)).contentShape(.rect).onTapGesture { suona() }.padding(.horizontal, Misure.margine)
+            Nastrino(strisce: strisce, durata: durata, da: $da, a: $a, testina: $testina) { t in lettore.pause(); gira = false; vai(t) }.frame(height: 60).padding(.horizontal, Misure.margine).padding(.top, 14)
+            Fila { Button { suona() } label: { VoceFila(testo: gira ? "Pausa" : "Guarda", simbolo: gira ? "pause.fill" : "play.fill") }.buttonStyle(Premuta()).accessibilityLabel(gira ? "Pausa" : "Riproduci") }
         }
-        .fondo { Lastra("Taglia", sotto: accorciato ? "recuperi circa \(Formati.byte(risparmio))" : "prima accorcia il video qui sopra", lavora: lavora) { salva() }.disabled(video == nil || !accorciato).accessibilityLabel(accorciato ? "Taglia e recupera circa \(Formati.byte(risparmio))" : "Taglia").accessibilityIdentifier("taglia-salva") }
+        .fondo { Lastre(Lastra("Taglia video", sotto: accorciato ? "recuperi circa \(Formati.byte(risparmio)), poi iOS chiede conferma" : "prima accorcia il video qui sopra", id: "taglia-salva", detto: accorciato ? "Taglia e recupera circa \(Formati.byte(risparmio))" : "Taglia", lavora: lavora, spenta: video == nil || !accorciato) { salva() }) }
         .pagina("Taglia", indietro: lavora ? nil : "Chiudi", id: "taglia-chiudi", torna: { esci() })
         .task { await prepara() }
         .onDisappear { lettore.pause() }
@@ -55,6 +47,7 @@ struct SchermataTaglia: View {
         .alert("Video accorciato", isPresented: Binding(get: { recuperati != nil }, set: { if !$0 { recuperati = nil } })) { Button("OK") { esci() } } message: { Text("\(Formati.byte(recuperati ?? 0)) in meno, appena svuoti Eliminati di recente.") }
     }
 
+    /// Minuti, secondi e decimi.
     private func preciso(_ s: Double) -> String { let t = max(0, s); return "\(Int(t) / 60):" + String(format: "%04.1f", t.truncatingRemainder(dividingBy: 60)).replacingOccurrences(of: ".", with: ",") }
 
     private func vai(_ t: Double) { lettore.seek(to: CMTime(seconds: t, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero) }
@@ -131,7 +124,7 @@ private struct Nastrino: View {
             let x = { (t: Double) in presa + w * CGFloat(t / durata) }
             let t = { (p: CGFloat) in min(durata, max(0, Double((p - presa) / w) * durata)) }
             ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: Misure.angoloFoto, style: .continuous).fill(Color.vassoio)
+                Rectangle().fill(Color.vassoio)
                 HStack(spacing: 0) {
                     ForEach(0..<9, id: \.self) { i in
                         Group { if i < strisce.count { Image(uiImage: strisce[i]).resizable().scaledToFill() } else { Color.inchiostro.opacity(0.12) } }.frame(width: w / 9, height: h).clipped()
@@ -141,9 +134,9 @@ private struct Nastrino: View {
                 Color.carta.opacity(0.72).frame(width: x(da) - presa).offset(x: presa)
                 Color.carta.opacity(0.72).frame(width: max(0, presa + w - x(a))).offset(x: x(a))
                 }.allowsHitTesting(false)
-                RoundedRectangle(cornerRadius: Misure.angoloFoto, style: .continuous).strokeBorder(Color.lastra, lineWidth: 4).frame(width: x(a) - x(da) + presa * 2, height: h).offset(x: x(da) - presa).allowsHitTesting(false)
+                Rectangle().strokeBorder(Color.lastra, lineWidth: 4).frame(width: x(a) - x(da) + presa * 2, height: h).offset(x: x(da) - presa).allowsHitTesting(false)
                 // Dove sei nel video: chiara con il bordo scuro, si vede su qualunque fotogramma.
-                RoundedRectangle(cornerRadius: 2.5).fill(.white).frame(width: 5, height: h - 8).overlay { RoundedRectangle(cornerRadius: 2.5).strokeBorder(Color.notte, lineWidth: 1) }.offset(x: min(x(a) - 5, max(x(da), x(testina) - 2.5))).allowsHitTesting(false)
+                Rectangle().fill(.white).frame(width: 5, height: h - 8).overlay { Rectangle().strokeBorder(Color.notte, lineWidth: 1) }.offset(x: min(x(a) - 5, max(x(da), x(testina) - 2.5))).allowsHitTesting(false)
                 Color.clear.contentShape(.rect).gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("nastro")).onChanged { v in testina = min(a, max(da, t(v.location.x))); mosso(testina) })
                 maniglia(h, sinistra: true).offset(x: x(da) - presa).gesture(DragGesture(coordinateSpace: .named("nastro")).onChanged { v in da = max(0, min(a - 0.3, t(v.location.x + presa / 2))); testina = da; mosso(da) }).accessibilityElement().accessibilityLabel("Inizio").accessibilityIdentifier("taglia-inizio")
                     .accessibilityAdjustableAction { da = max(0, min(a - 0.3, da + ($0 == .increment ? 0.5 : -0.5))); mosso(da) }
@@ -154,7 +147,6 @@ private struct Nastrino: View {
     }
 
     private func maniglia(_ h: CGFloat, sinistra: Bool) -> some View {
-        let r = Misure.angoloFoto
-        return UnevenRoundedRectangle(topLeadingRadius: sinistra ? r : 0, bottomLeadingRadius: sinistra ? r : 0, bottomTrailingRadius: sinistra ? 0 : r, topTrailingRadius: sinistra ? 0 : r, style: .continuous).fill(Color.lastra).frame(width: presa, height: h).overlay { Rectangle().fill(Color.sullaLastra).frame(width: 3, height: 22) }.contentShape(.rect.inset(by: -12))
+        Rectangle().fill(Color.lastra).frame(width: presa, height: h).overlay { Rectangle().fill(Color.sullaLastra).frame(width: 3, height: 22) }.contentShape(.rect.inset(by: -12))
     }
 }

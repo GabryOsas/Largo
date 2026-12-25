@@ -63,7 +63,12 @@ import Nucleo
         }
     }
 
-    /// Identifica la fascia da cui si apre, per l'animazione.
+    /// La parola scritta sopra le carte.
+    var parola: String {
+        switch origine { case .giorno: "Oggi"; case let .mese(m): Formati.mese(m.mese); case let .categoria(c): c.parola; default: titolo }
+    }
+
+    /// Identifica la riga da cui si apre, per l'animazione.
     var sorgente: String {
         switch origine { case .giorno: "giorno"; case .recenti: "recenti"; case .caso: "caso"; case let .mese(m): m.id; case let .album(id, _): id; case .dopo: "dopo"; case let .categoria(c): c.id; case let .scelte(t, _): t; case .obiettivo: "obiettivo" }
     }

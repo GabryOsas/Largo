@@ -11,7 +11,7 @@ struct SchermataGriglia: View {
 
     var body: some View {
         let voci = libreria.daRivedere(categoria)
-        GrigliaScelta(sezioni: modo == .foto ? libreria.perMese(voci) : [Sezione(titolo: nil, voci: voci)], modo: modo, mazzo: .categoria(categoria), titolo: categoria.titolo, etichetta: etichetta) { Titolone(categoria: categoria, spiegazione: spiegazione) }
+        GrigliaScelta(sezioni: modo == .foto ? libreria.perMese(voci) : [Sezione(titolo: nil, voci: voci)], modo: modo, mazzo: .categoria(categoria), titolo: categoria.titolo, colonne: modo == .video ? 2 : categoria == .difettose || categoria == .live ? 3 : 4, etichetta: etichetta) { Titolone(categoria: categoria, spiegazione: spiegazione) }
     }
 
     private var spiegazione: String? {
@@ -44,7 +44,7 @@ struct Titolone: View {
     var body: some View {
         let v = libreria.daRivedere(categoria), n = libreria.conta(v)
         let peso = libreria.pesiPronti ? ", \(Formati.byte(libreria.inventario[categoria].byte))" : ""
-        Titolo(categoria.parola, "\(Formati.elementi(foto: n.foto, video: n.video))\(peso)." + (spiegazione.map { " \($0)" } ?? ""))
+        Titolo(categoria.parola, "\(Formati.elementi(foto: n.foto, video: n.video))\(peso)" + (spiegazione.map { ". \($0)" } ?? ""))
     }
 }
 
@@ -76,6 +76,8 @@ struct GrigliaScelta<Testa: View>: View {
     /// Il mazzo per scorrerle una alla volta.
     var mazzo: Mazzo.Origine
     var titolo: String
+    /// Dove sulle foto c'è scritto qualcosa ne bastano tre per riga, altrimenti non si legge.
+    var colonne = 4
     var etichetta: (String) -> String? = { _ in nil }
     @ViewBuilder var testa: Testa
     @Environment(Libreria.self) private var libreria
@@ -130,32 +132,25 @@ struct GrigliaScelta<Testa: View>: View {
 
     private func intestazione(_ t: String, _ x: Sezione) -> some View {
         let tutte = x.voci.allSatisfy(scelte.contains)
-        return HStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(t).font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader)
-                if let s = x.sotto { Text(s).font(.subheadline) }
-            }
-            Spacer(minLength: 8)
-            // Con un mese solo basta il comando in cima.
-            if sezioni.count > 1 { Tasto(tutte ? "Deseleziona" : "Seleziona", piccolo: true) { if tutte { scelte.subtract(x.voci) } else { scelte.formUnion(x.voci) } }.accessibilityIdentifier("seleziona-\(t)") }
-        }.frame(minHeight: Misure.testata).padding(.horizontal, Misure.margine).padding(.top, (x.id == sezioni.first?.id ? 0 : 16) + (x.sotto == nil ? 0 : 10)).padding(.bottom, x.sotto == nil ? 2 : 8)
+        // Con un mese solo basta il comando in cima.
+        return TitoloSezione(t, x.sotto) { if sezioni.count > 1 { Tasto(tutte ? "Deseleziona" : "Seleziona") { if tutte { scelte.subtract(x.voci) } else { scelte.formUnion(x.voci) } }.accessibilityIdentifier("seleziona-\(t)") } }
+            .padding(.top, x.id == sezioni.first?.id ? -16 : 0).padding(.bottom, x.sotto == nil ? 2 : 8)
     }
 
     private func griglia(_ v: [String]) -> some View {
-        let colonne = modo == .video ? 2 : 3
-        return LazyVGrid(columns: Misure.griglia(colonne), spacing: Misure.filo) {
+        LazyVGrid(columns: Misure.griglia(colonne), spacing: Misure.filo) {
             ForEach(v, id: \.self) { id in
                 // Un video scelto si può anche solo comprimere, e di una Live si toglie il movimento: il segno è rosso solo dove si elimina.
-                Casella(id: id, segnata: scelte.contains(id), rosso: modo == .foto, etichetta: etichetta(id)) {
+                Casella(id: id, segnata: scelte.contains(id), colonne: colonne, rosso: modo == .foto, etichetta: etichetta(id)) {
                     Vibra.tieni()
                     if scelte.remove(id) == nil { scelte.insert(id) }
                 }
             }
         }
         .gesture(DitoCheSceglie(mosso: { p in
-            // Le caselle sono quadrate: dalla posizione si ricava quale c'è sotto il dito.
-            let lato = Misure.lato(colonne) + Misure.filo
-            let i = min(v.count - 1, max(0, Int(max(0, p.y) / lato) * colonne + min(colonne - 1, max(0, Int(p.x / lato)))))
+            // Le caselle sono tutte uguali: dalla posizione si ricava quale c'è sotto il dito.
+            let lato = Misure.lato(colonne) + Misure.filo, alto = Misure.alto(colonne) + Misure.filo
+            let i = min(v.count - 1, max(0, Int(max(0, p.y) / alto) * colonne + min(colonne - 1, max(0, Int(p.x / lato)))))
             if passata == nil { passata = (v, i, -1, scelte, !scelte.contains(v[i])) }
             guard var x = passata, x.voci == v, x.a != i else { return }
             x.a = i; passata = x; Vibra.soglia()
@@ -168,23 +163,22 @@ struct GrigliaScelta<Testa: View>: View {
     @ViewBuilder private func piede(_ s: [String]) -> some View {
         let n = libreria.conta(s), p = libreria.peso(s)
         if let progresso {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Foto \(progresso.fatte) di \(progresso.totale)").font(.subheadline.weight(.semibold)).monospacedDigit()
-                Avanzamento(quota: Double(progresso.fatte) / Double(max(1, progresso.totale)))
-            }.frame(minHeight: Misure.lastra)
+            Striscia {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Foto \(progresso.fatte) di \(progresso.totale)").font(.subheadline.weight(.semibold)).monospacedDigit()
+                    Avanzamento(quota: Double(progresso.fatte) / Double(max(1, progresso.totale)))
+                }.padding(.vertical, 16)
+            }
         } else if modo == .live {
             let b = s.reduce(Int64(0)) { $0 + (libreria.voce($1)?.movimento ?? 0) }
-            Lastra("Togli il movimento", sotto: s.isEmpty ? "prima tocca le foto qui sopra" : "\(s.count == 1 ? "la foto resta" : "le \(Formati.numero(s.count)) foto restano"), liberi \(Formati.byte(b))", lavora: lavora) { fermaLive(s) }.disabled(s.isEmpty).accessibilityIdentifier("ferma-live")
+            Lastre(Lastra("Togli il movimento", sotto: s.isEmpty ? "prima tocca le foto qui sopra" : "\(s.count == 1 ? "la foto resta" : "le \(Formati.numero(s.count)) foto restano"), liberi \(Formati.byte(b))", id: "ferma-live", lavora: lavora, spenta: s.isEmpty) { fermaLive(s) })
         } else if s.isEmpty {
-            Lastra("Una alla volta", sotto: "oppure tocca qui sopra \(modo == .video ? "quelli" : "quelle") da scegliere") { guida.mazzo = Mazzo(mazzo, libreria) }.accessibilityIdentifier("scorri-categoria")
-        } else if modo == .video {
-            // Con i video la scelta che non fa perdere niente è comprimere: sta accanto a quella che elimina.
-            HStack(spacing: Misure.varco) {
-                Lastra("Elimina \(Formati.numero(s.count))", sotto: "liberi \(Formati.byte(p.byte))", ruolo: .destructive, lavora: lavora) { elimina(s) }.accessibilityIdentifier("griglia-elimina")
-                Lastra("Comprimi \(Formati.numero(s.count))", sotto: s.count == 1 ? "resta, più leggero" : "restano, più leggeri") { comprimi = Voluti(video: s) }.disabled(lavora).accessibilityIdentifier("comprimi")
-            }
+            Lastre(Lastra("Una alla volta", sotto: "oppure tocca qui sopra \(modo == .video ? "quelli" : "quelle") da scegliere", id: "scorri-categoria") { guida.mazzo = Mazzo(mazzo, libreria) })
         } else {
-            Lastra("Elimina \(Formati.elementi(foto: n.foto, video: n.video))", sotto: "liberi \(Formati.byte(p.byte))", ruolo: .destructive, lavora: lavora) { elimina(s) }.accessibilityIdentifier("griglia-elimina")
+            let liberi = "liberi \(Formati.byte(p.byte))"
+            // Con i video la scelta che non fa perdere niente è comprimere: sta accanto a quella che elimina.
+            Lastre(Lastra("Elimina \(Formati.numero(s.count))", sotto: liberi, .rossa, id: "griglia-elimina", detto: "Elimina \(Formati.elementi(foto: n.foto, video: n.video)), \(liberi)", lavora: lavora) { elimina(s) },
+                   modo == .video ? Lastra("Comprimi", sotto: s.count == 1 ? "resta, più leggero" : "restano, più leggeri", id: "comprimi", spenta: lavora) { comprimi = Voluti(video: s) } : nil)
         }
     }
 

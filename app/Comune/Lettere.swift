@@ -2,7 +2,7 @@ import CoreText
 import SwiftUI
 
 /// Il carattere di Largo: Anybody, variabile, da stretto a larghissimo. "Largo" è il nome che le fonderie italiane davano ai caratteri allargati.
-/// Ferma, una parola ha sempre la stessa forma. Si allarga solo quando si libera spazio davvero, o mentre la spingi.
+/// Una parola prende tutta la riga che ha: se è lunga le lettere si stringono, se è corta si allargano. Sotto il dito cambiano forma mentre spingi.
 enum Lettere {
     /// Altezza delle maiuscole rispetto al corpo.
     private static let maiuscola: CGFloat = 0.675
@@ -48,22 +48,13 @@ enum Lettere {
     /// Quanto è larga la parola, in altezze di maiuscola, al minimo e al massimo della sua estensione.
     static func estremi(_ testo: String) -> (stretta: CGFloat, larga: CGFloat) { (sagoma(testo, 50).larga, sagoma(testo, 150).larga) }
 
-    /// La forma di tutte le parole ferme, quella un po' più aperta dei comandi, e la più stretta che si legge ancora bene.
-    static let ferma: CGFloat = 88, comando: CGFloat = 100, minima: CGFloat = 72
     static func maiuscole(_ t: String) -> String { t.uppercased(with: Locale(identifier: "it_IT")) }
     /// Quanto è larga una parola già maiuscola in quella forma, in altezze di maiuscola.
-    static func larga(_ testo: String, _ forma: CGFloat = ferma) -> CGFloat { sagoma(testo, forma).larga }
-    /// Quanto occupa una parola ferma. Se non ci sta si stringe appena; oltre rimpicciolisce tutta: una parola schiacciata non si legge.
-    static func misura(_ testo: String, alta: CGFloat, entro: CGFloat, forma: CGFloat = ferma) -> CGSize {
-        let naturale = larga(testo, forma) * alta
-        if naturale <= entro { return CGSize(width: naturale, height: alta) }
-        return CGSize(width: entro, height: min(alta, entro / max(0.01, larga(testo, minima))))
-    }
-    /// Un nome che non ci sta va su due righe, divise dove la più lunga resta più corta.
-    static func righe(_ testo: String, alta: CGFloat, entro: CGFloat) -> [String] {
-        let t = maiuscole(testo), p = t.split(separator: " ").map(String.init)
-        guard larga(t, minima) * alta > entro, p.count > 1 else { return [t] }
-        return (1..<p.count).map { [p[..<$0].joined(separator: " "), p[$0...].joined(separator: " ")] }.min { a, b in max(larga(a[0]), larga(a[1])) < max(larga(b[0]), larga(b[1])) } ?? [t]
+    static func larga(_ testo: String, _ forma: CGFloat) -> CGFloat { sagoma(testo, forma).larga }
+    /// Quanto deve essere alta una parola per prendersi la riga da un capo all'altro. Di solito è l'altezza chiesta: scende solo se la parola è lunghissima, sale solo se è cortissima.
+    static func altezza(_ testo: String, entro: CGFloat, alta: CGFloat) -> CGFloat {
+        let e = estremi(testo)
+        return min(alta * 1.55, max(min(alta, entro / max(0.01, e.stretta)), entro / max(0.01, e.larga)))
     }
 
     /// La parola che riempie esattamente la larghezza data. Oltre il più largo si tende appena.
@@ -92,19 +83,6 @@ struct Parola: Shape {
     nonisolated func path(in r: CGRect) -> Path { Lettere.traccia(testo, in: r) }
 }
 
-/// La scritta di un comando grande: al centro, sempre della stessa forma. `spinta` la allarga insieme alla lastra che la contiene.
-struct Insegna: Shape {
-    var testo: String
-    var spinta: CGFloat = 1
-    init(_ testo: String, spinta: CGFloat = 1) { self.testo = Lettere.maiuscole(testo); self.spinta = spinta }
-    nonisolated func path(in r: CGRect) -> Path {
-        guard r.width > 1, r.height > 1 else { return Path() }
-        var m = Lettere.misura(testo, alta: r.height, entro: r.width, forma: Lettere.comando)
-        if spinta != 1 { m.width = min(r.width, max(Lettere.estremi(testo).stretta * m.height, m.width * spinta)) }
-        return Lettere.traccia(testo, in: CGRect(x: r.midX - m.width / 2, y: r.midY - m.height / 2, width: m.width, height: m.height))
-    }
-}
-
 /// I colori dell'app, tutti qui: carta, inchiostro e il rosso di quello che se ne va.
 extension Color {
     private static func c(_ x: UInt32) -> UIColor { UIColor(red: CGFloat(x >> 16 & 255) / 255, green: CGFloat(x >> 8 & 255) / 255, blue: CGFloat(x & 255) / 255, alpha: 1) }
@@ -112,18 +90,18 @@ extension Color {
     /// La carta da zucchero delle vecchie drogherie: è lo spazio libero, e si vede dove non c'è più niente.
     static let carta = doppio(0xA9C6DE, 0x101214)
     static let inchiostro = doppio(0x101214, 0xA9C6DE)
-    /// Il comando principale: d'inchiostro sulla carta, di carta sul buio. Deve staccare in tutti e due i casi.
+    /// Le lastre: d'inchiostro sulla carta, di carta sul buio. Devono staccare in tutti e due i casi.
     static let lastra = doppio(0x101214, 0xA9C6DE)
     static let sullaLastra = doppio(0xA9C6DE, 0x101214)
-    /// Un comando secondario.
+    /// Una lastra che non è quella principale, e i tasti dentro la pagina.
     static let lastraDue = doppio(0x8DB0CC, 0x2B343D)
     static let sullaLastraDue = doppio(0x101214, 0xA9C6DE)
-    /// La lastra delle due schede.
-    static let barra = doppio(0x101214, 0x2B343D)
+    /// Quello che occupa posto ma non sono foto, nella barra dello spazio.
+    static let altro = doppio(0x50697F, 0x5C7F9C)
     /// Il fondo su cui poggia una foto che non riempie il suo posto.
     static let vassoio = doppio(0x98B8D2, 0x1C2228)
     /// Le scritte sopra una foto: sempre chiare su scuro, qualunque sia il tema.
     static let notte = Color(uiColor: c(0x101214)), alba = Color(uiColor: c(0xA9C6DE))
-    /// Solo per eliminare. Sulla carta chiara è un filo più scuro: così le parole rosse stanno sopra 3 a 1 di contrasto.
-    static let via = doppio(0xC41B13, 0xD3231B)
+    /// Solo per eliminare: la lastra e il segno di quello che se ne va.
+    static let via = Color(uiColor: c(0xC41B13))
 }

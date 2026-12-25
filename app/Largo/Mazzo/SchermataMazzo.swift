@@ -71,7 +71,7 @@ struct SchermataMazzo: View {
         }
         .sheet(item: $info) { Informazioni(id: $0.id).presentationDetents([.medium, .large]) }
         .fullScreenCover(isPresented: $cestino, onDismiss: { mazzo.aggiorna() }) { Riepilogo() }
-        .sheet(item: $comprimi) { SchermataComprimi(ids: [$0.id]) }
+        .fullScreenCover(item: $comprimi) { SchermataComprimi(ids: [$0.id]) }
         .sheet(item: $condividi) { Condivisione(elementi: $0.elementi).presentationDetents([.medium, .large]) }
     }
 

@@ -117,7 +117,7 @@ struct GrigliaScelta<Testa: View>: View {
             if !voci.isEmpty { Comando(s.count == voci.count ? "Deseleziona tutto" : "Seleziona tutto") { scelte = s.count == voci.count ? [] : Set(voci) }.accessibilityIdentifier("tutte") }
         }
         .fullScreenCover(item: $esito) { e in Fatto(pulizia: e.pulizia, muro: e.muro) { esito = nil } }
-        .sheet(item: $comprimi) { SchermataComprimi(ids: $0.video) }
+        .fullScreenCover(item: $comprimi) { SchermataComprimi(ids: $0.video) }
         .alert("Elimini tutte le copie", isPresented: Binding(get: { senzaCopia != nil }, set: { if !$0 { senzaCopia = nil } }), presenting: senzaCopia) { ids in
             Button("Tienine una") { let r = Set(libreria.persi(ids, soloCopie: true).map(\.migliore)); libreria.correggi(Array(r), .tieni); scelte.subtract(r); elimina(ids.filter { !r.contains($0) }, chiedi: false) }
             Button("Elimina tutte", role: .destructive) { elimina(ids, chiedi: false) }

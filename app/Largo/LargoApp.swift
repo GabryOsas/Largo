@@ -111,7 +111,7 @@ private struct Principale: View {
             SchermataMazzo(mazzo: m).navigationTransition(.zoom(sourceID: m.sorgente, in: spazio))
         }
         .fullScreenCover(item: $guida.riepilogo) { Riepilogo(sessione: $0.ids) }
-        .sheet(isPresented: $guida.impostazioni) { SchermataImpostazioni() }
+        .fullScreenCover(isPresented: $guida.impostazioni) { SchermataImpostazioni() }
         .sheet(isPresented: $guida.obiettivo, onDismiss: {
             guard let t = guida.traguardo else { return }
             guida.traguardo = nil

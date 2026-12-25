@@ -92,6 +92,7 @@ section { padding-block: var(--aria); }
 /* Tre passi, uno accanto all'altro */
 .come { background: var(--inchiostro); color: var(--cielo); }
 .tre { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px clamp(24px, 4vw, 56px); }
+.tre.due { grid-template-columns: repeat(2, 1fr); }
 .come .tre { counter-reset: p; }
 .come .tre li { display: grid; grid-template-rows: subgrid; grid-row: span 3; gap: 10px; counter-increment: p; }
 .come .tre h3 { font-size: 24px; }
@@ -160,7 +161,7 @@ footer p { grid-column: 1 / -1; font-size: 15px; border-top: 1px solid rgb(169 1
   .eroe .largo { grid-template-columns: 1fr; }
   .dice { gap: 20px; }
   .prova { justify-self: center; width: min(336px, 100%); }
-  .tre { grid-template-columns: 1fr; gap: 28px; }
+  .tre, .tre.due { grid-template-columns: 1fr; gap: 28px; }
   .come .tre { gap: 56px; }
   .come .tre li { grid-row: auto; grid-template-rows: none; }
   .come .telefono { margin-top: 18px; justify-self: center; max-width: 260px; }

@@ -29,7 +29,7 @@ struct SchermataGruppi: View {
         ScrollView {
             if gruppi.isEmpty { Libero("Tutto libero", "Non ci sono scatti da confrontare.") } else {
                 LazyVStack(alignment: .leading, spacing: 26) {
-                    Titolo(categoria.parola, "La migliore resta. Tocca una foto per cambiare idea.").padding(.bottom, -12)
+                    Titolo(categoria.parola, "La migliore resta. Tocca per cambiare.").padding(.bottom, -12)
                     ForEach(gruppi) { g in riga(g).transition(.opacity) }
                 }.padding(.bottom, 20)
             }

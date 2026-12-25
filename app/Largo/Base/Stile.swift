@@ -151,40 +151,50 @@ struct Lastra {
 
 /// I comandi di una pagina: una o due lastre una accanto all'altra, da un bordo all'altro e fino in fondo allo schermo. Le lettere hanno la stessa altezza e la stessa forma; il confine sta dove finisce la prima parola, e si sposta quando la parola cambia o quando il dito spinge.
 struct Lastre: View {
-    var voci: [Lastra]
+    // Due campi e non un elenco: in un elenco di una voce sola la scritta nuova non arrivava sullo schermo.
+    private let prima: Lastra?
+    private let seconda: Lastra?
     /// Da -1, tutta la prima, a 1, tutta la seconda. 0 è il riposo.
-    var spinta: CGFloat
+    private let spinta: CGFloat
     @Environment(\.accessibilityReduceMotion) private var fermo
-    init(_ voci: Lastra?..., spinta: CGFloat = 0) { self.voci = voci.compactMap { $0 }; self.spinta = spinta }
+    init(_ voci: Lastra?..., spinta: CGFloat = 0) { let v = voci.compactMap { $0 }; prima = v.first; seconda = v.count > 1 ? v[1] : nil; self.spinta = spinta }
 
     var body: some View {
         let m = misure
         HStack(spacing: 0) {
-            ForEach(voci.indices, id: \.self) { i in
-                pezzo(voci[i], m.larghe[i], m.alta, scritta: 1 - Double(min(1, abs(spinta) * 1.6)) * (voci.count == 2 && (spinta < 0) == (i == 1) ? 1 : 0)).transition(.move(edge: .trailing))
-            }
+            if let prima { PezzoDiLastra(voce: prima, larga: m.prima, alta: m.alta, scritta: scritta(spinta > 0)) }
+            if let seconda { PezzoDiLastra(voce: seconda, larga: Misure.larghezza - m.prima, alta: m.alta, scritta: scritta(spinta < 0)).transition(.move(edge: .trailing)) }
         }
         .frame(width: Misure.larghezza, height: Misure.lastra, alignment: .topLeading)
-        .animation(fermo ? nil : .spinta, value: voci.map(\.testo))
+        .animation(fermo ? nil : .spinta, value: [prima?.testo, seconda?.testo])
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
-    /// Quanto sono alte le lettere e quanto è larga ogni lastra.
-    private var misure: (alta: CGFloat, larghe: [CGFloat]) {
-        let aria = Misure.margine * 2, libera = Misure.larghezza - aria * CGFloat(voci.count)
+    /// La riga piccola della lastra che si stringe sparisce prima di non starci più.
+    private func scritta(_ stringe: Bool) -> Double { stringe && seconda != nil ? 1 - Double(min(1, abs(spinta) * 1.6)) : 1 }
+
+    /// Quanto sono alte le lettere e dove finisce la prima lastra.
+    private var misure: (alta: CGFloat, prima: CGFloat) {
+        let voci = [prima, seconda].compactMap { $0 }, aria = Misure.margine * 2, libera = Misure.larghezza - aria * CGFloat(voci.count)
         let t = voci.map { Lettere.maiuscole($0.testo) }, strette = t.map { Lettere.estremi($0).stretta }
         let alta = min(Misure.comando, libera / max(0.01, strette.reduce(0, +)))
-        guard voci.count == 2 else { return (alta, voci.map { _ in Misure.larghezza / CGFloat(max(1, voci.count)) }) }
+        guard voci.count == 2 else { return (alta, Misure.larghezza) }
         // Larghe in proporzione alle parole: così le lettere hanno la stessa forma nelle due lastre. La riga piccola deve comunque starci.
         let peso = t.map { Lettere.larga($0, 100) }, minimo = voci.indices.map { max(strette[$0] * alta, min(libera * 0.66, CGFloat(voci[$0].sotto?.count ?? 0) * 6.4)) }
-        let prima = min(max(libera * peso[0] / max(0.01, peso[0] + peso[1]), minimo[0]), max(minimo[0], libera - minimo[1])) + aria
-        let meta = Misure.larghezza * (spinta < 0 ? 0.79 : 0.32), x = prima + (meta - prima) * min(1, abs(spinta))
-        return (alta, [x, Misure.larghezza - x])
+        let riposo = min(max(libera * peso[0] / max(0.01, peso[0] + peso[1]), minimo[0]), max(minimo[0], libera - minimo[1])) + aria
+        let meta = Misure.larghezza * (spinta < 0 ? 0.79 : 0.32)
+        return (alta, riposo + (meta - riposo) * min(1, abs(spinta)))
     }
+}
 
-    private func pezzo(_ l: Lastra, _ larga: CGFloat, _ alta: CGFloat, scritta: Double) -> some View {
-        let dentro = max(1, larga - Misure.margine * 2)
-        return Button(action: l.azione) {
+private struct PezzoDiLastra: View {
+    var voce: Lastra
+    var larga: CGFloat
+    var alta: CGFloat
+    var scritta: Double
+    var body: some View {
+        let l = voce, dentro = max(1, larga - Misure.margine * 2)
+        Button(action: l.azione) {
             VStack(alignment: .leading, spacing: 8) {
                 Parola(l.testo).fill(l.lettere).frame(width: dentro, height: alta).opacity(l.lavora ? 0.25 : 1)
                     .overlay { if l.lavora { ProgressView().tint(l.scritta).controlSize(.large) } }

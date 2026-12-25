@@ -17,15 +17,14 @@ struct SchermataCopie: View {
 
     /// Le copie in più di un gruppo. Le preferite restano comunque.
     private func inPiu(_ g: Gruppo) -> [String] { Array(g.superflue(libreria.voce)).filter { libreria.asset[$0] != nil } }
-    private var scelti: [Gruppo] { lista.filter { tenuti[$0.id] == nil } }
 
     var body: some View {
-        let s = scelti, ids = s.flatMap(inPiu), p = libreria.peso(ids)
+        let restano = Set(tenuti.keys), s = lista.filter { !restano.contains($0.id) }, ids = s.flatMap(inPiu), p = libreria.peso(ids)
         ScrollView {
             if lista.isEmpty { Libero("Tutto libero", "Non ci sono copie identiche.") } else {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    Titolo(Categoria.copie.parola, "Di ogni foto ne resta una. Togli la spunta dove le vuoi tutte.")
-                    ForEach(lista) { riga($0) }
+                    Titolo(Categoria.copie.parola, "Togli la spunta dove le vuoi tenere tutte.")
+                    ForEach(lista) { riga($0, !restano.contains($0.id)) }
                 }.padding(.bottom, 12)
             }
         }
@@ -45,8 +44,8 @@ struct SchermataCopie: View {
         .alert("Eliminazione non riuscita", isPresented: Binding(get: { guaio != nil }, set: { if !$0 { guaio = nil } })) { Button("OK") {} } message: { Text(guaio ?? "") }
     }
 
-    private func riga(_ g: Gruppo) -> some View {
-        let via = inPiu(g), si = tenuti[g.id] == nil
+    private func riga(_ g: Gruppo, _ si: Bool) -> some View {
+        let via = inPiu(g)
         return Button { cambia([g]) } label: {
             RigaBase(si ? Formati.quanti(via.count, "copia in più", "copie in più") : "Restano tutte e \(g.voci.count)", "\(g.voci.count) uguali, \(libreria.voce(g.migliore)?.data?.giornoBreve ?? "senza data")", valore: Formati.byte(libreria.peso(via).byte), alta: Misure.riga) {
                 Foto(id: g.migliore).frame(width: Misure.foto.width, height: Misure.foto.height).clipShape(.rect(cornerRadius: Misure.angolo))

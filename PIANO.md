@@ -72,7 +72,7 @@ Tutto gira sul telefono, senza rete.
 4. **Pagine e schermate protette.** Appunti, documenti e screenshot si somigliano tutti: per loro la soglia è molto più severa, e alla fine si confrontano le immagini vere cella per cella (`Griglia`): un messaggio in più basta a separarle.
 5. **Foto migliore.** Occhi aperti, qualità dei volti, nitidezza del soggetto, estetica, luce, risoluzione. L'app dice sempre il motivo della scelta. Preferite e foto modificate non vengono mai proposte per l'eliminazione.
 6. **Le tue scelte.** Un piccolo modello impara dai tuoi swipe che cosa elimini. Si controlla da solo su scelte che non ha visto e parla solo se indovina almeno 9 volte su 10.
-7. **Dimensioni vere.** Mai stime spacciate per misure: quando un peso è stimato c'è scritto "circa".
+7. **Dimensioni vere.** Mai stime spacciate per misure: quando un peso è stimato c'è scritto "circa". "Fino a" è la somma vera di tutto ciò che si propone, mai una previsione di quanto si eliminerà.
 
 ## 4. Grafica
 

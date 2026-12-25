@@ -124,7 +124,7 @@ struct TitoloSezione<D: View>: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(testo).font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader)
                 if let sotto { Text(sotto).didascalia().fixedSize(horizontal: false, vertical: true).contentTransition(.numericText()) }
-            }
+            }.padding(.vertical, 9.5)
             Spacer(minLength: 0)
             destra
         }.foregroundStyle(Color.inchiostro).padding(.horizontal, Misure.margine).frame(minHeight: 44).padding(.top, 20).padding(.bottom, 2)

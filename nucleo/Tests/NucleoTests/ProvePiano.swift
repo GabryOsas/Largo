@@ -33,7 +33,7 @@ private func piano(_ voci: [Voce], copie: [Gruppo] = [], simili: [Gruppo] = [], 
 
     @Test func traguardiRaggiungibili() {
         let p = piano((0..<40).map { v("v\($0)", 300, .video, durata: 30) })
-        #expect(p.massimo == 4_200_000_000); #expect(p.traguardi == [500_000_000, 1_000_000_000, 2_000_000_000])
+        #expect(p.massimo == 12_000_000_000); #expect(p.traguardi == [500_000_000, 1_000_000_000, 2_000_000_000])
         let uno = p.stima(1_000_000_000), due = p.stima(2_000_000_000)
         #expect(uno.scelte == 10); #expect(uno.secondi == 60); #expect(uno.minuti == 1); #expect(due.scelte > uno.scelte)
         #expect(piano([]).traguardi.isEmpty); #expect(piano([v("x", 10, .screenshot)]).traguardi.isEmpty)

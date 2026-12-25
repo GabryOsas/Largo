@@ -76,8 +76,10 @@ public struct Piano: Sendable, Equatable {
     private func atteso(_ p: Passo) -> Double { probabilita(p) * Double(p.byte) }
     private func resa(_ p: Passo) -> Double { atteso(p) / p.tipo.secondi }
 
-    /// Somma di ciò che probabilmente si libera facendo tutto.
-    public var massimo: Int64 { Int64(passi.reduce(0) { $0 + atteso($1) }.rounded()) }
+    /// Quello che si libera eliminando tutto ciò che è di troppo: una somma di pesi veri, mai una previsione.
+    public var massimo: Int64 { passi.reduce(0) { $0 + $1.byte } }
+    /// Quello che ci si aspetta davvero, contando che qualcosa si tiene. Serve a scegliere i traguardi, non si mostra.
+    private var previsto: Double { passi.reduce(0) { $0 + atteso($1) } }
 
     public func stima(_ obiettivo: Int64) -> Stima {
         var s = Stima(scelte: 0, secondi: 0), somma = 0.0
@@ -91,7 +93,7 @@ public struct Piano: Sendable, Equatable {
     /// Fino a tre traguardi tondi che si possono raggiungere davvero.
     public var traguardi: [Int64] {
         let tondi: [Int64] = [25, 50, 100, 250, 500, 1_000, 2_000, 5_000, 10_000, 20_000, 50_000, 100_000].map { $0 * 1_000_000 }
-        return Array(tondi.filter { Double($0) <= Double(massimo) * 0.92 }.suffix(3))
+        return Array(tondi.filter { Double($0) <= previsto * 0.92 }.suffix(3))
     }
 
     /// Dopo una scelta: `quota` è la parte eliminata, da 0 a 1.

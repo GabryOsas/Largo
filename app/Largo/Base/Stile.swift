@@ -13,10 +13,11 @@ import Nucleo
     /// Altezza delle maiuscole: la parola che apre una pagina, quella sopra il mazzo, una lastra in fondo, una fascia dentro la pagina, le due schede.
     nonisolated static let titolo: CGFloat = 60, mazzo: CGFloat = 52, comando: CGFloat = 44, fascia: CGFloat = 34, scheda: CGFloat = 30
     /// Quanto è alta la zona della riga di casa: le lastre ci passano sotto e arrivano al bordo dello schermo.
-    static var sotto: CGFloat { UIApplication.shared.connectedScenes.lazy.compactMap { ($0 as? UIWindowScene)?.keyWindow?.safeAreaInsets.bottom }.first ?? 34 }
+    /// Si ricava dalla forma dello schermo e non si chiede alla finestra: chiederlo mentre SwiftUI disegna interrompeva l'aggiornamento, e una lastra poteva restare con il numero e il comando di prima.
+    static let sotto: CGFloat = UIScreen.main.bounds.height / UIScreen.main.bounds.width > 2 ? 34 : 0
     /// La parte di una lastra che sta sopra quella zona. Dove la zona non c'è, serve posto per la riga piccola.
-    static var lastra: CGFloat { 74 + max(0, 20 - sotto) }
-    static var barra: CGFloat { 50 + max(0, 10 - sotto) }
+    static let lastra: CGFloat = 74 + max(0, 20 - sotto)
+    static let barra: CGFloat = 50 + max(0, 10 - sotto)
     /// Una riga con la foto, la sua foto, una riga senza, un tasto dentro la pagina, la testata.
     nonisolated static let riga: CGFloat = 79, foto = CGSize(width: 52, height: 62), voce: CGFloat = 71, tasto: CGFloat = 34, testata: CGFloat = 44
     /// Quanto stanno lontane due foto vicine.
@@ -24,10 +25,11 @@ import Nucleo
     /// Gli angoli: una foto o un tasto, la carta del mazzo. Lastre, segni e targhe non ne hanno.
     static let angolo: CGFloat = 4, angoloCarta: CGFloat = 10
     /// Quanto posto lasciare in fondo a una pagina con le schede.
-    static var sottoLeSchede: CGFloat { barra + fasciaCestino + 28 }
+    static let sottoLeSchede: CGFloat = barra + fasciaCestino + 28
     static let fasciaCestino: CGFloat = 56
     /// Le foto di una griglia: larghe a pixel interi, alte un quinto in più.
-    static func lato(_ n: Int) -> CGFloat { let k = UIScreen.main.scale; return ((piena - filo * CGFloat(n - 1)) / CGFloat(n) * k).rounded(.down) / k }
+    private static let k = UIScreen.main.scale
+    static func lato(_ n: Int) -> CGFloat { ((piena - filo * CGFloat(n - 1)) / CGFloat(n) * k).rounded(.down) / k }
     static func alto(_ n: Int) -> CGFloat { n < 3 ? (lato(n) * 0.82).rounded() : (lato(n) * 1.2).rounded() }
     static func griglia(_ n: Int) -> [GridItem] { Array(repeating: GridItem(.fixed(lato(n)), spacing: filo), count: n) }
 }

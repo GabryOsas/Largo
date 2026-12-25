@@ -251,6 +251,10 @@ import XCTest
         cerca("categoria-simili"); pausa(1.5); scatta("35-simili")
         // La libreria di prova ha tre serie da 4, 5 e 6 scatti: se ne possono proporre 12, nemmeno uno di più.
         XCTAssertTrue(app.buttons["gruppi-elimina"].label.contains("12 foto"), "proposta sbagliata: " + app.buttons["gruppi-elimina"].label)
+        // Il numero sul comando segue ogni tocco: se restasse fermo, eliminerebbe anche quelle tolte.
+        let una = app.buttons.matching(NSPredicate(format: "label == 'Da eliminare'")).firstMatch.frame, punto = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: una.midX, dy: una.midY))
+        punto.tap(); pausa(0.6); XCTAssertTrue(app.buttons["gruppi-elimina"].label.contains("11 foto"), "il comando non segue la scelta: " + app.buttons["gruppi-elimina"].label); scatta("35-simili-tolta")
+        punto.tap(); pausa(0.6); XCTAssertTrue(app.buttons["gruppi-elimina"].label.contains("12 foto"), app.buttons["gruppi-elimina"].label)
         app.buttons["gruppi-elimina"].tap(); conferma(); XCTAssertTrue(app.staticTexts["fatto"].waitForExistence(timeout: 12)); app.buttons["fatto-fine"].tap(); pausa(1.5)
         if !app.buttons["categoria-video"].exists { indietro() }
         cerca("categoria-difettose"); pausa(1.2); scatta("37-difettose"); XCTAssertLessThanOrEqual(app.buttons.matching(identifier: "casella").count, 5, "foto buone fra quelle venute male")
@@ -311,7 +315,8 @@ import XCTest
     func testFile() {
         apri(["-cartellaDiProva", "YES"]); scheda("Spazio"); cerca("altro-File e download"); XCTAssertTrue(app.staticTexts["Doppi"].waitForExistence(timeout: 15)); pausa(0.5); scatta("48-file")
         XCTAssertTrue(app.buttons["scegli-Bolletta copia.pdf"].exists); XCTAssertTrue(app.buttons["scegli-Bolletta.pdf"].exists); XCTAssertFalse(app.buttons["scegli-Quasi uguale.pdf"].exists, "un file diverso passa per doppio")
-        app.buttons["scegli-Bolletta copia.pdf"].tap(); pausa(0.4); app.buttons["file-elimina"].tap(); pausa(1); scatta("49-file-conferma")
+        app.buttons["scegli-Bolletta copia.pdf"].tap(); pausa(0.5); let uno = app.buttons["file-elimina"].label; app.buttons["scegli-Bolletta.pdf"].tap(); pausa(0.5); XCTAssertTrue(app.buttons["file-elimina"].label.contains("Elimina 2"), "il comando non segue la scelta: " + app.buttons["file-elimina"].label)
+        app.buttons["scegli-Bolletta.pdf"].tap(); pausa(0.5); XCTAssertEqual(uno, app.buttons["file-elimina"].label); app.buttons["file-elimina"].tap(); pausa(1); scatta("49-file-conferma")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Bolletta copia.pdf'")).count > 0, "la conferma non dice quale file")
         app.buttons["domanda-si"].tap(); XCTAssertTrue(app.buttons["domanda-capito"].waitForExistence(timeout: 10)); pausa(0.6); XCTAssertTrue(avviso.contains("Eliminato 1 file"), avviso)
         capito(); pausa(1.5); XCTAssertFalse(app.staticTexts["Doppi"].exists, "la copia c'è ancora")

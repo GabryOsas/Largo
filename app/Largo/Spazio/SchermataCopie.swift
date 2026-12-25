@@ -33,7 +33,7 @@ struct SchermataCopie: View {
             if !lista.isEmpty {
                 let sotto = "liberi \(Formati.byte(p.byte)), una di ogni foto resta"
                 Lastre(ids.isEmpty ? Lastra("Restano tutte", sotto: "metti la spunta dove ne basta una", id: "gruppi-elimina", spenta: true) {}
-                    : Lastra("Elimina \(Formati.numero(ids.count))", sotto: sotto, .rossa, id: "gruppi-elimina", detto: "Elimina \(Formati.quanti(ids.count, "copia", "copie")), \(sotto)", lavora: lavora) { elimina(ids, s) }).id(ids.count)
+                    : Lastra("Elimina \(Formati.numero(ids.count))", sotto: sotto, .rossa, id: "gruppi-elimina", detto: "Elimina \(Formati.quanti(ids.count, "copia", "copie")), \(sotto)", lavora: lavora) { elimina(ids, s) })
             }
         }
         .pagina(Categoria.copie.titolo, dopo: true, indietro: "Spazio", torna: { esci() }) {

@@ -82,7 +82,7 @@ struct SchermataSpazio: View {
         let foto = min(Int64(Double(libreria.byteLibreria) * k), occupati)
         VStack(alignment: .leading, spacing: 0) {
             Titolo(Formati.byte(disco.libero), "liberi su \(Formati.byte(disco.totale))")
-            Capienza(foto: foto, altro: occupati - foto, totale: disco.totale)
+            Capienza(foto: libreria.pronta ? foto : nil, esatto: libreria.pesiPronti, occupati: occupati, totale: disco.totale)
             if quota <= 0.95 { Text("Molti originali stanno solo su iCloud: eliminandoli liberi soprattutto iCloud.").didascalia().fixedSize(horizontal: false, vertical: true).padding(.horizontal, Misure.margine).padding(.top, 12) }
         }.opacity(disco.totale == 0 ? 0 : 1)
     }
@@ -148,18 +148,26 @@ struct SchermataSpazio: View {
 
 /// L'iPhone da un bordo all'altro dello schermo: foto e video, le altre cose, il vuoto. Sotto c'è scritto quale è quale.
 private struct Capienza: View {
-    var foto: Int64, altro: Int64, totale: Int64
+    /// Manca finché le foto non sono state contate: allora si dice solo quanto è occupato.
+    var foto: Int64?
+    var esatto: Bool
+    var occupati: Int64
+    var totale: Int64
+    private var altro: Int64 { occupati - (foto ?? 0) }
     var body: some View {
         VStack(alignment: .leading, spacing: 11) {
-            HStack(spacing: 0) { pezzo(foto, .inchiostro); pezzo(altro, .altro); Rectangle().fill(Color.lastraDue) }.frame(width: Misure.larghezza, height: 26)
+            HStack(spacing: 0) { pezzo(foto ?? 0, .inchiostro); pezzo(altro, .altro); Rectangle().fill(Color.lastraDue) }.frame(width: Misure.larghezza, height: 26).animation(.quieta, value: foto)
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 20) { voce("Foto e video", foto, .inchiostro); voce("Altro", altro, .altro) }
-                VStack(alignment: .leading, spacing: 6) { voce("Foto e video", foto, .inchiostro); voce("Altro", altro, .altro) }
+                HStack(spacing: 20) { voci }
+                VStack(alignment: .leading, spacing: 6) { voci }
             }.padding(.horizontal, Misure.margine)
-        }.animation(.quieta, value: foto).accessibilityElement(children: .ignore).accessibilityLabel("Foto e video occupano \(Formati.byte(foto)), tutto il resto \(Formati.byte(altro))")
+        }.accessibilityElement(children: .ignore).accessibilityLabel(foto.map { "Foto e video occupano \(Peso.testo($0, esatto: esatto)), tutto il resto \(Formati.byte(altro))" } ?? "Occupati \(Formati.byte(occupati))")
+    }
+    @ViewBuilder private var voci: some View {
+        if let foto { voce("Foto e video", Peso.testo(foto, esatto: esatto), .inchiostro); voce("Altro", Formati.byte(altro), .altro) } else { voce("Occupati", Formati.byte(occupati), .altro) }
     }
     private func pezzo(_ b: Int64, _ c: Color) -> some View { Rectangle().fill(c).frame(width: max(b > 0 ? 6 : 0, Misure.larghezza * min(1, max(0, Double(b) / Double(max(1, totale)))))) }
-    private func voce(_ t: String, _ b: Int64, _ c: Color) -> some View {
-        HStack(spacing: 7) { Rectangle().fill(c).frame(width: 11, height: 11); Text("\(t) \(Formati.byte(b))").font(.subheadline.weight(.semibold)).foregroundStyle(Color.inchiostro).lineLimit(1) }
+    private func voce(_ t: String, _ b: String, _ c: Color) -> some View {
+        HStack(spacing: 7) { Rectangle().fill(c).frame(width: 11, height: 11); Text("\(t) \(b)").font(.subheadline.weight(.semibold)).foregroundStyle(Color.inchiostro).lineLimit(1) }
     }
 }

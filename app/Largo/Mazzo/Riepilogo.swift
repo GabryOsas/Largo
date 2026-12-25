@@ -76,7 +76,7 @@ struct Riepilogo: View {
     private func cambia(_ ids: [String], _ s: Scelta) { guard ferme == nil else { return }; Vibra.tieni(); withAnimation(movimento) { libreria.correggi(ids, s) } }
 
     private func testata(_ segnate: [String]) -> some View {
-        let n = libreria.conta(segnate), peso = Formati.byte(libreria.peso(segnate).byte)
+        let n = libreria.conta(segnate), p = libreria.peso(segnate), peso = Peso.testo(p.byte, esatto: p.esatto)
         return Titolo(Self.parola, segnate.isEmpty ? "Niente. Restano tutte." : "\(Formati.elementi(foto: n.foto, video: n.video)), \(peso). " + (segnate.count > 1 ? "Tocca per tenere." : n.video == 1 ? "Toccalo per tenerlo." : "Toccala per tenerla."))
     }
 

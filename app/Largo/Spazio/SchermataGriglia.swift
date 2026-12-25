@@ -28,7 +28,7 @@ struct SchermataGriglia: View {
     private func etichetta(_ id: String) -> String? {
         guard let v = libreria.voce(id) else { return nil }
         return switch categoria {
-        case .video, .registrazioni: "\(Formati.byte(v.peso)), \(Formati.durata(v.durata))"
+        case .video, .registrazioni: [v.byte.map { Formati.byte($0) }, Formati.durata(v.durata)].compactMap { $0 }.joined(separator: ", ")
         case .live: Formati.byte(v.movimento)
         case .difettose: switch libreria.analisi(id)?.difetto { case .sfocata: "Sfocata"; case .buia: "Buia"; case .bruciata: "Chiara"; case .vuota: "Vuota"; case nil: nil }
         default: nil
@@ -168,7 +168,7 @@ struct GrigliaScelta<Testa: View>: View {
         } else if s.isEmpty {
             Lastre(Lastra("Una alla volta", sotto: "oppure tocca qui sopra \(modo == .video ? "quelli" : "quelle") da scegliere", id: "scorri-categoria") { guida.mazzo = Mazzo(mazzo, libreria) })
         } else {
-            let liberi = "liberi \(Formati.byte(p.byte))"
+            let liberi = "liberi \(Peso.testo(p.byte, esatto: p.esatto))"
             // Con i video la scelta che non fa perdere niente è comprimere: sta accanto a quella che elimina.
             Lastre(Lastra("Elimina \(Formati.numero(s.count))", sotto: liberi, .rossa, id: "griglia-elimina", detto: "Elimina \(Formati.elementi(foto: n.foto, video: n.video)), \(liberi)", lavora: lavora) { elimina(s) },
                    modo == .video ? Lastra("Comprimi", sotto: s.count == 1 ? "resta, più leggero" : "restano, più leggeri", id: "comprimi", spenta: lavora) { comprimi = Voluti(video: s) } : nil)

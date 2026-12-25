@@ -130,11 +130,12 @@ struct SchermataFoto: View {
         Tasto(prefs.ordineMesi == .data ? "Per data" : prefs.ordineMesi == .peso ? "Per spazio" : "Per numero") { ordinando = true }.accessibilityHint("Cambia l'ordine dei mesi").accessibilityIdentifier("ordina")
     }
 
+    /// Quanto pesa si scrive solo quando si sa: una stima cambierebbe da sola sotto gli occhi.
     private func fascia(_ f: Fascia, conAnno: Bool) -> some View {
         let n = f.voci.count, iniziata = f.decise > 0 && !f.finita
         return Button { if f.finita { daCapo = f } else { apri(.mese(f.mese)) } } label: {
             RigaFoto(parola: Formati.mese(f.mese.mese) + (conAnno ? " \(f.mese.anno)" : ""), sotto: f.finita ? "Finito, \(Formati.numero(n)) foto" : iniziata ? "Restano \(Formati.numero(n - f.decise)) di \(Formati.numero(n))" : "\(Formati.numero(n)) foto",
-                     valore: f.finita ? nil : Formati.byte(f.byte), foto: f.finita ? nil : f.copertina, sorgente: (f.id, spazio))
+                     valore: f.finita || !f.pesoEsatto ? nil : Formati.byte(f.byte), foto: f.finita ? nil : f.copertina, sorgente: (f.id, spazio))
         }
         .buttonStyle(Premuta())
         .accessibilityIdentifier("mese-\(f.id)")

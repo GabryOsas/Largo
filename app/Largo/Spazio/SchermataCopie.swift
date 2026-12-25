@@ -31,7 +31,7 @@ struct SchermataCopie: View {
         .scrollIndicators(.hidden)
         .fondo {
             if !lista.isEmpty {
-                let sotto = "liberi \(Formati.byte(p.byte)), una di ogni foto resta"
+                let sotto = "liberi \(Peso.testo(p.byte, esatto: p.esatto)), una di ogni foto resta"
                 Lastre(ids.isEmpty ? Lastra("Restano tutte", sotto: "metti la spunta dove ne basta una", id: "gruppi-elimina", spenta: true) {}
                     : Lastra("Elimina \(Formati.numero(ids.count))", sotto: sotto, .rossa, id: "gruppi-elimina", detto: "Elimina \(Formati.quanti(ids.count, "copia", "copie")), \(sotto)", lavora: lavora) { elimina(ids, s) })
             }

@@ -183,18 +183,18 @@ private struct BarraCestino: View {
     @Environment(Navigatore.self) private var guida
 
     var body: some View {
-        let n = libreria.conta(libreria.cestino), p = libreria.peso(libreria.cestino), t = "Rivedi \(Formati.numero(libreria.cestino.count))", alta: CGFloat = 26
+        let n = libreria.conta(libreria.cestino), p = libreria.peso(libreria.cestino), peso = Peso.testo(p.byte, esatto: p.esatto), t = "Rivedi \(Formati.numero(libreria.cestino.count))", alta: CGFloat = 26
         Button { guida.riepilogo = Rivedere() } label: {
             HStack(spacing: 12) {
                 Parola(t).fill(Color.alba).frame(width: min(Misure.piena * 0.56, Lettere.larga(Lettere.maiuscole(t), 100) * alta), height: alta)
                 Spacer(minLength: 0)
-                Text("\(Formati.byte(p.byte)) da eliminare").font(.subheadline.weight(.bold)).monospacedDigit().contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.75)
+                Text("\(peso) da eliminare").font(.subheadline.weight(.bold)).monospacedDigit().contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.75)
                 Image(systemName: "chevron.right").font(.footnote.weight(.heavy))
             }
             .foregroundStyle(.white).padding(.horizontal, Misure.margine).frame(width: Misure.larghezza, height: Misure.fasciaCestino).background(Color.via).contentShape(.rect)
         }
         .buttonStyle(Premuta()).dynamicTypeSize(...DynamicTypeSize.xLarge)
-        .accessibilityLabel("\(Formati.elementi(foto: n.foto, video: n.video)) da eliminare, \(Formati.byte(p.byte)). Rivedi")
+        .accessibilityLabel("\(Formati.elementi(foto: n.foto, video: n.video)) da eliminare, \(peso). Rivedi")
         .accessibilityIdentifier("cestino")
     }
 }

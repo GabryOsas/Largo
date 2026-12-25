@@ -38,7 +38,7 @@ struct SchermataGruppi: View {
         .fondo {
             if !tenuti.isEmpty { RigaAnnulla(testo: tenuti.count == 1 ? "Hai tenuto un gruppo intero" : "Hai tenuto \(Formati.numero(tenuti.count)) gruppi interi", azione: rimetti) }
             if !gruppi.isEmpty {
-                let liberi = "liberi \(Formati.byte(p.byte))"
+                let liberi = "liberi \(Peso.testo(p.byte, esatto: p.esatto))"
                 Lastre(s.isEmpty ? Lastra("Restano tutte", sotto: "tocca le foto da eliminare", id: "gruppi-elimina", spenta: true) {}
                     : Lastra("Elimina \(Formati.numero(s.count))", sotto: liberi, .rossa, id: "gruppi-elimina", detto: "Elimina \(Formati.elementi(foto: n.foto, video: n.video)), \(liberi)", lavora: lavora) { elimina(s, gruppi) })
             }
@@ -93,7 +93,7 @@ struct SchermataGruppi: View {
         } label: {
             Foto(id: id).frame(width: Misure.lato(3), height: Misure.alto(3))
                 .overlay(alignment: .topLeading) { if v?.preferita == true { Targa("Preferita").padding(5) } }
-                .overlay(alignment: .bottomLeading) { Targa(id == g.migliore ? "Migliore" : Formati.byte(v?.peso ?? 0)).padding(.leading, 5).padding(.bottom, 5).padding(.trailing, 34) }
+                .overlay(alignment: .bottomLeading) { (id == g.migliore ? "Migliore" : v?.byte.map { Formati.byte($0) }).map { Targa($0) }.padding(.leading, 5).padding(.bottom, 5).padding(.trailing, 34) }
                 .overlay(alignment: .bottomTrailing) { Segno(si: va).padding(5) }
                 .clipShape(.rect(cornerRadius: Misure.angolo)).contentShape(.rect)
         }

@@ -132,7 +132,7 @@ import Nucleo
         case .copie: "Copie identiche"; case .simili: "Foto simili"; case .video: "Video pesante"; case .registrazione: "Registrazione schermo"; case .scaduto: "Screenshot scaduto"
         case .screenshot: "Screenshot"; case .difettosa: "Venuta male"; case .ricevuta: "Da chat o web"; case .documento: "Scontrino o documento"; case .abitudine: "Di solito la elimini"
         }
-        return "\(t), \(Formati.byte(p.byte))"
+        return "\(t), \(Peso.testo(p.byte, esatto: libreria.peso(p.voci).esatto))"
     }
     var raggiunto: Bool { traguardo.map { liberati >= $0 } ?? false }
     private var mancano: Int64 { traguardo.map { max(0, $0 - liberati) } ?? .max }

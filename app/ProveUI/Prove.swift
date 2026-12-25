@@ -105,7 +105,8 @@ import XCTest
         let ferma = "/tmp/largo-attesa"; XCTAssertTrue(FileManager.default.createFile(atPath: ferma, contents: nil)); defer { try? FileManager.default.removeItem(atPath: ferma) }
         apri(["-caricaLento", "YES"]); pausa(1.5); scatta("00-casa-carica")
         XCTAssertFalse(app.buttons["recenti"].exists, "una riga prima di conoscere le foto"); XCTAssertFalse(app.buttons["caso"].exists)
-        scheda("Spazio"); scatta("00-spazio-carica"); XCTAssertFalse(app.staticTexts["Niente da rivedere."].exists, "dice che non c'è niente prima di guardare"); scheda("Foto")
+        scheda("Spazio"); scatta("00-spazio-carica"); XCTAssertFalse(app.staticTexts["Niente da rivedere."].exists, "dice che non c'è niente prima di guardare")
+        XCTAssertEqual(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS ' 0 byte'")).count, 0, "dice quanto pesano le foto prima di contarle"); scheda("Foto")
         try? FileManager.default.removeItem(atPath: ferma)
         XCTAssertTrue(app.buttons["recenti"].waitForExistence(timeout: 40), "le foto non arrivano"); XCTAssertTrue(app.buttons["recenti"].label.contains("da vedere"), app.buttons["recenti"].label); scatta("00-casa-arriva"); app.terminate()
         apri(["-albumDiProva", "YES"]); pausa(3); scatta("01-casa")

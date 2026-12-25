@@ -76,21 +76,26 @@ Tutto gira sul telefono, senza rete.
 
 ## 4. Grafica
 
-Seconda identità, 24 dicembre 2026. **Scelta senza l'utente, che dormiva e ha chiesto di andare avanti: aspetta ancora il suo sì.** Per cambiarla basta toccare due file (vedi "Dove sta").
+Seconda identità, 24 dicembre 2026. **Scelta senza l'utente, che dormiva e ha chiesto di andare avanti: lo stile gli piace, l'esecuzione è stata rifatta due volte (sotto).** Per cambiarla basta toccare due file (vedi "Dove sta").
 
 **L'idea, in una riga: la parola si allarga quanto lo spazio liberato e spinge fuori le foto.** "Largo" è il nome che le fonderie italiane davano ai caratteri allargati, e "fate largo" vuol dire fare spazio: nome, carattere e funzione sono la stessa cosa.
 
-**Rivista il 24 dicembre, dopo la prova dell'utente sul suo iPhone.** Lo stile gli piace, misure e chiarezza no: tutte le parole erano grandi uguali, VIA era ripetuta su ogni foto, i comandi erano scritte nude, non si poteva tornare su una foto già decisa né lasciare perdere tutto, e due foto uguali affiancate non dicevano niente. Le regole di adesso:
+**Rivista il 24 dicembre, dopo la prova dell'utente sul suo iPhone.** Lo stile gli piace, misure e chiarezza no: tutte le parole erano grandi uguali, VIA era ripetuta su ogni foto, i comandi erano scritte nude, non si poteva tornare su una foto già decisa né lasciare perdere tutto, e due foto uguali affiancate non dicevano niente. 
 
-- **Tre livelli e basta.** Una parola o una cifra grande per pagina (maiuscole alte 54, i titoli 38); le righe tutte uguali fra loro (22); il resto in carattere di sistema. Due cose grandi uguali non stanno mai nella stessa pagina.
+**Rifatta il 25 dicembre, schermata per schermata.** L'utente l'ha trovata ancora poco curata, e aveva ragione: tasti di larghezze diverse, scritte fuori centro o schiacciate, foto che non partivano dal margine, pagine finali vuote. Adesso ogni misura sta in `Misure` e nessuna schermata ne inventa. Le regole:
+
+- **Un margine solo, 16**: parole, foto, griglie, righe e tasti partono e finiscono sulla stessa riga.
+- **Tre livelli e basta.** Una parola o una cifra grande per pagina (maiuscole alte 46, i titoli 32); le righe tutte uguali fra loro (20, alte 80 con la foto, 64 senza); il resto in carattere di sistema. Due cose grandi uguali non stanno mai nella stessa pagina.
 - **Le lettere cambiano larghezza solo quando succede qualcosa**: mentre trascini una foto, quando lo spazio si libera davvero, all'ingresso. Ferme hanno sempre la stessa forma: la larghezza non deve sembrare un dato da leggere.
 - **Quello che si tocca si vede**: ha un fondo, una freccia o un segno. Una scritta nuda è un comando solo nella testata, come nelle altre app dell'iPhone.
-- **Un segno solo per scegliere**: il quadrato nell'angolo. Rosso con la spunta vuol dire "si elimina", vuoto vuol dire "resta". Nessuna parola sulle foto; Elimina e Tieni compaiono solo mentre il dito spinge.
+- **Un segno solo per scegliere**: il quadrato nell'angolo. Rosso con la spunta vuol dire "si elimina", vuoto vuol dire "resta". Sulle foto solo una targa quando serve ("Resta", la durata di un video); Elimina e Tieni compaiono mentre il dito spinge.
 - **Si torna sempre indietro.** Nel mazzo "Indietro" risale anche sulle foto decise un altro giorno. Nel riepilogo le foto a cui togli la spunta restano in vista, e "Non eliminare niente" le toglie tutte con un tocco; lo stesso tasto le rimette.
 - **Una foto per gruppo nei doppioni**: le copie sono identiche, conta quante sono e quanto liberano.
 - **Gmail e Drive con il loro marchio**, le altre voci senza foto con un simbolo di iOS. Le stampe a retino restano solo all'ingresso.
-- **Righe attaccate, senza riquadri.** Niente angoli tondi, ombre, vetro, sfumature.
-- **Tre colori con un compito.** Carta da zucchero (`#A9C6DE`) è lo spazio libero, inchiostro (`#101214`) è quello che c'è scritto, rosso (`#C41B13`, al buio `#D3231B`) solo per eliminare: contrasto 3,4 a 1 sulla carta chiara e 3,6 al buio, sopra il minimo di 3 per le parole grandi. I tasti dentro la pagina stanno su un azzurro più scuro (`#86A9C6`). Al buio carta e inchiostro si scambiano.
+- **Angoli tondi a scalare** (carta 18, lastra 14, tasto 12, foto 10), come sull'iPhone. Niente ombre, vetro, sfumature, riquadri attorno alle righe.
+- **Una parola non si schiaccia mai**: se non ci sta si stringe poco, poi rimpicciolisce tutta, e un nome lungo va su due righe.
+- **Ogni pagina finale dice che cosa fare adesso**: quanto si è liberato e i passi per svuotare Eliminati di recente.
+- **Tre colori con un compito.** Carta da zucchero (`#A9C6DE`) è lo spazio libero, inchiostro (`#101214`) è quello che c'è scritto, rosso (`#C41B13`, al buio `#D3231B`) solo per eliminare: contrasto 3,4 a 1 sulla carta chiara e 3,6 al buio, sopra il minimo di 3 per le parole grandi. I tasti dentro la pagina stanno su un azzurro più scuro (`#8DB0CC`). Al buio carta e inchiostro si scambiano.
 - **Una foto nitida non torna mai sfocata** (`Nitidezza` nel nucleo): le copie provvisorie di iOS che arrivano dopo quella buona si scartano, e la Live Photo si carica solo quando la tocchi.
 - **Movimento**: molle brevi che si interrompono con il dito. Con Riduci movimento la larghezza cambia senza animazione.
 
@@ -121,6 +126,8 @@ Fattibilità e fonti in `docs/servizi.md`, passi per collegarli in `sito/gmail/`
 - **Le risposte vuote sono normali.** Con `fields`, una ricerca che non trova niente torna 204 senza corpo, non `{}`: con la prima casella vera (22.000 mail) Largo si fermava lì. La casella finta delle prove deve rispondere come Gmail, testo per testo (`GmailFinta`), non solo con dati già pronti. Un attimo senza rete si riprova tre volte.
 - **Drive**: due file sono uguali solo con la stessa impronta e lo stesso peso. Restano fuori quelli con la stella, di altri, e le copie condivise.
 - **Accesso**: pagina di Google aperta da iOS, PKCE, nessun segreto nell'app, chiavi nel Portachiavi di questo iPhone. Il codice del progetto si incolla nell'app, non sta nel repository.
+- **L'accesso non cade da solo.** Con l'iPhone bloccato il Portachiavi non risponde e prima sembrava che l'accesso fosse scaduto. Adesso si distingue "non c'è" da "non si può leggere", le chiavi si leggono dopo il primo sblocco e restano in memoria durante una lettura. Solo un `invalid_grant` di Google scollega; un secondo 401 è un errore di Google e si riprova.
+- **Quello che è stato letto resta mezza giornata** sull'iPhone (`posta.json`, protetto), così riaprendo l'app non si ricomincia. Prima di spostare si ricontrolla comunque ogni messaggio.
 - **Una schermata sola per tutti e due** (`app/Largo/Servizi`): lista, scorrimento con lo stesso nastro delle foto, riepilogo, cestino con "Rimetti tutto a posto". Le scelte stanno in `Scrutinio`, nel nucleo.
 
 ## 5. Struttura
@@ -131,7 +138,7 @@ Fattibilità e fonti in `docs/servizi.md`, passi per collegarli in `sito/gmail/`
 | **App**: Foto, Vision, video, schermate | `app/Largo` | Simulatore su GitHub |
 | **Widget** | `app/Widget` | Simulatore e telefono |
 
-Le decisioni vanno su disco in un registro a cui si aggiunge soltanto: se l'app viene chiusa a metà non si perde nulla.
+Le decisioni vanno su disco in un registro a cui si aggiunge soltanto: se l'app viene chiusa a metà non si perde nulla. Anche il mazzo aperto (`Ripresa`, `mazzo.json`): iOS chiude le app in sottofondo quando gli serve memoria, e riaprendo Largo si torna sulla stessa foto. Le foto e i video che stanno su iCloud si richiedono finché non arrivano (`Foto`, `Filmato`), e se tardano c'è scritto perché.
 
 Foto risponde a una richiesta per volta e può far aspettare. Ogni chiamata che blocca (`PHAssetResource.assetResources`, miniature sincrone) passa da `Archivista.aParte`, mai dal filo dell'interfaccia: aprendo Informazioni durante la prima analisi l'app si congelava. Vale anche per il lettore video: `AVPlayer.currentTime()` aspetta che il video sia aperto, e con un file pesante fermava l'interfaccia per decine di secondi. A che punto è lo dice `AVPlayer.segui` (`CartaVista.swift`), che avvisa e non blocca. L'analisi si ferma a ogni foto, non a ogni blocco, quando si comprime, si taglia o si elimina (`Scansione.cedi`): con un blocco intero ancora in corso la compressione non finiva in tempo. Un `AVAssetReader` si chiude solo quando nessuno sta leggendo: annullando durante una lettura l'app cadeva, quindi l'annullamento alza una bandierina e il lettore si chiude alla fine (`Compressore.comprimi`).
 
@@ -140,7 +147,7 @@ Compilazione su GitHub (`GabryOsas/Largo`, **pubblico** dal 23 dicembre: i Mac s
 | Lavoro | Cosa fa | Minuti Mac |
 |---|---|---|
 | `Controllo` | Controlla i tipi di tutto il codice (`strumenti/controllo.sh`, si legge con `strumenti/esito.sh`) | 1 |
-| `Largo iOS`, `prove` | Riempie un simulatore con foto e video veri (`strumenti/campioni.py`), usa l'app con le dita (`app/ProveUI`) e salva le schermate. Un Mac compila, poi con `tutte` provano tre Mac insieme. Se GitHub non ha Mac liberi il gruppo risulta annullato: `bash strumenti/insisti.sh <id>` lo rilancia finché non parte. `testVideo` va prima di `testVideoTaglia`: la seconda accorcia l'unico video pesante | 10-25 |
+| `Largo iOS`, `prove` | Riempie un simulatore con foto e video veri (`strumenti/campioni.py`), usa l'app con le dita (`app/ProveUI`) e salva le schermate. Un Mac compila, poi con `tutte` provano quattro Mac insieme. Se GitHub non ha Mac liberi il gruppo risulta annullato: `bash strumenti/insisti.sh <id>` lo rilancia finché non parte. `testVideo` va prima di `testVideoTaglia`: la seconda accorcia l'unico video pesante | 10-25 |
 | `Largo iOS`, `ipa` | Prepara `Largo.ipa` per iloader | 3-4 |
 | `Misura` | Impronte vere di Vision su macOS e nel simulatore, per scegliere le soglie. | 3-9 |
 

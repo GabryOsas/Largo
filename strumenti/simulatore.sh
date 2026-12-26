@@ -20,7 +20,10 @@ xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --ba
 # Fra le foto di serie del simulatore c'è una HEIC che su queste macchine blocca per minuti il servizio di Foto: si parte da una libreria vuota.
 M=~/Library/Developer/CoreSimulator/Devices/$UDID/data/Media
 riempi() { find campioni -type f ! -name '*.vcf' -print0 | xargs -0 -n 25 xcrun simctl addmedia "$UDID"; }
-for i in 1 2; do pkill -9 -f "CoreSimulator/.*/assetsd" || true; rm -rf "$M/DCIM" "$M/PhotoData"; done
+# Foto si riaccende da solo e a volte scrive mentre si cancella: allora si riprova, almeno due volte e al massimo otto.
+vuota=no
+for i in 1 2 3 4 5 6 7 8; do pkill -9 -f "CoreSimulator/.*/assetsd" || true; if rm -rf "$M/DCIM" "$M/PhotoData" 2>/dev/null; then vuota=si; [ $i -lt 2 ] || break; else vuota=no; sleep 1; fi; done
+[ $vuota = si ] || { echo "la libreria del simulatore non si svuota"; exit 1; }
 riempi || { echo "Foto non risponde: riaccendo"; xcrun simctl shutdown "$UDID"; rm -rf "$M/DCIM" "$M/PhotoData"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b >/dev/null; riempi; }
 # I contatti una volta sola: se Foto va riaccesa, importarli di nuovo li raddoppia e le prove contano schede in più.
 xcrun simctl addmedia "$UDID" campioni/contatti.vcf
